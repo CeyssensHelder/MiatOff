@@ -24,12 +24,13 @@ in [CHANGELOG.md](CHANGELOG.md). Every change to the unit stays surgical and has
 - [ ] **Automatic laps.** The lap timer is tap-only; GPS in the collector is the missing piece.
 - [ ] **Session log.** Save the maxima and lap times to the stick, or a CSV of the live data, to look at on the PC
   afterwards.
-- [ ] **Peak hold and warning thresholds on custom pages**, for example coolant above 105 °C, as the Track page
-  already does.
+- [ ] **Peak hold on custom pages.** Warning thresholds are there (a gauge's warning can be off, automatic or custom,
+  for example coolant above 105 °C); a held peak marker on ordinary gauges is not. Only the G-meter peak and the
+  max rpm / top speed instruments keep one.
 - [ ] **TPMS data.** Investigate whether the tyre pressures can be read and shown in Meters. Does the unit see them on
   the CAN bus or the MOST side, or does the car keep them to itself?
-- [ ] **Fun car noises.** Investigate offering other sounds besides the shift tones: a Ferrari-style engine note, a UFO,
-  and so on. First find out what the unit can play and how it mixes with music (same open question as the shift
+- [ ] **Fun car noises.** The RX-7-style shift buzzer is built (a third sound choice, not tried in a car yet).
+  Investigate offering other sounds besides the shift tones: a Ferrari-style engine note, a UFO, and so on. First find out what the unit can play and how it mixes with music (same open question as the shift
   sound in the car, below).
 - [ ] **More audio formats (FLAC and others).** Investigate replacing or extending the unit's GStreamer libraries,
   which are very old, so it can play more music formats such as FLAC. A community effort for a much older firmware
