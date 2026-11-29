@@ -34,6 +34,24 @@ Mazda6, CX-3, CX-5, CX-8, CX-9) and the Fiat / Abarth 124 Spider, for selected m
 
 You choose per tweak: **Install**, **Remove** or **Leave as-is**. The tool never changes anything you did not pick.
 
+### Ready-made looks
+
+What the built-in Meters sets and Home menus look like, so you can choose before building a stick. These are PC renders
+of the car's own pages with simulated data (the Meters preview in [dev/README.md](dev/README.md) and the Designer's car
+preview), not photos from a car. Each Meters picture shows every page of the set.
+
+| Meters set | Pages |
+|---|---|
+| **Street** | ![Street](docs/images/previews/meters-street.png) |
+| **Track** | ![Track](docs/images/previews/meters-track.png) |
+| **Cyber** | ![Cyber](docs/images/previews/meters-cyber.png) |
+| **2077** | ![2077](docs/images/previews/meters-y2077.png) |
+| **2077 night** | ![2077 night](docs/images/previews/meters-y2077n.png) |
+
+**Home menus:** Classic, Track, Cyber, 2077 and 2077 night, left to right and top to bottom.
+
+![Home menus](docs/images/previews/home-menus.png)
+
 ## Support status
 
 | Car | Firmware | Supported |
