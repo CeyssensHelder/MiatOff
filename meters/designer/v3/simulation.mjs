@@ -28,6 +28,7 @@ export class Simulator {
     this.peakG = null;
     this.maxRpm = 0;
     this.peaks = {};
+    this.lows = {};
     this.lastSample = -1;
     this.state = { time: 0, history: [], lap: "0:00.0" };
   }
@@ -184,6 +185,9 @@ export class Simulator {
       for (const [key, value] of Object.entries(values))
         if (Number.isFinite(value) && !(value <= (this.peaks[key] ?? -Infinity)))
           this.peaks[key] = value;
+      // Consumption in mpg is the reciprocal of L/100km, so its best reading is the lowest positive native one.
+      if (Number.isFinite(values.consumption) && values.consumption > 0 && !(values.consumption >= (this.lows.consumption ?? Infinity)))
+        this.lows.consumption = values.consumption;
     }
     if (this.running && this.time - this.lastSample >= 0.099) {
       this.history.push({ time: this.time, ...values });
@@ -212,6 +216,7 @@ export class Simulator {
       peakG: this.peakG,
       maxRpm: this.maxRpm,
       peaks: this.peaks,
+      lows: this.lows,
       laps: this.laps,
     };
     if (this.replay && this.time >= this.replay.duration) this.running = false;
@@ -241,6 +246,7 @@ export class Simulator {
     this.laps = this.maxSpeed = this.maxRpm = this.maxG = 0;
     this.peakG = null;
     this.peaks = {};
+    this.lows = {};
   }
   startRecording() {
     this.recording = {

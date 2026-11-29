@@ -780,8 +780,10 @@
     // Where the session's highest reading sits on the instrument's scale (0..1), or null when there is nothing to mark.
     function peakRatio(o, state) {
         var w = o.w, r = o.range, p, n;
-        if (!w.peakHold || !w.signal || !state.peaks || !isFinite(state.peaks[w.signal])) return null;
-        p = state.peaks[w.signal];
+        if (!w.peakHold || !w.signal) return null;
+        // mpg is the reciprocal of L/100km: its highest reading is the lowest positive native one.
+        p = w.signal === 'consumption' && r.unit.indexOf('mpg') === 0 ? (state.lows || {}).consumption : (state.peaks || {})[w.signal];
+        if (p === undefined || p === null || !isFinite(p)) return null;
         n = toUnit(p, w.signal, r.unit);
         return n === null ? null : clamp((n - r.min) / (r.max - r.min), 0, 1);
     }
@@ -1134,31 +1136,28 @@
 
     W.MeterSets = W.MeterSets || {};
     W.MeterSets.custom = function (A) {
-        var data = W.MeterCustomPages, pages = [], need = 0, i, setup, page, hist = [], lastSample = 0, peakG = 0, sessStart = -1, peaks = {}, peaksStart = -1,
+        var data = W.MeterCustomPages, pages = [], need = 0, i, setup, page, hist = [], lastSample = 0, peakG = 0, sessStart = -1, peaks = {}, lows = {}, peaksStart = -1,
             lastNow = -1, lastTable = null, shownTable = null, state = null, felt = A.felt !== false;
 
         // The live reading for a page whose gear table is `table` (null: app.js's built-in one).
         function live(now, table) {
-            var v = A.v, L = A.dyno.live, s = A.sess, sg = felt ? -1 : 1, st, k;
+            var v = A.v, L = A.dyno.live, s = A.sess, sg = felt ? -1 : 1, st;
             shownTable = table;
             if (now === lastNow && table === lastTable && state) return state;
             lastNow = now;
             lastTable = table;
-            if (A.sess.start !== peaksStart) { peaksStart = A.sess.start; peaks = {}; }
             st = {
                 time: now / 1000, speed: nul(v.speed), rpm: nul(v.rpm), gear: nul(A.gear(table)), coolant: nul(v.coolant), iat: nul(v.iat),
                 outside: nul(v.outside), fuel: nul(v.fuel), trip: nul(v.trip), consumption: nul(v.econ), throttle: nul(v.throttle),
                 gLat: v.gLat === undefined ? null : sg * v.gLat, gLong: v.gLong === undefined ? null : -sg * v.gLong,
                 power: L.ps === undefined ? null : Math.max(0, L.ps), torque: L.nm === undefined ? null : Math.max(0, L.nm),
-                maxG: peakG, maxSpeed: s.maxSpeed, maxRpm: s.maxRpm, peaks: peaks, laps: s.laps,
+                maxG: peakG, maxSpeed: s.maxSpeed, maxRpm: s.maxRpm, peaks: peaks, lows: lows, laps: s.laps,
                 lap: s.lapStart ? A.fmtLap(now - s.lapStart, 1) : null,
                 lastLap: s.last !== null && s.last !== undefined ? A.fmtLap(s.last, 2) : null,
                 bestLap: s.best !== null && s.best !== undefined ? A.fmtLap(s.best, 2) : null,
                 delta: s.delta !== null && s.delta !== undefined ? A.fmtDelta(s.delta) : null,
                 history: hist
             };
-            // The highest reading of every signal this session, for the peak marker on dials and bars.
-            for (k in st) if (st.hasOwnProperty(k) && typeof st[k] === 'number' && isFinite(st[k]) && !(st[k] <= (peaks.hasOwnProperty(k) ? peaks[k] : -Infinity))) peaks[k] = st[k];
             state = st;
             return st;
         }
@@ -1182,6 +1181,23 @@
             while (hist.length && hist[0].time < t - need - 1) hist.shift();
         }
         function num(x) { return x === undefined || x === null || isNaN(x) ? 0 : x; }
+
+        // The highest reading of every signal this session (and the lowest positive consumption, which is the best
+        // one in mpg), for the peak marker on dials and bars. Runs every frame, whichever set is on screen.
+        function trackPeaks() {
+            var v = A.v, L = A.dyno.live, sg = felt ? -1 : 1, now = {
+                speed: nul(v.speed), rpm: nul(v.rpm), coolant: nul(v.coolant), iat: nul(v.iat), outside: nul(v.outside),
+                fuel: nul(v.fuel), trip: nul(v.trip), consumption: nul(v.econ), throttle: nul(v.throttle),
+                gLat: v.gLat === undefined ? null : sg * v.gLat, gLong: v.gLong === undefined ? null : -sg * v.gLong,
+                power: L.ps === undefined ? null : Math.max(0, L.ps), torque: L.nm === undefined ? null : Math.max(0, L.nm)
+            }, k;
+            if (A.sess.start !== peaksStart) { peaksStart = A.sess.start; peaks = {}; lows = {}; }
+            for (k in now) {
+                if (!now.hasOwnProperty(k) || now[k] === null || !isFinite(now[k])) continue;
+                if (!peaks.hasOwnProperty(k) || now[k] > peaks[k]) peaks[k] = now[k];
+                if (k === 'consumption' && now[k] > 0 && (!lows.hasOwnProperty(k) || now[k] < lows[k])) lows[k] = now[k];
+            }
+        }
 
         function hit(page, x, y, type) {
             var k, o;
@@ -1256,7 +1272,10 @@
                 need = Math.max(need, page.need);
             } catch (e) { /* a malformed page is skipped */ }
         }
-        pages.tick = function (now) { try { sample(now); } catch (e) { /* history only; drawing still works */ } };
+        pages.tick = function (now) {
+            try { trackPeaks(); } catch (e) { /* peaks only */ }
+            try { sample(now); } catch (e) { /* history only; drawing still works */ }
+        };
         pages.flush = function () { fitCache = {}; fitCount = 0; digitCache = {}; };
         return pages;
     };
