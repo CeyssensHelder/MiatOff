@@ -11,6 +11,13 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 Meters can now live next to other tools that use Opera's user scripts, such as Kansei Link. Write the install stick
 again from this version; a car with Meters already on shows it as *incomplete*, and **REPAIR** moves it over.
 
+### New
+
+- **RX-7-style shift buzzer** (experimental, not tried in a car): a third choice in the Meters sound test, next to the
+  files and the Mazda beep. A loud electrical buzzer at the shift point, with no warning ticks before it. Tap the sound
+  test again within 4 s to move on to it; the choice is kept. It is a synthesised sound, not a recording of any car,
+  and it needs the Meters payload of this version (write the install stick again).
+
 ### Changed
 
 - **Meters userscripts in Opera's shared folder (install stick 1.8.0):** Meters 1.0 pointed `opera.ini` at its own
