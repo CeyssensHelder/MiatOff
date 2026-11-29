@@ -48,6 +48,19 @@ upgrade to 74.00.331: it breaks wireless CarPlay more often and cannot be rolled
 
 What was tested for each release is in [CHANGELOG.md](CHANGELOG.md).
 
+### Reported by owners of other Mazdas
+
+We have only tested in an MX-5. These are owner reports from the
+[r/mazda announcement thread](https://www.reddit.com/r/mazda/comments/1y56xcv/miatoff_now_available_for_other_mazda_models/),
+not our own tests, and they are not a promise for your car. Run the check first: it changes nothing and tells you
+whether your files match.
+
+| Car | Result reported |
+|---|---|
+| Mazda 3, 2017 GT (3rd gen) | Works. The tool ran without problems and a third-party wireless CarPlay adapter kept working. |
+| Mazda 3, 2017, EU | Works ("awesome"). |
+| Mazda 6 (EU, firmware 74.00.324 EU N) | The check passed and the install "worked a treat". The year was not given. |
+
 Another car or firmware? Run the check (below) and open an issue with only `SUMMARY.txt` from the dump. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
