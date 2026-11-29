@@ -6,8 +6,9 @@ the tools check the car first and change nothing they do not recognise. The Mete
 other cars with the same head unit (from v1.0.2-rc.2 on), to fit the gauges to them. The installer was built and
 tested on the MX-5; it never looks at the model, only at the firmware and the file hashes.
 
-## Unreleased
+## v1.0.4-rc.1
 
+Pre-release for testing in a car: Meters next to Kansei Link, and the RX-7-style shift buzzer. **Not tested in a car yet.**
 Meters can now live next to other tools that use Opera's user scripts, such as Kansei Link. Write the install stick
 again from this version; a car with Meters already on shows it as *incomplete*, and **REPAIR** moves it over.
 
