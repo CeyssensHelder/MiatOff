@@ -59,7 +59,7 @@ test("car renderer matches the designer renderer for starters and the instrument
       const normal = {
         time: 100, speed: 123, rpm: 4500, gear: 3, coolant: 90, iat: 32, outside: 18, fuel: 70, trip: 12.3,
         consumption: 6.8, gLat: 0.4, gLong: -0.2, throttle: 40, power: 95, torque: 130, maxSpeed: 156, maxRpm: 7200,
-        maxG: 0.5, laps: 3, lap: "1:24.5", lastLap: "1:38.2", bestLap: "1:35.0", delta: "+3.2", history: history(0, 120),
+        maxG: 0.5, peaks: { speed: 156, rpm: 7200, coolant: 96, throttle: 100 }, laps: 3, lap: "1:24.5", lastLap: "1:38.2", bestLap: "1:35.0", delta: "+3.2", history: history(0, 120),
       };
       const states = {
         normal,
@@ -103,6 +103,17 @@ test("car renderer matches the designer renderer for starters and the instrument
             } else diff.data.set([da[k] >> 2, da[k + 1] >> 2, da[k + 2] >> 2, 255], k);
           }
           rows.push({ page: p.name, state: name, bad, max });
+          // The peak marker must really be drawn: without the session peaks the page looks different (and a
+          // signal that has no peak yet draws nothing, so its page does not change).
+          if (/ peak /.test(p.name) && name === "normal") {
+            cb.clearRect(0, 0, 800, 480);
+            window.MeterCustom.render(cb, window.MeterCustomPages[i], { ...base, peaks: undefined });
+            const dn = cb.getImageData(0, 0, 800, 480).data;
+            let shown = 0;
+            for (let k = 0; k < da.length; k += 4) if (Math.abs(da[k] - dn[k]) + Math.abs(da[k + 1] - dn[k + 1]) + Math.abs(da[k + 2] - dn[k + 2]) > 60) shown++;
+            if (/no data/.test(p.name) ? shown > 0 : shown < 20)
+              failures.push({ page: p.name, state: "peak marker", bad: shown, image: a.toDataURL("image/png") });
+          }
           if (bad > maxBad) {
             const out = document.createElement("canvas");
             out.width = 2400;

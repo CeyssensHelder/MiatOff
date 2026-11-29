@@ -372,7 +372,7 @@ def validate_setup(doc):
                 require(w["tickLabels"] in ("inside", "outside"), "Invalid scale label position")
             if "tickStep" in w:
                 require(number(w["tickStep"], 0, 1e300), "Invalid scale step")
-            for key in ("colorRamp", "readout"):
+            for key in ("colorRamp", "readout", "peakHold"):
                 if key in w:
                     require(type(w[key]) is bool, "Invalid " + key)
             if "shiftLead" in w:

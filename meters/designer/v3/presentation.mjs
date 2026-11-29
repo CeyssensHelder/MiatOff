@@ -71,6 +71,7 @@ const labels = {
   shiftLead: "Start before amber (rpm)",
   colorRamp: "Green, amber, red lights",
   readout: "Show live g",
+  peakHold: "Mark the session peak",
 };
 const essential = new Set([
   "signal",
@@ -164,6 +165,7 @@ for (const key of new Set([
     "abbreviate",
     "colorRamp",
     "readout",
+    "peakHold",
   ].includes(key)
     ? "checkbox"
     : key === "label"

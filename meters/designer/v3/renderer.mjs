@@ -345,7 +345,13 @@ export function renderWidget(c, w, m, state, { measureOnly = false } = {}) {
   const r = range(w, state.vehicle),
     n = toUnit(state[w.signal], w.signal, r.unit),
     ratio =
-      n === null ? 0 : Math.max(0, Math.min(1, (n - r.min) / (r.max - r.min)));
+      n === null ? 0 : Math.max(0, Math.min(1, (n - r.min) / (r.max - r.min))),
+    // Where the session's highest reading sits on the same scale, for the peak marker (null: none to show).
+    peakAt = (() => {
+      const p = w.peakHold && w.signal ? state.peaks?.[w.signal] : null,
+        v = Number.isFinite(p) ? toUnit(p, w.signal, r.unit) : null;
+      return v === null ? null : Math.max(0, Math.min(1, (v - r.min) / (r.max - r.min)));
+    })();
   if (w.type === "label") emit(w.label, m.content, w.size, { minimum: 18 });
   else if (w.type === "shape") {
     if (!measureOnly) {
@@ -586,6 +592,16 @@ export function renderWidget(c, w, m, state, { measureOnly = false } = {}) {
         c.stroke();
       }
     }
+    if (!measureOnly && radius > 0 && peakAt !== null) {
+      const a = start + sweep * peakAt,
+        half = Math.max(w.thickness, 8) / 2 + 3;
+      c.lineWidth = 3;
+      c.strokeStyle = s.textColor;
+      c.beginPath();
+      c.moveTo(cx + Math.cos(a) * (radius - half), cy + Math.sin(a) * (radius - half));
+      c.lineTo(cx + Math.cos(a) * (radius + half), cy + Math.sin(a) * (radius + half));
+      c.stroke();
+    }
     c.fillStyle = textColor;
     emit(value, valueBox, w.size, { minimum: 32, align: "center" });
   } else if (w.type === "bar" || w.type === "shift") {
@@ -646,6 +662,11 @@ export function renderWidget(c, w, m, state, { measureOnly = false } = {}) {
           c.fillStyle = tint(i, color, alarm);
           paint(item);
         }
+      if (w.type === "bar" && peakAt !== null) {
+        c.fillStyle = s.textColor;
+        if (vertical) c.fillRect(plot.x, Math.round(plot.y + plot.h * (1 - peakAt)) - 1, plot.w, 3);
+        else c.fillRect(Math.round(plot.x + plot.w * peakAt) - 1, plot.y, 3, plot.h);
+      }
     }
   } else if (w.type === "gmeter") {
     const size = Math.min(plot.w, plot.h),

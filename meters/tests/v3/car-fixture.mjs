@@ -69,6 +69,12 @@ function cases() {
   add("radial warning custom", "radial", "needle", "coolant", { w: 300, h: 300, warning: { mode: "custom", threshold: 80, direction: "above" } });
   add("radial mph", "radial", "arc", "speed", { w: 300, h: 300 }, { units: { speed: "mph" } });
   add("radial legacy", "radial", "arc", "rpm", { w: 360, h: 416, legacy: true });
+  // The session peak marker (the parity state carries peaks for speed, rpm, coolant and throttle).
+  for (const v of ["arc", "needle", "segmented"]) add(`radial ${v} peak rpm`, "radial", v, "rpm", { w: 300, h: 300, peakHold: true });
+  add("radial peak mph", "radial", "arc", "speed", { w: 300, h: 300, peakHold: true }, { units: { speed: "mph" } });
+  add("radial peak no data", "radial", "arc", "iat", { w: 300, h: 300, peakHold: true });
+  add("bar peak h", "bar", "continuous", "rpm", { w: 600, h: 100, peakHold: true });
+  add("bar peak segmented v", "bar", "segmented", "throttle", { w: 120, h: 300, orientation: "vertical", segments: 12, peakHold: true });
   for (const v of ["continuous", "segmented", "dotted"]) {
     add(`bar ${v} h`, "bar", v, "rpm", { w: 600, h: 100 });
     add(`bar ${v} v`, "bar", v, "throttle", { w: 120, h: 300, orientation: "vertical", segments: 12 });

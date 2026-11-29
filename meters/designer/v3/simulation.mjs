@@ -27,6 +27,7 @@ export class Simulator {
     this.maxG = 0;
     this.peakG = null;
     this.maxRpm = 0;
+    this.peaks = {};
     this.lastSample = -1;
     this.state = { time: 0, history: [], lap: "0:00.0" };
   }
@@ -179,6 +180,10 @@ export class Simulator {
         this.maxSpeed = Math.max(this.maxSpeed, values.speed);
       if (Number.isFinite(values.rpm))
         this.maxRpm = Math.max(this.maxRpm, values.rpm);
+      // The highest reading of every signal this session, for the peak marker on dials and bars.
+      for (const [key, value] of Object.entries(values))
+        if (Number.isFinite(value) && !(value <= (this.peaks[key] ?? -Infinity)))
+          this.peaks[key] = value;
     }
     if (this.running && this.time - this.lastSample >= 0.099) {
       this.history.push({ time: this.time, ...values });
@@ -206,6 +211,7 @@ export class Simulator {
       maxG: this.maxG,
       peakG: this.peakG,
       maxRpm: this.maxRpm,
+      peaks: this.peaks,
       laps: this.laps,
     };
     if (this.replay && this.time >= this.replay.duration) this.running = false;
@@ -234,6 +240,7 @@ export class Simulator {
     this.lastLapMs = this.bestLapMs = this.deltaMs = null;
     this.laps = this.maxSpeed = this.maxRpm = this.maxG = 0;
     this.peakG = null;
+    this.peaks = {};
   }
   startRecording() {
     this.recording = {
