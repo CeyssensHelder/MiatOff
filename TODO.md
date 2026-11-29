@@ -54,7 +54,8 @@ in [CHANGELOG.md](CHANGELOG.md). Every change to the unit stays surgical and has
   `windows-latest` (not yet seen green on GitHub).
 - [x] **All Playwright specs in CI.** `car-gear` and `shift-sound` join the car specs, and `designer-ci.config.mjs` runs
   `builder`, `editor`, `custom-pages`, `first-run` and `studio-ui`. Only `visual.spec.mjs` and the four shell PNGs of
-  `studio-ui` stay local (Windows font renderings).
+  `studio-ui` stay local (Windows font renderings), as do the two viewport-overflow checks in `editor` and `studio-ui`
+  (the platform's fonts decide; they pass on Windows, not on the Linux runner).
 
 ## Fixes
 
