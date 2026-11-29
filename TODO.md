@@ -50,10 +50,11 @@ in [CHANGELOG.md](CHANGELOG.md). Every change to the unit stays surgical and has
 
 ## Tests and CI
 
-- [ ] **Windows job.** CI runs on Ubuntu only, while Windows is the platform we use: run the stick writer, drive and
-  stick flow tests on `windows-latest` too.
-- [ ] **All Playwright specs in CI.** Only `car-parity`, `car-app`, `collector-dev` and the Home config run there;
-  `shift-sound.spec.mjs` and `builder.spec.mjs` run locally only.
+- [x] **Windows job.** `windows-tests` in `tests.yml` runs the stick writer, drive, stick flow and dump checker tests on
+  `windows-latest` (not yet seen green on GitHub).
+- [x] **All Playwright specs in CI.** `car-gear` and `shift-sound` join the car specs, and `designer-ci.config.mjs` runs
+  `builder`, `editor`, `custom-pages`, `first-run` and `studio-ui`. Only `visual.spec.mjs` and the four shell PNGs of
+  `studio-ui` stay local (Windows font renderings).
 
 ## Fixes
 

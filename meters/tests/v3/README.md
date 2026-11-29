@@ -24,6 +24,7 @@ node soak.mjs
 The suite expects `http://127.0.0.1:8890`, or the server named in `METERS_DESIGNER_URL`. To start one from the root use `python tools/meters_designer.py --port 8890 --no-browser --library-db <temp file>`; to test another worktree, use another port and set `METERS_DESIGNER_URL=http://127.0.0.1:<port>` (and `MIATOFF_METERS_LIBRARY` to a temporary file) so your own server and library stay untouched. The editor itself requires neither npm nor Playwright.
 
 For the Home/shared-studio browser checks alone, use `npx playwright test --config=home-ci.config.mjs`.
+`designer-ci.config.mjs` does the same for `builder`, `editor`, `custom-pages`, `first-run` and `studio-ui` (the shell PNG tests skip themselves when `CI` is set).
 This is also the CI command: it starts its own loopback server on port 8898 with a new temporary SQLite
 library and shuts the server down after the tests. It refuses to reuse an existing server on that port.
 These checks use isolated test drafts, verify actual artwork pixels and interactions, and capture screenshots

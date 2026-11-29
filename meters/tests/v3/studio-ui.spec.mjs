@@ -483,6 +483,7 @@ test("action and save feedback cannot erase an unresolved storage error", async 
 
 for (const state of shellStates) {
   test(`reviewed ${state.name} editor shell`, async ({ page }) => {
+    test.skip(!!process.env.CI, "PNG baselines are Windows renderings; font rendering differs on Linux");
     await shellFixture(page, state);
     await expect(page).toHaveScreenshot(`ui-${state.name}.png`, {
       mask: [page.locator("#save-status")],
