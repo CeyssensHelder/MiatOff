@@ -40,10 +40,8 @@ in [CHANGELOG.md](CHANGELOG.md). Every change to the unit stays surgical and has
 
 ## Documentation
 
-- [ ] **Preview pictures of the premade Meters pages and Home menus.** The repo has app-window screenshots
-  (`docs/images`) and design mockups for two themes (`meters/design`), but no preview of each ready-made meter set and
-  menu. Render them from the Designer (or the dev preview) and show them in the README, so people can choose before
-  building a stick.
+- [x] **Preview pictures of the premade Meters pages and Home menus.** In the README under *Ready-made looks*
+  (`docs/images/previews`), rendered from the dev preview and the Designer's car preview.
 - [ ] **Video of the shift sounds.** A short clip of the shift sounds playing in the car (or the sound test), for the
   README and the release page. The sound works in the car, but is not heard while the radio plays (see Parked), so
   record it with another source or none.
