@@ -229,6 +229,7 @@ def _remove_launchers(target: Path) -> None:
 def _remove_sidecars(target: Path, kit) -> None:
     """macOS adds a ._ file next to every file it writes on FAT, in subfolders too. The car's scanner reads every *.up
     name on the root, and TouchTune refuses its folder with a second *.up in it, so none of these may stay."""
+    own = {name.lower() for name in kit.payload()}
     for folder in [""] + stickkit.kit_folders(kit.payload()):
         try:
             names = os.listdir(_path(target, folder))
@@ -237,6 +238,8 @@ def _remove_sidecars(target: Path, kit) -> None:
         for name in names:
             if _sidecar(name) and (name.lower().endswith((".up", ".id")) or name == "._" + TRIGGER):
                 _remove(target, f"{folder}/{name}" if folder else name)
+            elif folder and name.lower().endswith(".up") and f"{folder}/{name}".lower() not in own:
+                _remove(target, f"{folder}/{name}")  # a launcher of an older kit version in our own folder
 
 
 def _remove_leftovers(target: Path) -> None:

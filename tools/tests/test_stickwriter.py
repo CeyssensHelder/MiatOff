@@ -302,6 +302,9 @@ def test_sidecars():
         check(not [n for n in names if n.startswith("._") and n.lower().endswith((".up", ".id"))] and "._" + TRIGGER not in names,
               "attribute files next to a launcher in a kit folder are removed")
         check("._install-patches.sh" in names, "other attribute files in a kit folder are left alone")
+        add(stick, "touchtune/old-launcher.up", b"old")
+        kit.build(stick)
+        check("old-launcher.up" not in os.listdir(long_path(stick / "touchtune")), "an older launcher in a kit folder is removed")
         check(kit.verify(stick) == [], "the rewritten stick verifies")
     with_stick(planted)
 
