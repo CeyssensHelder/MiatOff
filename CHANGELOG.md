@@ -8,19 +8,31 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ## Unreleased
 
-### Added
+## v1.0.4-rc.3
+
+Pre-release: an Asia market and Mazda2 presets in the Meters Designer's car setup, a redrawn Mazda2 card, and a firmware
+check that ignores the patch letter.
+
+### New
 
 - **Car setup: Asia market, Mazda2:** a new "Asia" market card with two 1.5 Skyactiv-G 6-speed automatic hatches, told
   apart by version. Philippines 2023: 110 PS / 141 Nm, 1,040 kg, 185/60R16 from Mazda Philippines; Singapore 2021:
   115 PS / 149 Nm, 1,082 kg, 185/65R15 or 185/60R16, with the gear ratios (3.529 to 0.594) and 4.319 final drive printed
   by Mazda Singapore. Three 2016 versions (Philippines hatch and sedan, Vietnam sedan) come from magazine and listing-site
-  tables, not Mazda sheets, and say so. The Philippine and Vietnamese gearing is borrowed from Singapore and marked assumed, as is the redline. Not tried
-  in a car.
+  tables, not Mazda sheets, and say so. The Philippine and Vietnamese gearing is borrowed from Singapore and marked
+  assumed, as is the redline. Not tried in a car.
+- **Mazda2 card redrawn:** the car setup's Mazda2 blueprint is traced over a 2023 side photo (given to the project by a
+  Reddit user) instead of the stretched CX-3 outline.
 
 ### Changed
 
 - **Firmware check ignores the patch letter:** the installer, the dump stick and the dump checker accept `74.00.324` with
   any patch letter (324 and 324A were already reported working). Other versions are still refused.
+
+### Tested
+
+- The Meters Designer unit tests, the outline and custom-pages checks and the first-run browser spec. The new Asia
+  presets and the redrawn Mazda2 card were not tried in a car; the 2016 figures are not from Mazda sheets.
 
 ## v1.0.4-rc.2
 
