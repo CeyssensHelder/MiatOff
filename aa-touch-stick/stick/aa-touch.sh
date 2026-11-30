@@ -508,6 +508,17 @@ VerticalSensors/FrontLt_3_lg.png e7ab1c585ead6dddbcb3509c7a5b40caf50ab9364b86588
 VerticalSensors/FrontRt_1_lg.png a9e82cfac56aba4c19988b5a0b0c4757be98c5208c3eebf11c7263a218b0c2ee 33745d1d25a021d07bee98171642dcb8602e81282f1c36fa9d823e531b395685
 VerticalSensors/FrontRt_2_lg.png 461b3a5d275474eba3eb6593a873b23323e06901a6182cab7929bbb9ed9a897c fd8059cefb411f6f765bb86f098236e5eb4e4f4bf11be118639a86a4a6a2d0e7
 VerticalSensors/FrontRt_3_lg.png 735a6604329f278f921f0506172d08f72b581742a76a84eb2aa94186eac05c34 864b544cf5e5c332dbdf22f22c4f4df964a02082a37d9b8ed09a46f00ad3c997'
+SENSOR_CAR=MiniView/Car_sm.png
+# Car colours for MiniView/Car_sm.png (white is MZD-AIO's file in SENSOR_TABLE; regenerate with tools/sensor_car.py).
+SENSOR_CAR_TABLE='white 9556a408bcd7fb3106244d152d65b4e9548f5cb29b71c06a52584a3f6597a0bf
+red 767bf11c16004f0d46d84e8078afdb53cc0bd8b1682c36559e1467d886f3cff1
+blue ee98b5ebdb574ebe0ff06a28a3b3a4b734234a38d76699f759d3903e84574e38
+grey 6536cc3063262533ef7de939aa0c81374edd245d784c9e08033a2ee3404c54f3
+silver da714da940276561edcf280771dafab03450c29520a12c38df56b5ed3eb0b2de
+black fa0a9a5a346d091ea4efdf97fa67d71f43c2a0cb92b352003b12100e1f22cdf9
+yellow 78f1d60e2ff35ad9e1c297d2c8bb65e0dbf217ee2d62a9753c93688be6359217
+orange 30c684b43d41bcb466518160969fed3e2ac64478e78d08aa3acb6a81255ced16
+green e36183008fe2a04ef41ab9edc5460a2cce830babe4e93b68b0c5e8e7dd9ada2f'
 
 # Shorter list delay: the four autoscroll timings of List2Ctrl.js (ms), stock -> new
 # (tier 1 = hold the Commander tilted, tier 2 = keep holding: page by page).
@@ -1490,7 +1501,7 @@ describe_state() {
     printf 'menu hides:   %s (0 = off, w = on and nothing trimmed, else the groups hidden in the Entertainment menu:%s)\n' "$S_MENU" "$( case "$S_MENU" in unknown) echo ' ?' ;; 0|w) echo ' none' ;; *) trim_list "$S_MENU" ;; esac)"
     printf 'list delay:   %s (patched = shorter)\n' "$S_DELAY"
     printf 'camera text:  %s (patched = blank safety text)\n' "$S_SAFETY"
-    printf 'sensors:      %s (patched = semi-transparent parking sensors)\n' "$S_SENSORS"
+    printf 'sensors:      %s (patched = semi-transparent parking sensors%s)\n' "$S_SENSORS" "$(sensor_car_note)"
     printf 'meters:       %s (app %s, userscripts %s, opera.ini %s, fps.js %s%s)\n' "$S_METERS" "$(area_state app)" \
         "$(userjs_state)" "$(file_state opera "$OPERA_INI")" "$(fps_state)" "$(exists "$MJS_LEGACY" && echo ', 1.0 folder present')"
     f=$(userjs_consumers)
@@ -2184,19 +2195,61 @@ image_hashes() {
         NF == 2 { f = $2; sub(/^\*/, "", f); print f, tolower($1) }'
 }
 
-# image_check <set> <where: live | backup | stick>: "name stock|new|other" per entry.
+# sensor_car_color <sha256>: the colour name in SENSOR_CAR_TABLE, or nothing. No logs: used in $(...).
+sensor_car_color() {
+    [ -n "$1" ] || return 0
+    printf '%s\n' "$SENSOR_CAR_TABLE" | awk -v d="$1" '$2 == d { print $1; exit }'
+}
+
+# sensor_stick_car_sha: sha256 of the stick's Car_sm.png when it is in SENSOR_CAR_TABLE, else nothing. No logs.
+sensor_stick_car_sha() {
+    local d
+    is_file "$(image_src sensors "$SENSOR_CAR")" || return 0
+    d=$(sha256_of "$(image_src sensors "$SENSOR_CAR")") || return 0
+    [ -n "$(sensor_car_color "$d")" ] && printf '%s\n' "$d"
+    return 0
+}
+
+sensor_car_note() {
+    local d c
+    is_file "$NATIVE_IMAGES/$SENSOR_CAR" || return 0
+    d=$(sha256_of "$NATIVE_IMAGES/$SENSOR_CAR") || return 0
+    c=$(sensor_car_color "$d")
+    [ -z "$c" ] || printf ', car colour %s' "$c"
+    return 0
+}
+
+# image_check <set> <where: live | backup | stick>: "name stock|new|old|other" per entry.
+# For sensors, MiniView/Car_sm.png may be any colour in SENSOR_CAR_TABLE: on the stick any known colour is "new";
+# live, the stick's colour (or any known colour when the stick has none) is "new" and another known colour is "old".
 image_check() {
-    local set="$1" dir names
-    case "$2" in live) dir=$(image_dir "$set") ;; backup) dir=$(image_backup "$set") ;; stick) dir="$USB/images/$set" ;; esac
+    local set="$1" where="$2" dir names wantcar=
+    case "$where" in live) dir=$(image_dir "$set") ;; backup) dir=$(image_backup "$set") ;; stick) dir="$USB/images/$set" ;; esac
+    [ "$set:$where" != sensors:live ] || wantcar=$(sensor_stick_car_sha)
     names=$(image_names "$set")
     # shellcheck disable=SC2086
-    image_hashes "$dir" $names | awk -v table="$(image_table "$set")" '
-        BEGIN { n = split(table, t, "\n"); for (i = 1; i <= n; i++) { split(t[i], f, " "); st[f[1]] = f[2]; nw[f[1]] = f[3]; order[i] = f[1] } }
+    image_hashes "$dir" $names | awk -v set="$set" -v where="$where" -v car="$SENSOR_CAR" -v wantcar="$wantcar" \
+        -v table="$(image_table "$set")" -v cartab="$SENSOR_CAR_TABLE" '
+        BEGIN {
+            n = split(table, t, "\n")
+            for (i = 1; i <= n; i++) { split(t[i], f, " "); st[f[1]] = f[2]; nw[f[1]] = f[3]; order[i] = f[1] }
+            m = split(cartab, ct, "\n")
+            for (i = 1; i <= m; i++) { if (split(ct[i], f, " ") == 2) car_ok[f[2]] = 1 }
+        }
         { h[$1] = $2 }
         END {
             for (i = 1; i <= n; i++) {
                 k = order[i]
-                print k, (h[k] == st[k] ? "stock" : (h[k] == nw[k] ? "new" : "other"))
+                if (set == "sensors" && k == car) {
+                    if (where == "backup") s = (h[k] == st[k] ? "stock" : "other")
+                    else if (where == "stick") s = ((h[k] in car_ok) ? "new" : "other")
+                    else if (h[k] == st[k]) s = "stock"
+                    else if (h[k] in car_ok) s = (wantcar == "" || h[k] == wantcar ? "new" : "old")
+                    else s = "other"
+                } else {
+                    s = (h[k] == st[k] ? "stock" : (h[k] == nw[k] ? "new" : "other"))
+                }
+                print k, s
             }
         }'
 }
@@ -2219,8 +2272,8 @@ image_set_state() {  # stock | patched | partial | unknown
         { c[$2]++ }
         END {
             if (c["other"] > 0) print "unknown"
-            else if (c["new"] == 0) print "stock"
-            else if (c["stock"] == 0) print "patched"
+            else if (c["new"] == 0 && c["old"] == 0) print "stock"
+            else if (c["stock"] == 0 && c["old"] == 0) print "patched"
             else print "partial"
         }'
 }
@@ -2304,7 +2357,7 @@ image_put() {
 
 # do_images <set> <patched | stock>
 do_images() {
-    local set="$1" want="$2" name state sum src n=0
+    local set="$1" want="$2" name state sum src stick_car= n=0
     state=$(image_set_state "$set")
     case "$state" in stock|patched|partial) ;; *) log "ERROR: the $set images are not a known version"; return 1 ;; esac
     if [ "$want" = patched ]; then
@@ -2312,6 +2365,7 @@ do_images() {
             log "ERROR: the $set images on the stick are missing or damaged"
             return 1
         fi
+        [ "$set" != sensors ] || stick_car=$(sensor_stick_car_sha)
         ensure_image_backup "$set" || return 1
     else
         image_backup_valid "$set" || { log "ERROR: no verified backup of the $set images"; return 1; }
@@ -2322,10 +2376,14 @@ do_images() {
     done
     image_check "$set" live > "$MO_GUARD/images" || return 1
     while read -r name state; do
-        if [ "$want" = patched ] && [ "$state" = stock ]; then
+        if [ "$want" = patched ] && { [ "$state" = stock ] || [ "$state" = old ]; }; then
             src=$(image_src "$set" "$name")
-            sum=$(image_table "$set" | awk -v k="$name" '$1 == k { print $3 }')
-        elif [ "$want" = stock ] && [ "$state" = new ]; then
+            if [ "$set:$name" = "sensors:$SENSOR_CAR" ]; then
+                sum=$stick_car
+            else
+                sum=$(image_table "$set" | awk -v k="$name" '$1 == k { print $3 }')
+            fi
+        elif [ "$want" = stock ] && { [ "$state" = new ] || [ "$state" = old ]; }; then
             src="$(image_backup "$set")/$name"
             sum=$(image_table "$set" | awk -v k="$name" '$1 == k { print $2 }')
         else
@@ -2720,7 +2778,7 @@ choose_sensors() {
             a=$(ask RESTORE CANCEL "The parking sensor graphics are\nsemi-transparent.\n\nRESTORE = back to stock") || return 1
             case "$a" in 0) echo sensors_off ;; *) echo cancel ;; esac ;;
         partial)
-            a=$(ask FINISH RESTORE CANCEL "A previous run was not finished:\nsome sensor graphics are replaced.\n\nFINISH = replace them all\nRESTORE = back to stock") || return 1
+            a=$(ask FINISH RESTORE CANCEL "Parking sensor graphics are incomplete\nor use another colour than this stick.\n\nFINISH = install from this stick\nRESTORE = back to stock") || return 1
             case "$a" in 0) echo sensors_on ;; 1) echo sensors_off ;; *) echo cancel ;; esac ;;
         *)
             popup "The parking sensor images are not\nthe analysed files.\n\nNothing was changed."

@@ -208,6 +208,21 @@ def main():
         check(states(v)["sensors"] == "partial" and states(v)["safety"] == "available", "parking sensors: half replaced is partial")
         v = verdict(make_dump(base / "sens2", sensors=SENSOR_NEW))
         check(states(v)["sensors"] == "installed", "parking sensors: all replaced is installed")
+        car_rel = "MiniView/Car_sm.png"
+        stock_car, white_car, red_car = b"stock car", b"white car", b"red car"
+        color_pin = {
+            **PIN,
+            "SENSOR_TABLE": PIN["SENSOR_TABLE"] + f"\n{car_rel} {sha(stock_car)} {sha(white_car)}",
+            "SENSOR_CAR_TABLE": f"white {sha(white_car)}\nred {sha(red_car)}",
+        }
+        v = verdict(make_dump(base / "sens-red", sensors={**SENSOR_NEW, car_rel: red_car}), pin=color_pin)
+        check(states(v)["sensors"] == "installed" and v["components"]["sensors"]["detail"] == "semi-transparent (red car)",
+              "parking sensors: a pinned tinted Car_sm.png is installed and names the car colour")
+        v = verdict(make_dump(base / "sens-white", sensors={**SENSOR_NEW, car_rel: white_car}), pin=color_pin)
+        check(states(v)["sensors"] == "installed" and v["components"]["sensors"]["detail"] == "semi-transparent",
+              "parking sensors: white Car_sm.png keeps the plain semi-transparent detail")
+        v = verdict(make_dump(base / "sens-bad-car", sensors={**SENSOR_NEW, car_rel: b"unpinned tint"}), pin=color_pin)
+        check(states(v)["sensors"] == "blocked", "parking sensors: an unpinned Car_sm.png is blocked")
         v = verdict(make_dump(base / "list", **{"list": b"other"}))
         check(states(v)["delay"] == "blocked" and states(v)["warning"] == "available", "an unknown List2Ctrl.js blocks only the delay")
 

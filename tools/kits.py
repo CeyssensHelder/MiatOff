@@ -34,6 +34,7 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import home_menu  # noqa: E402
 import meters_library  # noqa: E402
+import sensor_car  # noqa: E402
 import stickkit  # noqa: E402
 from stickkit import StickError, sha256  # noqa: E402
 
@@ -263,13 +264,34 @@ def safety_files() -> dict:
     return files
 
 
-def sensor_files() -> dict:
-    """images/sensors/<folder>/<name>: the MZD-AIO parking sensor images in SENSOR_TABLE."""
+def sensor_car_table() -> dict:
+    """colour -> sha256 of MiniView/Car_sm.png in SENSOR_CAR_TABLE of aa-touch.sh."""
+    rows = table("SENSOR_CAR_TABLE")
+    if any(len(row) != 2 for row in rows):
+        raise StickError("ERROR: SENSOR_CAR_TABLE in aa-touch.sh is malformed")
+    return dict(rows)
+
+
+def sensor_files(color=None) -> dict:
+    """images/sensors/<folder>/<name>: the MZD-AIO parking sensor images in SENSOR_TABLE, with MiniView/Car_sm.png
+    in `color` (default white, checked against SENSOR_CAR_TABLE)."""
+    try:
+        chosen = sensor_car.require_color(color)
+    except ValueError as error:
+        raise StickError(f"ERROR: {error}")
+    car_sums = sensor_car_table()
+    if chosen not in car_sums:
+        raise StickError(f"ERROR: SENSOR_CAR_TABLE in aa-touch.sh has no entry for {chosen}")
     files = {}
     for rel, _stock, new in table("SENSOR_TABLE"):
         data = aio_file("transparent-parking-sensor/" + rel)
         if sha256(data) != new:
             raise StickError(f"ERROR: SENSOR_TABLE wants {new[:12]} for {rel}, vendor/mzd-aio has {sha256(data)[:12]}")
+        if rel == sensor_car.SENSOR_CAR_REL:
+            data = sensor_car.car_png(data, chosen)
+            if sha256(data) != car_sums[chosen]:
+                raise StickError(f"ERROR: {rel} ({chosen}) is {sha256(data)[:12]}, "
+                                 f"SENSOR_CAR_TABLE wants {car_sums[chosen][:12]}")
         files["images/sensors/" + rel] = data
     return files
 
@@ -318,7 +340,7 @@ def commander_helper() -> bytes:
     return data
 
 
-def _make_install_kit(custom=None, home=None, car=None) -> stickkit.Kit:
+def _make_install_kit(custom=None, home=None, car=None, sensor_color=None) -> stickkit.Kit:
     conf = stickkit.lf_bytes(INSTALL_STICK / "libpatch.conf")
     if sha256(conf) != pinned("CONF_SHA256"):
         raise StickError("ERROR: stick/libpatch.conf does not match CONF_SHA256 in aa-touch.sh")
@@ -337,7 +359,7 @@ def _make_install_kit(custom=None, home=None, car=None) -> stickkit.Kit:
             **touchtune_files(),
             **meters_files(custom, home, car),
             **safety_files(),
-            **sensor_files(),
+            **sensor_files(sensor_color),
         },
     )
 
@@ -347,12 +369,13 @@ def _default_install_kit() -> stickkit.Kit:
     return _make_install_kit()
 
 
-def install_kit(custom=None, home=None, car=None) -> stickkit.Kit:
+def install_kit(custom=None, home=None, car=None, sensor_color=None) -> stickkit.Kit:
     """The install stick; custom is an optional selection bundle of designer pages, home an optional Home menu,
-    car an optional car profile."""
-    if (not custom or not custom.get("items")) and home is None and not car:
+    car an optional car profile, sensor_color an optional car colour for MiniView/Car_sm.png."""
+    if ((not custom or not custom.get("items")) and home is None and not car
+            and sensor_color in (None, "", sensor_car.DEFAULT_COLOR)):
         return _default_install_kit()
-    return _make_install_kit(custom if custom and custom.get("items") else None, home, car or None)
+    return _make_install_kit(custom if custom and custom.get("items") else None, home, car or None, sensor_color)
 
 
 def run_builder(kit_factory, doc: str, argv: list) -> None:

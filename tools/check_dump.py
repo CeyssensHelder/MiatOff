@@ -59,7 +59,7 @@ def pinned_constants(script: Path = SCRIPT) -> dict:
     """NAME -> 64-hex sha256 for every pinned constant, plus FW_WANTED."""
     text = script.read_text(encoding="utf-8")
     found = {m.group(1): m.group(2) for m in re.finditer(r"^([A-Z][A-Z0-9_]*)=([0-9a-f]{64})\b", text, re.M)}
-    for name in ("SM_TABLE", "SM_WCP_TABLE", "SYS_TABLE", "SAFETY_TABLE", "SENSOR_TABLE"):
+    for name in ("SM_TABLE", "SM_WCP_TABLE", "SYS_TABLE", "SAFETY_TABLE", "SENSOR_TABLE", "SENSOR_CAR_TABLE"):
         table = re.search(rf"^{name}='(.*?)'$", text, re.M | re.S)
         if table:
             found[name] = table.group(1)
@@ -318,20 +318,26 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
         comps["delay"] = {"state": BLOCKED, "detail": f"List2Ctrl.js has unexpected permissions ({list_attrs})"}
 
     # Image sets (dumps from 1.4.0 on hash the images): every image stock or new.
+    sensor_car_rel = "MiniView/Car_sm.png"
+    car_colors = {parts[1]: parts[0] for line in pin.get("SENSOR_CAR_TABLE", "").splitlines()
+                  if len(parts := line.split()) == 2}
     for key, table, what, done in (("safety", "SAFETY_TABLE", "SafetyText image", "the safety text is blank"),
                                    ("sensors", "SENSOR_TABLE", "parking sensor image", "semi-transparent")):
         rows = [line.split() for line in pin.get(table, "").splitlines() if len(line.split()) == 3]
         images = [(row, dump.sha("/jci/nativegui/images/" + row[0])) for row in rows]
+        is_new = lambda row, d, k=key: d == row[2] or (k == "sensors" and row[0] == sensor_car_rel and d in car_colors)
         if not rows or any(digest is None for _, digest in images):
             comps[key] = {"state": UNCHECKED, "detail": "needs a FULL dump from MiatOff dump 1.4.0 or later"}
-        elif any(digest not in (row[1], row[2]) for row, digest in images):
+        elif any(digest != row[1] and not is_new(row, digest) for row, digest in images):
             comps[key] = {"state": BLOCKED, "detail": f"a {what} is an unknown version"}
         elif any(dump.attrs("/jci/nativegui/images/" + row[0]) not in (None, *OK_ATTRS) for row in rows):
             comps[key] = {"state": BLOCKED, "detail": f"a {what} has unexpected permissions"}
         elif all(digest == row[1] for row, digest in images):
             comps[key] = result(AVAILABLE, f"all {len(rows)} {what}s are stock")
-        elif all(digest == row[2] for row, digest in images):
-            comps[key] = result(INSTALLED, done)
+        elif all(is_new(row, digest) for row, digest in images):
+            car_digest = next((d for r, d in images if key == "sensors" and r[0] == sensor_car_rel), None)
+            color = car_colors.get(car_digest, "white")
+            comps[key] = result(INSTALLED, f"{done} ({color} car)" if color != "white" else done)
         else:
             comps[key] = {"state": PARTIAL, "detail": "some images replaced, some stock: run the stick's CAMERA again"}
 

@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
 import check_dump  # noqa: E402
 import kits  # noqa: E402
 import meters_library  # noqa: E402
+import sensor_car  # noqa: E402
 import stickdoctor  # noqa: E402
 import stickkit  # noqa: E402
 import stickui  # noqa: E402
@@ -300,6 +301,7 @@ class App(tk.Tk):
         if self.current() == "review":
             self._refresh_review()
         self._refresh_car()
+        self._refresh_sensor_car()
         self._update_chrome()
 
     def _update_chrome(self):
@@ -696,12 +698,43 @@ class App(tk.Tk):
             self.car_line_label.pack(fill="x")
             self._sound_row(text)
             self.car_note_label = WrapLabel(text, text="", bg=CARD, fg=WARN, font=SMALL, wraplength=300)
+        if key == "sensors":
+            self._sensor_color_row(text)
+            self.sensor_note_label = WrapLabel(text, text="", bg=CARD, fg=WARN, font=SMALL, wraplength=300)
         var = tk.StringVar(self, value="keep")
         self.vars[key] = var
         segment = Segmented(row, var, [("keep", "Leave as-is"), ("install", install_label), ("remove", remove_label)])
         segment.grid(row=0, column=1, sticky="e")
         self.segments[key] = segment
         self.options[key] = segment.labels
+
+    def _sensor_color_row(self, parent):
+        """Car outline colour for MiniView/Car_sm.png, saved on this computer (SensorCar)."""
+        bar = tk.Frame(parent, bg=CARD)
+        bar.pack(fill="x", pady=(6, 0))
+        tk.Label(bar, text="Car colour:", bg=CARD, fg=MUTED, font=SMALL).pack(side="left")
+        self.sensor_swatch = tk.Frame(bar, width=14, height=14, bg=sensor_car.COLOR_SWATCHES[sensor_car.DEFAULT_COLOR],
+                                      highlightbackground=LINE, highlightthickness=1)
+        self.sensor_swatch.pack(side="left", padx=(8, 6))
+        self.sensor_swatch.pack_propagate(False)
+        self._sensor_keys = [key for key, _ in stickflow.SENSOR_COLORS]
+        self.sensor_pick = ttk.Combobox(bar, state="readonly", width=16,
+                                        values=[label for _, label in stickflow.SENSOR_COLORS])
+        self.sensor_pick.current(0)
+        self.sensor_pick.pack(side="left")
+        self.sensor_pick.bind("<<ComboboxSelected>>", lambda _e: self._sensor_color_picked())
+
+    def _sensor_color_picked(self):
+        if not hasattr(self, "sensor_car"):
+            return
+        at = self.sensor_pick.current()
+        if not (0 <= at < len(self._sensor_keys)):
+            return
+        try:
+            self.sensor_car.set(self._sensor_keys[at])
+        except Exception as error:  # surfaced to the user, never silent
+            messagebox.showerror("MiatOff", f"The car colour could not be saved: {error}")
+        self._choices_changed()
 
     def _sound_row(self, parent):
         """Shift sound per built-in Meters style, saved at once in the Meters library (CarProfile.sound) and carried in
@@ -752,7 +785,7 @@ class App(tk.Tk):
             state = component["state"]
             icon, word = STATE_TEXT[state]
             self.badges[key].configure(text=f"{icon} {word}" if have_check else "", fg=stickui.STATE_COLOUR[state])
-            if key == "meters":
+            if key in ("meters", "sensors"):
                 self.options[key]["install"].configure(text="Update" if state == "installed" else "Install")
             allowed = stickflow.enabled_options(state, have_check, self.override.get())
             for value in ("install", "remove"):
@@ -837,6 +870,16 @@ class App(tk.Tk):
             tk.Label(self.review_lines, text=f"{selected} Meters page(s) you designed", bg=CARD, fg=INK, font=BODY, anchor="w").grid(
                 row=at, column=1, sticky="w", pady=3)
             at += 1
+        if choices.get("sensors") == "install":
+            try:
+                color = self.sensor_color_selection(choices) or sensor_car.DEFAULT_COLOR
+            except Exception:  # the build itself reports this properly
+                color = sensor_car.DEFAULT_COLOR
+            tk.Label(self.review_lines, text="Colour", bg=CARD, fg=MUTED, font=SMALL_BOLD, anchor="w").grid(
+                row=at, column=0, sticky="w", padx=(0, 18), pady=3)
+            tk.Label(self.review_lines, text=f"Parking sensor car outline: {sensor_car.COLOR_LABELS[color]}",
+                     bg=CARD, fg=INK, font=BODY, anchor="w").grid(row=at, column=1, sticky="w", pady=3)
+            at += 1
         line = self._home_line()
         if line:
             tk.Label(self.review_lines, text=line[0], bg=CARD, fg=MUTED, font=SMALL_BOLD, anchor="w").grid(
@@ -860,6 +903,7 @@ class App(tk.Tk):
         import meters_designer
         self.meters_library = meters_library.PageLibrary()
         self.car_profile = meters_library.CarProfile(self.meters_library)
+        self.sensor_car = meters_library.SensorCar(self.meters_library)
         self.custom_vars, self.custom_rows = {}, {}
         self._library_signature = None
         self._removed_signature = None
@@ -916,6 +960,7 @@ class App(tk.Tk):
         self.paragraph(two, "Try new pages parked first.", fg=WARN)
         self.refresh_custom_meters()
         self._refresh_car()
+        self._refresh_sensor_car()
         self.after(1000, self._poll_custom_meters)
 
     def _build_menu_tab(self):
@@ -1118,6 +1163,39 @@ class App(tk.Tk):
         elif self.car_note_label.winfo_manager():
             self.car_note_label.pack_forget()
 
+    def sensor_color_selection(self, choices: dict):
+        """Car colour for images/sensors/MiniView/Car_sm.png on the stick. Install: the chosen colour. Otherwise: the
+        colour the last stick carried (so a stick built for another tweak keeps the car's sensor state 'patched')."""
+        if self.checking():
+            return None
+        try:
+            if choices.get("sensors") == "install":
+                return self.sensor_car.get()
+            return self.sensor_car.built() or self.sensor_car.get()
+        except Exception:
+            if choices.get("sensors") == "install":
+                raise
+            return sensor_car.DEFAULT_COLOR
+
+    def _refresh_sensor_car(self):
+        """The car colour picker and update note under Parking sensor graphics."""
+        if not hasattr(self, "sensor_car") or not hasattr(self, "sensor_pick"):
+            return
+        try:
+            color, built = self.sensor_car.get(), self.sensor_car.built()
+        except Exception:  # a broken library does not block unrelated tweaks
+            return
+        if color in self._sensor_keys and self.sensor_pick.current() != self._sensor_keys.index(color):
+            self.sensor_pick.current(self._sensor_keys.index(color))
+        self.sensor_swatch.configure(bg=sensor_car.COLOR_SWATCHES.get(color, CARD))
+        note = stickflow.sensor_color_update_note(color, built, self.vars["sensors"].get())
+        if note:
+            self.sensor_note_label.configure(text=note)
+            if not self.sensor_note_label.winfo_manager():
+                self.sensor_note_label.pack(fill="x", pady=(4, 0))
+        elif self.sensor_note_label.winfo_manager():
+            self.sensor_note_label.pack_forget()
+
     def _update_meters_hint(self):
         if self.vars["meters"].get() == "install":
             self.meters_hint.pack_forget()
@@ -1242,6 +1320,7 @@ class App(tk.Tk):
     def _poll_custom_meters(self):
         self.refresh_custom_meters()
         self._refresh_car()
+        self._refresh_sensor_car()
         self.after(1000, self._poll_custom_meters)
 
     def _custom_meter_toggled(self, key):
@@ -1293,9 +1372,9 @@ class App(tk.Tk):
             return None
         return Path(info.root)
 
-    def kit(self, custom=None, home=None, car=None):
-        """The kit of the current page. Only the install stick takes custom pages, a Home menu and a car profile."""
-        return kits.dump_kit() if self.checking() else kits.install_kit(custom, home, car)
+    def kit(self, custom=None, home=None, car=None, sensor_color=None):
+        """The kit of the current page. Only the install stick takes custom pages, a Home menu, a car profile and a sensor colour."""
+        return kits.dump_kit() if self.checking() else kits.install_kit(custom, home, car, sensor_color)
 
     def run(self, action: str):
         if self.current() in ("prepare", *SECTIONS):  # these pages build no stick
@@ -1349,7 +1428,14 @@ class App(tk.Tk):
             summary += "\n" + stickflow.sound_line((car or {}).get("shiftSound"))
         # The car on the stick, remembered once it is written (so a changed car setup is noticed).
         self._car_mark = (car,) if not checking and choices.get("meters") == "install" else None
-        kit = self.kit(custom, home, car)
+        sensor_color = self.sensor_color_selection(choices)
+        if not checking and choices.get("sensors") == "install":
+            summary += "\n" + stickflow.sensor_color_line(sensor_color)
+        self._sensor_mark = (
+            (sensor_color,) if not checking and choices.get("sensors") == "install" else
+            (None,) if not checking and choices.get("sensors") == "remove" else None
+        )
+        kit = self.kit(custom, home, car, sensor_color)
         previous = stickwriter.replaces(target, kit.id_name)
         if previous:
             summary += (f"\n\nThis USB stick holds the MiatOff {previous} files. They will be replaced; "
@@ -1395,12 +1481,20 @@ class App(tk.Tk):
                     self.notice = ("!  USB ready, but the car setup on it could not be remembered: " + str(mark_error), WARN)
                 self._car_mark = None
                 self._refresh_car()
+            if getattr(self, "_sensor_mark", None) is not None:
+                try:
+                    self.sensor_car.mark_built(self._sensor_mark[0])
+                except Exception as mark_error:  # the stick is fine; only the update note may be wrong
+                    self.notice = ("!  USB ready, but the car colour on it could not be remembered: " + str(mark_error), WARN)
+                self._sensor_mark = None
+                self._refresh_sensor_car()
             self.update_idletasks()
             self.scrollers["review"].canvas.yview_moveto(1.0)
 
     def _start_verify(self, target):
-        custom, note = self.custom_selection(self.choices())
-        kit = self.kit(custom, self.home_selection(), self.car_selection())
+        choices = self.choices()
+        custom, note = self.custom_selection(choices)
+        kit = self.kit(custom, self.home_selection(), self.car_selection(), self.sensor_color_selection(choices))
         self.start_job("Comparing the USB stick with this version of MiatOff…", lambda: kit.verify(target),
                        lambda problems, error: self._stick_verified(problems, error, note))
 

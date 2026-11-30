@@ -11,6 +11,7 @@ import queue
 import sys
 import threading
 
+import sensor_car
 import stickkit
 
 # (category, [(key, title, description, install label, remove label)])
@@ -95,7 +96,7 @@ def change_lines(choices: dict, states: dict = None) -> list:
         for key, title, _description, install_label, remove_label in items:
             value = choices.get(key, "keep")
             if value == "install":
-                updating = key == "meters" and (states or {}).get(key) == "installed"
+                updating = key in ("meters", "sensors") and (states or {}).get(key) == "installed"
                 lines.append(("Update" if updating else install_label, title))
             elif value == "remove":
                 lines.append((remove_label, title))
@@ -199,6 +200,26 @@ def car_update_note(profile, built, meters: str):
         return None
     return ("Your car setup or shift sound changed since the last stick. Set Meters to Install (Update) and press "
             "REPAIR in the car to put it on the car.")
+
+
+SENSOR_COLORS = tuple(
+    (key, f"{label} (default)" if key == sensor_car.DEFAULT_COLOR else label)
+    for key, label, *_ in sensor_car.COLORS
+)
+
+
+def sensor_color_line(color: str) -> str:
+    """The car outline colour line for Parking sensor graphics on Review and in the build prompt."""
+    chosen = sensor_car.require_color(color)
+    return f"Parking sensor car colour: {sensor_car.COLOR_LABELS[chosen].lower()}"
+
+
+def sensor_color_update_note(color: str, built, sensors: str):
+    """Why Parking sensor graphics needs an update on the car for a changed colour to arrive; None otherwise."""
+    if not built or sensor_car.require_color(color) == built or sensors in ("install", "remove"):
+        return None
+    return ("Your car colour changed since the last stick. Set Parking sensor graphics to Install (Update) to put "
+            "the new colour on the car.")
 
 
 def blocker(page: str, drive, have_check: bool, override: bool, changed: bool, home=None):

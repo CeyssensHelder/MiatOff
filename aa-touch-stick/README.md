@@ -136,8 +136,14 @@ MZD-AIO's "Semi-Transparent Parking Sensor Graphics": the sensor overlay lets th
   (`vendor/mzd-aio/transparent-parking-sensor/`, on the stick in `images/sensors/`). Left out on purpose: MZD-AIO's
   `HorizontalSensors` arcs (they are about 30 % smaller than the 74.00 ones and would be drawn at the wrong size), its
   images that are identical to stock, and the `_Dis`/`_Frz`/`CarSensorFail` images it has no version of.
-- **Safety:** the same image-set machinery as the camera text (`SENSOR_TABLE`, verified backup in
-  `/data_persist/miatoff/aa-touch/sensors/`, one verified rename per image, FINISH/RESTORE after a power loss).
+- **Car outline colour:** `MiniView/Car_sm.png` defaults to MZD-AIO's unmodified white car, or one of eight body-panel
+  tints (`red`, `blue`, `grey`, `silver`, `black`, `yellow`, `orange`, `green`, generated deterministically by
+  `tools/sensor_car.py` with dark glass windows and red tail lamps preserved; `MiniView/Car_Ds_sm.png` stays dimmed grey
+  when sensors are muted). Every colour's sha256 is pinned in `SENSOR_CAR_TABLE`; installing again with another colour
+  on the stick replaces `MiniView/Car_sm.png` while keeping the verified stock backup.
+- **Safety:** the same image-set machinery as the camera text (`SENSOR_TABLE` + `SENSOR_CAR_TABLE`, verified backup in
+  `/data_persist/miatoff/aa-touch/sensors/`, one verified rename per image, FINISH/RESTORE after a power loss or colour
+  change).
 - Only useful with parking sensors.
 
 ## Meters (menu EXTRA → MORE → METERS)

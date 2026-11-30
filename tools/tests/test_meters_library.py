@@ -716,9 +716,11 @@ class GuiTests(unittest.TestCase):
         app.drive.current(0)
 
     def run_action(self, gui, app, action, builder):
-        def kit(custom=None, home=None, car=None):
+        def kit(custom=None, home=None, car=None, sensor_color=None):
             builder.custom = custom
             builder.home = home
+            builder.car = car
+            builder.sensor_color = sensor_color
             return builder
         def job(_label, work, done):  # the same work and result delivery, on this thread
             done(*gui.stickflow.run_captured(work))
@@ -777,6 +779,47 @@ class GuiTests(unittest.TestCase):
         verdict["components"]["meters"]["state"] = "available"
         app.apply_verdict(verdict)
         self.assertEqual(app.options["meters"]["install"].cget("text"), "Install")
+
+    def test_sensor_car_color_picker_persists_and_updates(self):
+        gui, app = self.make_app()
+        verdict = {"components": {key: {"state": "available", "detail": ""} for key in gui.KEYS}}
+        verdict["components"]["sensors"] = {"state": "installed", "detail": "semi-transparent"}
+        app.apply_verdict(verdict)
+        self.assertEqual(app.options["sensors"]["install"].cget("text"), "Update")
+        self.assertEqual(app.sensor_car.get(), "white")
+        self.assertIsNone(app.sensor_car.built())
+        app.tabs.select(app.choose_tab)
+        app.sensor_pick.current(app._sensor_keys.index("red"))
+        app._sensor_color_picked()
+        self.assertEqual(app.sensor_car.get(), "red")
+        self.assertEqual(app.sensor_swatch.cget("bg"), gui.sensor_car.COLOR_SWATCHES["red"])
+        self.assertEqual(app.sensor_note_label.winfo_manager(), "")  # never built yet: no stale note
+        app.vars["sensors"].set("install")
+        app._refresh_review()
+        self.assertIn("Parking sensor car outline: Red", [w.cget("text") for w in app.review_lines.winfo_children()])
+        self.pick_stick(app)
+        builder = Mock()
+        builder.verify.return_value = []
+        ask, _info, error, _warn = self.run_action(gui, app, "build", builder)
+        error.assert_not_called()
+        self.assertEqual(builder.sensor_color, "red")
+        self.assertIn("Parking sensor car colour: red", ask.call_args[0][1])
+        self.assertEqual(app.sensor_car.built(), "red")
+        # Changing colour later while sensors is Leave as-is shows the update note, and keeps the car's red PNG on
+        # unrelated sticks so the car does not report parking sensors as incomplete.
+        app.vars["sensors"].set("keep")
+        app.vars["delay"].set("install")
+        app.sensor_pick.current(app._sensor_keys.index("blue"))
+        app._sensor_color_picked()
+        self.assertEqual(app.sensor_note_label.winfo_manager(), "pack")
+        self.run_action(gui, app, "build", builder)
+        self.assertEqual(builder.sensor_color, "red")
+        # Removing sensors clears the remembered build colour.
+        app.vars["delay"].set("keep")
+        app.vars["sensors"].set("remove")
+        self.run_action(gui, app, "build", builder)
+        self.assertIsNone(app.sensor_car.built())
+        self.assertEqual(app.sensor_note_label.winfo_manager(), "")
 
     def test_broken_library_blocks_a_meters_build_but_not_another_stick(self):
         gui, app = self.make_app()

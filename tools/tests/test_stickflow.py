@@ -64,6 +64,15 @@ def test_review_text():
     lines = stickflow.change_lines({"trim_pandora": "install", "warning": "remove", "touchtune": "keep"})
     check(lines == [("Stop at boot", "Pandora"), ("Show it again", "Startup warning")], "the review uses the labels the user saw")
     check(stickflow.change_lines({"meters": "install"}, {"meters": "installed"}) == [("Update", "Meters")], "an installed Meters is an update")
+    check(stickflow.change_lines({"sensors": "install"}, {"sensors": "installed"}) == [("Update", "Parking sensor graphics")],
+          "installed parking sensor graphics show Update")
+    check(stickflow.sensor_color_line("red") == "Parking sensor car colour: red", "sensor colour line names the colour")
+    check(stickflow.sensor_color_update_note("red", None, "keep") is None
+          and stickflow.sensor_color_update_note("red", "red", "keep") is None
+          and stickflow.sensor_color_update_note("red", "white", "install") is None
+          and stickflow.sensor_color_update_note("red", "white", "remove") is None
+          and "Parking sensor graphics" in stickflow.sensor_color_update_note("red", "white", "keep"),
+          "sensor colour update note appears only when the colour changed after a build and sensors is Leave as-is")
     check(stickflow.change_lines({}) == [], "no choices give an empty review")
 
 

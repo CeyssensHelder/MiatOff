@@ -39,6 +39,7 @@ jobs:
       - run: node --test meters/tests/v3/*.test.mjs
       - run: python tools/tests/test_custom_pages_build.py
       - run: python tools/tests/test_car_outlines.py
+      - run: python tools/tests/test_sensor_car.py
       - run: python tools/tests/test_home_menu.py
       - run: command -v xvfb-run || { sudo apt-get update && sudo apt-get install -y xvfb; }
       - run: xvfb-run -a python tools/tests/test_meters_library.py
@@ -96,3 +97,4 @@ jobs:
       - run: python tools/tests/test_drives.py
       - run: python tools/tests/test_stickflow.py
       - run: python tools/tests/test_check_dump.py
+      - run: python tools/tests/test_sensor_car.py

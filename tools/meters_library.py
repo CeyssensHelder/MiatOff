@@ -19,6 +19,7 @@ import sys
 import tempfile
 
 import home_menu
+import sensor_car
 
 LEGACY_DB = Path(__file__).resolve().parents[1] / ".miatoff" / "custom-meters.sqlite3"
 DB_NAME = "custom-meters.sqlite3"
@@ -865,6 +866,40 @@ class CarProfile:
     def stale(self):
         """True when the next stick's car file is not what the last stick carried (the car needs a Meters update)."""
         return self.selection() != self.built()
+
+
+class SensorCar:
+    """The car outline colour for the semi-transparent parking sensor overlay (MiniView/Car_sm.png).
+    Stored in library_meta so it persists on this computer even when Meters is not used."""
+
+    def __init__(self, library):
+        self.library = library
+
+    def get(self) -> str:
+        """The chosen colour key (defaults to 'white' when unset or unrecognised)."""
+        with self.library.connect() as db:
+            row = db.execute("SELECT value FROM library_meta WHERE key='sensor-car-color'").fetchone()
+        value = row["value"] if row else None
+        return value if sensor_car.valid_color(value) else sensor_car.DEFAULT_COLOR
+
+    def set(self, color: str) -> str:
+        chosen = sensor_car.require_color(color)
+        with self.library.connect() as db:
+            db.execute("INSERT OR REPLACE INTO library_meta VALUES ('sensor-car-color', ?)", (chosen,))
+        return chosen
+
+    def built(self):
+        """The colour key the last Parking sensor graphics stick carried, or None when never built."""
+        with self.library.connect() as db:
+            row = db.execute("SELECT value FROM library_meta WHERE key='sensor-car-built'").fetchone()
+        value = row["value"] if row and row["value"] else None
+        return value if sensor_car.valid_color(value) else None
+
+    def mark_built(self, color):
+        """Remember the colour written with Parking sensor graphics (None clears it, e.g. on Remove)."""
+        value = "" if not color else sensor_car.require_color(color)
+        with self.library.connect() as db:
+            db.execute("INSERT OR REPLACE INTO library_meta VALUES ('sensor-car-built', ?)", (value,))
 
 
 def validate_selection(bundle):
