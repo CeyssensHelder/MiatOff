@@ -85,6 +85,33 @@ def test_failed():
           "an error nobody wrote words for is still reported")
 
 
+def test_review_cases():
+    tt = stickdoctor.explain(log("state stock, action tt_install", "starting TouchTune (tt_install); see touchtune/touchtune.log",
+                                 "TouchTune finished (tt_install, now installed); it requested the restart itself"), state())
+    check(tt["kind"] == "ok" and "install TouchTune" in tt["body"], "a TouchTune success without a done line is a success")
+    tt_failed = stickdoctor.explain(log("state stock, action tt_install", "FAILED: TouchTune tt_install (TouchTune now stock); see touchtune/touchtune.log"),
+                                    state())
+    check(tt_failed["kind"] == "bad", "a TouchTune failure is still a failure")
+    reboot = stickdoctor.explain(log("state stock, action meters_on", "done: meters_on, state stock; requesting SafeReboot",
+                                     "ERROR: SafeReboot failed: no reply"), state())
+    check(reboot["kind"] == "warn" and "did not restart" in reboot["title"], "a failed restart request is not reported as plain success")
+    check(any("did not accept the restart" in f[1] for f in reboot["findings"]), "the restart failure is among the findings")
+    check(any("off and on" in line for line in reboot["next"]) and not any("Remove the stick when" in line for line in reboot["next"]),
+          "the advice is to switch the car off and on")
+    done_text = "install touch in Android Auto"
+    check(done_text in reboot["body"] or "install Meters" in reboot["body"], "the completed change is still named")
+    rolled = stickdoctor.explain(log("state stock, action install", "ERROR: staged x failed verification",
+                                     "install failed in state partial; rolling back to stock",
+                                     "FAILED (install); final state stock; no reboot"), state("stock"))
+    check("rolled the change back to stock" in rolled["body"], "a rollback that ended in stock says so")
+    half = stickdoctor.explain(log("state stock, action install", "ERROR: staged x failed verification",
+                                   "install failed in state partial; rolling back to stock",
+                                   "FAILED (install); final state partial; no reboot"), state("partial"))
+    check("rolled the change back to stock" not in half["body"] and "undo is not complete" in half["body"],
+          "a rollback that ended in partial does not claim stock")
+    check(any("remove step" in line for line in half["next"]), "an incomplete undo says to run the remove step")
+
+
 def test_firmware_and_state():
     wrong = log("state stock, action install", "ERROR: firmware 74.00.999Z, this kit is for 74.00.324A only")
     answer = stickdoctor.explain(wrong, state("stock", "74.00.999Z (wanted 74.00.324A)"))

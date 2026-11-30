@@ -173,14 +173,28 @@ def explain(log, state=None, plan=None) -> dict:
     warnings = [line for line in last if line.startswith("WARNING:")]
     done = _find(last, r"done: (\S+), state (\S+);")
     failed = _find(last, r"FAILED \((\S+)\); final state (\S+);") or _find(last, r"FAILED: TouchTune (\S+)")
+    # TouchTune requests the restart itself: its success has no "done:" line, only this one.
+    touchtune = _find(last, r"TouchTune finished \((\S+), now (\S+)\)")
+    restart_failed = [line for line in errors if "SafeReboot" in line]
     technical.extend(errors[:4] + warnings[:3])
 
-    if failed or (errors and not done):
+    if touchtune and not failed:
+        kind, title = "ok", "The last run finished"
+        body = (f"The installer managed to {_action_text(touchtune.group(1))}. TouchTune showed its own result and "
+                "restarted the unit itself.")
+        advice.append("Remove the stick when the unit has restarted, or leave it in if your plan has another step.")
+    elif failed or (errors and not done):
         kind, title = "bad", "The last run did not finish"
         what = _action_text(action) if action else "make a change"
         body = f"The installer tried to {what} but stopped."
         if _find(last, r"install failed in state \S+; rolling back to stock"):
-            body += " It rolled the change back to stock."
+            final = re.match(r"FAILED \(\S+\); final state (\S+);", failed.group(0)) if failed else None
+            if final and final.group(1) == "stock":
+                body += " It rolled the change back to stock."
+            else:
+                body += (" It tried to roll the change back, but the unit ended in the state "
+                         f"“{final.group(1) if final else 'unknown'}”, not stock, so the undo is not complete.")
+                advice.append("Run this stick again and choose the remove step to finish the undo.")
         for line in errors[:3]:
             findings.append(("bad", _error_words(line)))
         if not errors:
@@ -192,7 +206,13 @@ def explain(log, state=None, plan=None) -> dict:
         kind, title = "ok", "The last run finished"
         body = f"The installer managed to {_action_text(done.group(1))}. The unit was asked to restart."
         more = _find(last, r"plan: next step after the restart: (.*)")
-        if more:
+        if restart_failed:
+            # The change itself is complete; only the restart request failed.
+            kind, title = "warn", "The change finished, but the unit did not restart"
+            body = f"The installer managed to {_action_text(done.group(1))}, but the unit did not accept the restart request."
+            findings.append(("warn", _error_words(restart_failed[0])))
+            advice.append("Switch the car off and on again, then remove the stick.")
+        elif more:
             advice.append("Your plan has one more step. Leave the stick in the car while it restarts and the next step runs.")
         else:
             advice.append("Remove the stick when the unit has restarted.")
