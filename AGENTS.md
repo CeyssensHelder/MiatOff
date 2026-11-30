@@ -65,8 +65,9 @@ python aa-touch-stick/tests/test_aa_touch_stick.py                              
 MO_SYNTHETIC=1 MO_DOCKER_IMAGE=busybox:1.25 python aa-touch-stick/tests/test_aa_touch_stick.py   # BusyBox + Meters scenarios
 ```
 
-The shell-based suites need `sh` (Git Bash, WSL or Docker); they do not run in plain PowerShell. Nothing is tested in a real
-car yet, so say so when you report results, and do not describe a feature as stable.
+The shell-based suites need `sh` (Git Bash, WSL or Docker); they do not run in plain PowerShell. Releases have been used in real
+MX-5 ND1 cars by many owners, but you cannot run a car here: say what your tests did and did not cover, check the CHANGELOG
+"Not tested by us" lists for what is still unverified (other Mazda models above all), and do not describe a feature as stable.
 
 ## Background
 
