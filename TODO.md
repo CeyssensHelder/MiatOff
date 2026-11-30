@@ -24,8 +24,8 @@ in [CHANGELOG.md](CHANGELOG.md). Every change to the unit stays surgical and has
 - [ ] **Automatic laps.** The lap timer is tap-only; GPS in the collector is the missing piece.
 - [ ] **Session log.** Save the maxima and lap times to the stick, or a CSV of the live data, to look at on the PC
   afterwards.
-- [ ] **Peak hold and warning thresholds on custom pages**, for example coolant above 105 °C, as the Track page
-  already does.
+- [ ] **Warning thresholds on custom pages**, for example coolant above 105 °C, as the Track page already does.
+  (Peak hold on dials and bars is built.)
 - [ ] **TPMS data.** Investigate whether the tyre pressures can be read and shown in Meters. Does the unit see them on
   the CAN bus or the MOST side, or does the car keep them to itself?
 - [ ] **Fun car noises.** Investigate offering other sounds besides the shift tones: a Ferrari-style engine note, a UFO,
@@ -40,20 +40,9 @@ in [CHANGELOG.md](CHANGELOG.md). Every change to the unit stays surgical and has
 
 ## Documentation
 
-- [x] **Preview pictures of the premade Meters pages and Home menus.** In the README under *Ready-made looks*
-  (`docs/images/previews`), rendered from the dev preview and the Designer's car preview.
 - [ ] **Video of the shift sounds.** A short clip of the shift sounds playing in the car (or the sound test), for the
   README and the release page. The sound works in the car, but is not heard while the radio plays (see Parked), so
   record it with another source or none.
-
-## Tests and CI
-
-- [x] **Windows job.** `windows-tests` in `tests.yml` runs the stick writer, drive, stick flow and dump checker tests on
-  `windows-latest` (green on master since PR #39).
-- [x] **All Playwright specs in CI.** `car-gear` and `shift-sound` join the car specs, and `designer-ci.config.mjs` runs
-  `builder`, `editor`, `custom-pages`, `first-run` and `studio-ui`. Only `visual.spec.mjs` and the four shell PNGs of
-  `studio-ui` stay local (Windows font renderings), as do the two viewport-overflow checks in `editor` and `studio-ui`
-  (the platform's fonts decide; they pass on Windows, not on the Linux runner).
 
 ## Fixes
 
