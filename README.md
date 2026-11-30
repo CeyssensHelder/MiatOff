@@ -66,6 +66,16 @@ upgrade to 74.00.331: it breaks wireless CarPlay more often and cannot be rolled
 
 What was tested for each release is in [CHANGELOG.md](CHANGELOG.md).
 
+### Reported by owners of other Mazdas
+
+We only test in an MX-5, 
+
+| Car | Result reported |
+|---|---|
+| Mazda 3, 2017 GT (3rd gen) | Works |
+| Mazda 3, 2017, EU | Works |
+| Mazda 6 (EU, firmware 74.00.324 EU N) | Works |
+
 Another car or firmware? Run the check (below) and open an issue with only `SUMMARY.txt` from the dump. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
 
