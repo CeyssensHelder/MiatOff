@@ -49,7 +49,7 @@ An own "all-in-one" installer (docs 08, Phase 5) is **optional** for a single ca
 | 12V battery healthy | Resting voltage ≥ 12.4 V after a night. | A weak battery forces cold boots. That is "free" boot time. |
 
 ### 3b. Prepare the recovery kit (before every change)
-- **EU firmware 74.00.324A** (official update package) on your own, labelled USB stick. Reinstalling the same version number is the known recovery path (this is also how the AIO damage was repaired).
+- **EU firmware 74.00.324** (official update package) on your own, labelled USB stick. Reinstalling the same version number is the known recovery path (this is also how the AIO damage was repaired).
 - 3× empty **FAT32 stick with MBR partition table** (dump, feature, rescue).
 - **USB keyboard** (for the terminal method on v74).
 - Optional, as a last resort: a **USB-TTL 3.3 V serial adapter** and finding out how to get the CMU out of the ND dashboard (serial console and failsafe boot, see docs 02).
@@ -82,7 +82,7 @@ Do this for both a **daily start** (what you experience in practice) and a **col
 **Outcome / go-no-go:**
 - [ ] The entry works reproducibly (tested 2×).
 - [ ] It is known which SM config file is active and what the `jciAAPA` block looks like.
-- [ ] The md5 of `blmjciaapa.so` is known, so you can check whether it matches the build oem-aa-mod was tested on (74.00.324A).
+- [ ] The md5 of `blmjciaapa.so` is known, so you can check whether it matches the build oem-aa-mod was tested on (74.00.324).
 - [ ] The list of services for absent hardware has been drawn up (§7).
 - [ ] The disclaimer and page-delay locations have been found (§6).
 
@@ -111,7 +111,7 @@ aa_audio_low_latency = false
 ```
 
 **Preconditions (from the dump):**
-- The md5 of `blmjciaapa.so` on your unit belongs to 74.00.324A. If it differs, **stop** and investigate first.
+- The md5 of `blmjciaapa.so` on your unit belongs to 74.00.324. If it differs, **stop** and investigate first.
 - You know which SM config file is active (`sm.conf` or `sm_WCP.conf`).
 - **Diff** the release XMLs against the original EU XMLs. Take over only the touch-related change (the declaration of the touchscreen input source). If the diff contains more, analyse that first. That keeps it surgical.
 
@@ -174,7 +174,7 @@ aa_audio_low_latency = false
 1. **REMOVE** from the relevant feature stick (TouchTune, or your own patch).
 2. **Kill-switch stick**: rename the AA shim in `/data_persist`.
 3. **Rescue stick**: restore `sm.conf`, the XMLs and the JS from `/data_persist/miatoff/backup/`.
-4. **Reflash EU 74.00.324A**, the same version. Note: `/data_persist` may survive that. Clean up `oem-aa-mod/` and `miatoff/` afterwards.
+4. **Reflash EU 74.00.324**, the same version. Note: `/data_persist` may survive that. Clean up `oem-aa-mod/` and `miatoff/` afterwards.
 5. **Serial console / failsafe boot** (the CMU has to come out of the dashboard; see silverchris in the sources).
 6. Dealer (does not cover damage caused by modification, see docs 07).
 

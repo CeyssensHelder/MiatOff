@@ -5,7 +5,7 @@ Enable **touch input in Android Auto** on this specific car: tap, swipe and drag
 It must be **reversible**, and everything except touch stays factory standard.
 
 ## The car
-- Mazda MX-5 ND1 (2017), EU, Mazda Connect Gen-6 (CMU), firmware **74.00.324A**.
+- Mazda MX-5 ND1 (2017), EU, Mazda Connect Gen-6 (CMU), firmware **74.00.324**.
 - Android Auto over cable, via the CarPlay/AA retrofit hub. Navigation SD, DAB and Bose present; no HUD.
 - Phase 2 (TouchTune 1.2.1, touch while driving in the Mazda menus) is ready to install, or already
   installed. Check.

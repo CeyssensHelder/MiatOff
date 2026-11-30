@@ -130,7 +130,7 @@ it, checked by the payload's MANIFEST; the installer itself is unchanged. On the
   `tools/home_menu.py` (labels, positions, Commander order, routes, picture paths).
 - `/jci/gui/apps/miatoff/home/<sha256>.png`: the menu's pictures.
 
-The runtime wraps Mazda's `MainMenuCtrl` (74.00.324A) when it registers. No Mazda file is changed. It draws
+The runtime wraps Mazda's `MainMenuCtrl` (74.00.324) when it registers. No Mazda file is changed. It draws
 the design, steps through the Commander order (knob and tilt), and hit-tests touches on the item boxes. The five
 factory destinations call the system app's own Home select callback with Mazda's icon keys (`app`, `ent`,
 `com`, `nav`, `set`), so MMUI routes them as before; without a picture they show Mazda's own coins. FM, DAB,

@@ -20,7 +20,7 @@
 # timeout, and the collector never signals smdb-read. Stopping the collector
 # lets a running smdb-read finish on its own.
 #
-# Target: BusyBox 1.19 ash/awk on Mazda Connect 74.00.324A. Nothing is written
+# Target: BusyBox 1.19 ash/awk on Mazda Connect 74.00.324. Nothing is written
 # outside $OUT_DIR (tmpfs).
 #
 # SPDX-License-Identifier: GPL-3.0-or-later

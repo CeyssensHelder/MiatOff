@@ -4,7 +4,7 @@ The prototype now lives in the [shared studio](17-unified-designer.md). The note
 feasibility investigation. An experimental install now exists as a userscript in the Meters payload, which leaves
 Mazda's files unchanged; see [docs/17](17-unified-designer.md#home-menu-in-the-car).
 
-Research date: **6 November 2026**. Target: the original Gen-6 Mazda Connect on **74.00.324A**, EU MX-5 ND1.
+Research date: **6 November 2026**. Target: the original Gen-6 Mazda Connect on **74.00.324**, EU MX-5 ND1.
 Branch: `codex/mazda-menu-customisation`, based on `b9e32f9`. The existing uncommitted changes on `master`
 (including Entertainment-source hiding) were not imported. This note concerns the factory **Home** menu;
 it distinguishes that from recolouring every Mazda screen and from the separate Meters dashboards.
@@ -52,7 +52,7 @@ Reviewed at commit `409c724ed860497b2a34f9367cb4a019287846ea`:
 - [`21_theme-i.txt`](https://github.com/Trevelopment/MZD-AIO/blob/409c724ed860497b2a34f9367cb4a019287846ea/app/files/tweaks/21_theme-i.txt)
   copies a theme's `jci` tree wholesale. That is not an acceptable MiatOff installation strategy.
 
-These scripts establish mechanisms in the older AIO lineage, **not** byte compatibility with 74.00.324A.
+These scripts establish mechanisms in the older AIO lineage, **not** byte compatibility with 74.00.324.
 The shared background path also means a direct replacement may affect screens beyond Home. Exact PNG
 dimensions and encoding have not been established here. No Mazda firmware files from AIO were read or copied.
 

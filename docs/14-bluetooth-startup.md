@@ -1,6 +1,6 @@
 # 14 — Bluetooth at startup and FM fallback
 
-Research date: 2026-11-04. Target: EU 74.00.324A. **Feasibility remains open; no installer change and no in-car test.**
+Research date: 2026-11-04. Target: EU 74.00.324. **Feasibility remains open; no installer change and no in-car test.**
 This review used project notes and public sources. It did not read `dumps/` or `miatoff-dumps/`, as prohibited by
 AGENTS.md. Earlier TODO wording suggesting a dump inspection does not override that rule.
 

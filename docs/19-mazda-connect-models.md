@@ -72,8 +72,8 @@ firmware/build evidence in other export markets remain incomplete.
 
 | Region | Observed display label near 74.00.324 |
 |---|---|
-| North America | 74.00.324A, NA N |
-| Europe and UK | 74.00.324, EU N (but both EU ND1 dumps of this project show **74.00.324A**; see [11](11-dump-analysis.md)) |
+| North America | 74.00.324, NA N |
+| Europe and UK | 74.00.324, EU N (both EU ND1 dumps of this project report the patch letter A; see [11](11-dump-analysis.md)) |
 | Export (including Australia and Gulf examples) | 74.00.324, 4A N |
 | Japan | 74.00.324, JP M |
 

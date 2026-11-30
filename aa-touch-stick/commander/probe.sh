@@ -11,9 +11,9 @@ ver=$(grep '^JCI_SW_VER=' "$version" | cut -d'"' -f2 | tr -d '\r')
 patch=$(grep '^JCI_SW_VER_PATCH=' "$version" | cut -d'"' -f2 | tr -d '\r')
 # Nothing here changes the unit, so another firmware is only noted: a car with a broken screen could not tell why a
 # stick that stops here shows nothing at all.
-case "${ver##*_}:$patch" in
-    74.00.324:A|74.00.324A:A) ;;
-    *) echo "Note: expected 74.00.324A, this unit says '$ver' / '$patch'; the diagnostic runs anyway" ;;
+case "${ver##*_}" in
+    74.00.324|74.00.324?) ;;
+    *) echo "Note: expected 74.00.324, this unit says '$ver' / '$patch'; the diagnostic runs anyway" ;;
 esac
 grep -E '^JCI_SW_(VER|VER_PATCH|FLAVOR)=' "$version"
 printf 'Candidate mapping: polarity %s, two buttons %s, three buttons %s\n' "$POLARITY" "$ORDER_TWO" "$ORDER_THREE"

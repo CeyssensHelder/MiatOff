@@ -1,6 +1,6 @@
 # MiatOff AA-touch stick (Phase 3: touch in Android Auto)
 
-A USB stick that turns on touch in Android Auto on **this** MX-5 (Mazda Connect Gen-6, FW **74.00.324A**), using
+A USB stick that turns on touch in Android Auto on **this** MX-5 (Mazda Connect Gen-6, FW **74.00.324**), using
 only the touch shim of [oem-aa-mod](https://github.com/VitaliyKurokhtin/oem-aa-mod) 0.10.0. The requirements are in
 [docs/12](../docs/12-handoff-aa-touch.md), the facts in [docs/11](../docs/11-dump-analysis.md).
 
@@ -27,7 +27,7 @@ is `false`.
 
 ## How it stays safe
 - **Refuses on an unknown state.** Every file is recognised by its exact sha256: stock or patched. The
-  firmware must be `74.00.324A`, `blmjciaapa.so` and `aap_service` must be the analysed builds, the Service
+  firmware must be `74.00.324`, `blmjciaapa.so` and `aap_service` must be the analysed builds, the Service
   Manager must be running on `sm.conf` or, on a unit with wireless CarPlay, `sm_WCP.conf` (only the config it
   runs on is changed; the other one stays as it is), and `/data_persist` must be the writable mount. If
   one thing differs, nothing changes and the state with all hashes goes into `aa-touch-state.txt`.
@@ -309,7 +309,7 @@ The dump stick (1.0.1) now also shows the contents of `/data_persist` (before, o
 1. **DISABLE** with this stick (only a rename on `/data_persist`).
 2. **REMOVE** with this stick (everything back byte-exact).
 3. The unit comes up, but the state is "unknown": send `aa-touch-state.txt` and the log; force nothing.
-4. Reflash EU 74.00.324A (docs/10 §8). Afterwards clean up `/data_persist/oem-aa-mod` and `/data_persist/miatoff`:
+4. Reflash EU 74.00.324 (docs/10 §8). Afterwards clean up `/data_persist/oem-aa-mod` and `/data_persist/miatoff`:
    a reflash may leave `/data_persist` in place, and an `sm.conf` without `LD_PRELOAD` no longer loads the shim.
 
 ## Testing without a car

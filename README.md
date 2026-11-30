@@ -4,7 +4,7 @@ Open-source tweaks for the Mazda Connect infotainment in the **Mazda MX-5 (ND)**
 plug it into the car, and choose what to install. Every change can be undone, and the tool checks your car first and
 refuses to touch anything it does not recognise.
 
-> **Who this is for:** the **MX-5 ND1 and ND2** (EU, UK and US spec) with Mazda Connect on firmware **74.00.324A**.
+> **Who this is for:** the **MX-5 ND1 and ND2** (EU, UK and US spec) with Mazda Connect on firmware **74.00.324**.
 > Other Mazdas with the same head unit and firmware can use it too, untested so far. See
 > [Support status](#support-status).
 
@@ -56,12 +56,12 @@ preview), not photos from a car. Each Meters picture shows every page of the set
 
 | Car | Firmware | Supported |
 |---|---|---|
-| MX-5 ND1 and ND2 (EU, UK and US spec) with Mazda Connect | 74.00.324A | Yes |
-| Mazda2, Mazda3, Mazda6, CX-3, CX-5, CX-8, CX-9, Fiat / Abarth 124 Spider with the original Mazda Connect | 74.00.324A | Untested: **Check your car** decides; tweaks whose files differ are refused |
+| MX-5 ND1 and ND2 (EU, UK and US spec) with Mazda Connect | 74.00.324 | Yes |
+| Mazda2, Mazda3, Mazda6, CX-3, CX-5, CX-8, CX-9, Fiat / Abarth 124 Spider with the original Mazda Connect | 74.00.324 | Untested: **Check your car** decides; tweaks whose files differ are refused |
 | MX-5 ND3 (2024 and later) | any | No: a different head unit |
-| Any car | anything other than 74.00.324A | No: the tools refuse to change anything |
+| Any car | anything other than 74.00.324 (the patch letter, as in 324A, does not matter) | No: the tools refuse to change anything |
 
-Check your firmware under *Settings → System → About → Version Information*. Stay on **74.00.324A** and do **not**
+Check your firmware under *Settings → System → About → Version Information*. Stay on **74.00.324** and do **not**
 upgrade to 74.00.331: it breaks wireless CarPlay more often and cannot be rolled back.
 
 What was tested for each release is in [CHANGELOG.md](CHANGELOG.md).
@@ -85,7 +85,7 @@ Another car or firmware? Run the check (below) and open an issue with only `SUMM
   (what changed is in [CHANGELOG.md](CHANGELOG.md)): no Python or other tools needed, and it works offline. **Windows** is what we use.
   The macOS and Linux downloads are untested so far. See [Opening the app](#opening-the-app).
 - An **empty USB stick**, 32 GB or smaller, formatted **FAT32** with an **MBR** partition table.
-- An **MX-5 ND1 or ND2**, or another car with the original Mazda Connect (untested), on firmware 74.00.324A (see
+- An **MX-5 ND1 or ND2**, or another car with the original Mazda Connect (untested), on firmware 74.00.324 (see
   [Support status](#support-status)).
 
 ## How to use it
@@ -111,7 +111,7 @@ Open MiatOff. The list on the left is the whole journey; **Back** and **Continue
    once the screen is back. When everything is done you see "Your plan is complete".
 
 You can answer each dialog (on the check stick too) by touch or with the Commander knob: turn to move the brackets,
-press to choose, **Back** to cancel. The knob works on EU 74.00.324A units that match the [measured profile](aa-touch-stick/commander/README.md);
+press to choose, **Back** to cancel. The knob works on EU 74.00.324 units that match the [measured profile](aa-touch-stick/commander/README.md);
 elsewhere the dialogs are touch-only. With the knob on, a dialog left alone for two minutes closes and nothing changes.
 
 For a first try, choose **CANCEL** at the first dialog: nothing changes, but you get a log and a state file on the stick
@@ -163,7 +163,7 @@ To run from source instead (for developers): install Python 3 with Tk, clone thi
   `opera.ini` lines that switch them on, and the stock `fps.js` off, for that tool.
 - If the Mazda menu misbehaves after Meters or the startup-warning tweak: put an empty file named `MIATOFF-RESTORE`
   in the root of the stick and plug it in. It puts those two back without any dialog.
-- Last resort: reflash the official EU 74.00.324A firmware.
+- Last resort: reflash the official EU 74.00.324 firmware.
 
 Details per stick, including exactly which files change on the car: [aa-touch-stick/README.md](aa-touch-stick/README.md).
 

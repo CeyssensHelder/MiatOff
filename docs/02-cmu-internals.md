@@ -44,7 +44,7 @@ A **resume** (12V held) takes only a few seconds; a full ~48 s boot happens afte
   firmware updates.
 - **Terminal on v74:** a community method opens a terminal on the screen; with a **USB keyboard** you start the
   script manually (AIO refuses v74 automatically; needs a version-check edit).
-- **Security context (ZDI/Trend Micro, 2024):** vulnerabilities in **74.00.324A** — including CVE-2024-8355 (SQL injection in
+- **Security context (ZDI/Trend Micro, 2024):** vulnerabilities in **74.00.324** — including CVE-2024-8355 (SQL injection in
   DeviceManager) and command injections in `REFLASH_DDU_FindFile` / `REFLASH_DDU_ExtractFile` — give root + persistence
   via a prepared USB stick. Physical access required. This is the same class of mechanism the mod scene relies on.
 

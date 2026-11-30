@@ -1,7 +1,7 @@
 # 13 — Gauges (meters) on the Mazda Connect screen
 
 > Status 27-10-2026. Sources: Trevelopment/MZD_Speedometer (GPL-3.0, source code read), and the
-> first dump of this unit (EU 74.00.324A). Nothing built or tested in the car yet.
+> first dump of this unit (EU 74.00.324). Nothing built or tested in the car yet.
 
 ## What commercial tools offer (vendor claims)
 Commercial tweak products advertise a gauges app ("Meters") fed by vehicle data the screen already has: roughly 60 live
@@ -25,7 +25,7 @@ This is how it works (from the source code):
 Forums report that the standard data source refreshes only about **once per second** (rpm sometimes slower). That is
 probably why commercial products use a faster reader of their own.
 
-## What is present on this unit (74.00.324A)
+## What is present on this unit (74.00.324)
 | Needed | On the unit | Remark |
 |---|---|---|
 | `smdb-read` | ✅ `/jci/bin/smdb-read` | |
@@ -107,7 +107,7 @@ With that, a separate calibration drive is no longer needed. Only brake pressure
 
 ## ⚠️ Risk: starting `smdb-read` repeatedly (and aborting it)
 [junoh-moon/mazda-aa-dr](https://github.com/junoh-moon/mazda-aa-dr) (same type of car and firmware, MX-5 ND2
-74.00.324A) reports in [v0.3.12-shadow.4](https://github.com/junoh-moon/mazda-aa-dr/releases/tag/v0.3.12-shadow.4):
+74.00.324) reports in [v0.3.12-shadow.4](https://github.com/junoh-moon/mazda-aa-dr/releases/tag/v0.3.12-shadow.4):
 - Their collector started `smdb-read` about every 3 s and **killed** it on a timeout (SIGKILL; 175 times in one boot).
 - After ±24 min of driving the CMU restarted: `jciblmVdt` (which fills smdb) did not answer for 30 s, and the Service Manager
   stopped the watchdog.

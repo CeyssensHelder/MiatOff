@@ -1,4 +1,4 @@
-# MiatOff Meters app (menu integration for Mazda Connect 74.00.324A)
+# MiatOff Meters app (menu integration for Mazda Connect 74.00.324)
 
 Puts **Meters** under **Applications** in the Mazda menu and shows the gauges from
 [`meters/`](../meters/) full screen there, fed by the [collector](../collector/). The research and the choices are in

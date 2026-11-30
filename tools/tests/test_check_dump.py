@@ -50,7 +50,7 @@ SAFETY = {f"SafetyText_{i}.png": b"stock image %d" % i for i in range(3)}
 BLANK = b"blank image"
 SENSORS = {f"MiniView/S_{i}_sm.png": b"stock sensor %d" % i for i in range(2)}
 SENSOR_NEW = {name: b"new " + data for name, data in SENSORS.items()}
-PIN = {"FW_WANTED": "74.00.324A", "BLM_SHA256": sha(FILES["blm"]), "AAP_SHA256": sha(FILES["aap"])}
+PIN = {"FW_WANTED": "74.00.324", "BLM_SHA256": sha(FILES["blm"]), "AAP_SHA256": sha(FILES["aap"])}
 for pin_name, key in (("COMMON_STOCK", "common_stock"), ("COMMON_PATCHED", "common_patched"),
                       ("SYS_STOCK", "sys_stock"), ("SYS_PATCHED", "sys_patched"),
                       ("XML_STOCK", "xml_stock"), ("XML_PATCHED", "xml_patched"),
@@ -80,7 +80,7 @@ PATHS = {"/jci/gui/common/js/Common.js": "common", "/jci/gui/apps/system/js/syst
          "/jci/sm/sm_WCP.conf": "wcp", "/jci/gui/common/controls/List2/js/List2Ctrl.js": "list"}
 
 
-def make_dump(base: Path, name="001-full-up10s", mode="full", state="stock", sm="sm_stock", wcp="wcp_stock", fw="74.00.324A",
+def make_dump(base: Path, name="001-full-up10s", mode="full", state="stock", sm="sm_stock", wcp="wcp_stock", fw="74.00.324",
               active="/jci/sm/sm.conf", persist="rw", tools="md5=md5sum sha256=openssl", preload="", images=None, sensors=None,
               **override) -> Path:
     d = base / name
