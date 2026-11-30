@@ -217,7 +217,8 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
 
     # --- gates: the installer refuses the whole run if one of these fails
     fw = dump.summary.get("firmware")
-    gate("firmware", None if fw is None else fw == pin.get("FW_WANTED"),
+    base = lambda v: re.sub(r"(?<=\d)[A-Z]$", "", v or "")   # 74.00.324A and 74.00.324 are the same firmware
+    gate("firmware", None if fw is None else base(fw) == base(pin.get("FW_WANTED")),
          f"{fw or '?'} (need {pin.get('FW_WANTED')})")
     for key, path, name in (("BLM_SHA256", "/jci/aapa/blmjciaapa.so", "Android Auto library"),
                             ("AAP_SHA256", "/usr/bin/aap_service", "Android Auto service")):

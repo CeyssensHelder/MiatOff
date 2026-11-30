@@ -1,4 +1,4 @@
-# 11 — Analysis of the first dump (EU 74.00.324A, own MX-5)
+# 11 — Analysis of the first dump (EU 74.00.324, own MX-5)
 
 > Source: `dumps/eu-74.00.324/001-full-up174s/` (full dump, 24-10-2026), local; do not publish.
 > The dump was started right after a **cold boot**: the car had been standing for almost 2 days and the script started at uptime 135 s.
@@ -11,7 +11,7 @@ DAB ✅ · navigation SD ✅ · Bose ✅ · Android Auto over cable works ✅ (r
 
 | Check | Result | Meaning |
 |---|---|---|
-| Firmware | **74.00.324A** | Target version of TouchTune and oem-aa-mod ✅ |
+| Firmware | **74.00.324** | Target version of TouchTune and oem-aa-mod ✅ |
 | `Common.js` | **stock** (`376b30a4…`) | TouchTune 1.2.1 recognises the file → **Phase 2: GO** ✅ |
 | NVRAM `bus_bcm_` / `lvds_speed_restriction` | **do not exist yet** | Factory state. TouchTune 1.2.1 treats that as `enable` (fix for GitHub #3) ✅ |
 | `/jci/aapa/blmjciaapa.so` | md5 **`486628ae…`** | Exactly the build oem-aa-mod's touch shim was made for (fixed offsets match) ✅ |

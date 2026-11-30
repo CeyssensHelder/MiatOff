@@ -91,7 +91,7 @@ static bool bit(const unsigned char *bytes, unsigned int number)
     return (bytes[number / 8] & (1u << (number % 8))) != 0;
 }
 
-/* On the stock 74.00.324A unit "Virtual Keyboard" carries the Commander: KEY_N and KEY_M for each turn detent, the
+/* On the stock 74.00.324 unit "Virtual Keyboard" carries the Commander: KEY_N and KEY_M for each turn detent, the
  * arrow keys for tilt. Mazda's "filtered-keyboard-..." device repeats it, and Mazda Home reacts to it. The helper
  * reads the Virtual Keyboard and holds both with EVIOCGRAB while a prompt is open, so the turns do not also move
  * Home. The kernel lets go when the helper exits, however it ends. WATCH devices are only logged by the probe. */

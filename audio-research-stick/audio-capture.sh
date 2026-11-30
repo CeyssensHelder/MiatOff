@@ -50,7 +50,7 @@ if [ "$TEST" != 1 ]; then
 fi
 fw=$(sed -n 's/^JCI_SW_VER="\(.*\)"/\1/p' "$R/jci/version.ini" | tr -d '\r')
 patch=$(sed -n 's/^JCI_SW_VER_PATCH="\(.*\)"/\1/p' "$R/jci/version.ini" | tr -d '\r')
-case "${fw##*_}:$patch" in 74.00.324:A|74.00.324A:A|74.00.324A:) ;;
+case "${fw##*_}" in 74.00.324|74.00.324?) ;;
     *) dialog --info --title="MiatOff audio research" --text="Unsupported firmware. Nothing was captured." --no-cancel; exit 1 ;;
 esac
 fw="${fw##*_}"

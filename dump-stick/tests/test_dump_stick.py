@@ -349,7 +349,7 @@ def main():
         check(len(names) == 1 and names[0].startswith("001-full-up123s"), f"full dump folder created: {names}")
         out = stick / "miatoff-dumps" / names[0] if names else stick
         summary = (out / "SUMMARY.txt").read_text() if (out / "SUMMARY.txt").exists() else ""
-        check("firmware:         74.00.324A" in summary, "firmware parsed as 74.00.324A")
+        check("firmware:         74.00.324" in summary, "firmware parsed as 74.00.324")
         check("firmware check:   OK" in summary, "firmware gate reports OK")
         if DEGRADED:
             check("md5=none sha256=none" in summary, "missing hash tools are reported")

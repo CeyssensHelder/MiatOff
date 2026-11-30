@@ -1,5 +1,5 @@
 #!/bin/sh
-# MiatOff AA touch for Mazda Connect Gen-6 (CMU), firmware 74.00.324A.
+# MiatOff AA touch for Mazda Connect Gen-6 (CMU), firmware 74.00.324 (any patch letter).
 #
 # Installs, disables, enables or removes touch input in Android Auto with the
 # touch shim of oem-aa-mod 0.10.0 (libpatch-blmjciaapa.so). Nothing else of
@@ -66,10 +66,10 @@ USB=$(CDPATH='' cd "$(dirname "$0")" && pwd) || exit 1
 # ---------------------------------------------------------------- known state
 # From the read-only dump of this unit (docs/11) and the oem-aa-mod release.
 
-FW_WANTED=74.00.324A
+FW_WANTED=74.00.324
 COMMANDER_SHA256=997befa17f61657a482850cc2159dfcd21804732cb0bfc17cb9199fba66c6e57
 # Qualified profiles only: firmware flavor, jci-dialog sha256, Virtual Keyboard ID, rotary sign, 2- and 3-button order.
-# cmu150_EU: probe runs 3 and 4 on a stock 74.00.324A unit (aa-touch-stick/commander/README.md).
+# cmu150_EU: probe runs 3 and 4 on a stock 74.00.324 unit (aa-touch-stick/commander/README.md).
 # cmu150_ADR (Asian units): the same stock jci-dialog and Virtual Keyboard as cmu150_EU; probe run 2 on a Mazda 2 (issue #31).
 COMMANDER_PROFILES='cmu150_EU 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012
 cmu150_ADR 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012'
@@ -144,7 +144,7 @@ SM_TABLE='00 fa3484d7c644393ab6cb083990e483201129a207e7755459296dde8ec82a4d84
 1u 5d0bdb0e0e4ad07d9484fa5983e271bf848abfd65fb22a444aae959a117614ef
 1v 63fdd65e26ceeffb18e7781156320fd6e6f54d2de76c07be90fcccc664f9ed3a'
 # The same 64 variants of sm_WCP.conf, the config the Service Manager runs on a
-# unit with wireless CarPlay (from a dump of an EU ND1 on 74.00.324A; jciAAPA there
+# unit with wireless CarPlay (from a dump of an EU ND1 on 74.00.324; jciAAPA there
 # has args="new_hw", see SM_WCP_LINE_STOCK). Only the running config is changed.
 SM_WCP_TABLE='00 92034449e76689b995fcd369d584f441829a0ee6e8d74c858cd92f4049f7b27d
 01 e5ce622545dba267859d98b37de060b95932e293b7c43289b250a237b9d8df8c
@@ -734,7 +734,7 @@ firmware() {
     ver=$(grep '^JCI_SW_VER=' "$ini" | cut -d'"' -f2 | tr -d '\r')
     ver=${ver##*_}
     patch=$(grep '^JCI_SW_VER_PATCH=' "$ini" | cut -d'"' -f2 | tr -d '\r')
-    case "$ver" in *"$patch") ;; *) ver="$ver$patch" ;; esac
+    [ -n "$patch" ] && ver=${ver%"$patch"}   # the patch letter (A, B, ...) does not matter: 74.00.324 and 74.00.324 are the same
     [ -n "$ver" ] || return 1
     printf '%s\n' "$ver"
 }

@@ -1,6 +1,6 @@
 /*
  * MiatOff Home menu: draws your Home design (window.MiatOffHomeDesign, from miatoff-home-design.js) in place of
- * Mazda's five-coin Home on Mazda Connect 74.00.324A.
+ * Mazda's five-coin Home on Mazda Connect 74.00.324.
  *
  * Opera runs every userscript in its userjs folder in every page. In the HMI this one waits for the framework,
  * then wraps MainMenuCtrl (apps/system/controls/MainMenu) when that control registers. The control keeps its

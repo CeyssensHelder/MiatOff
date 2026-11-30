@@ -1,6 +1,6 @@
 # Guide for AI coding assistants
 
-MiatOff builds USB sticks that tweak the Mazda Connect (CMU) head unit of a 2017 EU MX-5 ND1 (firmware 74.00.324A). The
+MiatOff builds USB sticks that tweak the Mazda Connect (CMU) head unit of a 2017 EU MX-5 ND1 (firmware 74.00.324). The
 scripts run on the car (BusyBox ash, no network); the tools and tests run on a PC. Read [README.md](README.md) first
 for what the project does, then this file for how to change it safely.
 

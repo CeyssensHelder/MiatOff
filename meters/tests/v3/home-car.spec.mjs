@@ -1,5 +1,5 @@
 // The car's Home menu script (meters/js/miatoff-home.js) in Chromium, against a fake HMI with the shapes of
-// Mazda Connect 74.00.324A (systemApp.js and MainMenuCtrl.js as read in a private dump; nothing of them is in
+// Mazda Connect 74.00.324 (systemApp.js and MainMenuCtrl.js as read in a private dump; nothing of them is in
 // this repository). When a dump is present, the same checks also run against the real MainMenuCtrl.js.
 import { test, expect } from "@playwright/test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";

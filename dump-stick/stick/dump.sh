@@ -287,7 +287,7 @@ firmware() {
     ver=$(grep '^JCI_SW_VER=' "$ini" | cut -d'"' -f2 | tr -d '\r')
     ver=${ver##*_}
     patch=$(grep '^JCI_SW_VER_PATCH=' "$ini" | cut -d'"' -f2 | tr -d '\r')
-    case "$ver" in *"$patch") ;; *) ver="$ver$patch" ;; esac
+    [ -n "$patch" ] && ver=${ver%"$patch"}   # the patch letter does not matter
     printf '%s\n' "${ver:-unknown}"
 }
 
@@ -778,7 +778,7 @@ summary() {
         echo "uptime at end:    $(uptime_s) s"
         echo "firmware:         $fw"
         case "$fw" in
-            74.00.324|74.00.324A) echo "firmware check:   OK (TouchTune / oem-aa-mod target)" ;;
+            74.00.324) echo "firmware check:   OK (TouchTune / oem-aa-mod target)" ;;
             *) echo "firmware check:   DIFFERENT: do not continue without analysis" ;;
         esac
         echo "Common.js:        $common_state"

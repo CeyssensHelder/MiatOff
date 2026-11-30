@@ -12,7 +12,7 @@ They work on 74.00.324 according to forum reports; note that AIO itself sometime
 - ⚠️ A Mazda service bulletin describes a bug where the system can **reboot during the disclaimer screen** →
   disclaimer edits can affect boot stability; test with a full power-down.
 
-### On this unit (74.00.324A, dumps 001 and 003, 28-10-2026)
+### On this unit (74.00.324, dumps 001 and 003, 28-10-2026)
 - File: **`/jci/gui/apps/system/js/systemApp.js`** (142,069 bytes, sha256 `23106b04…a022ca8e1`, LF, unchanged
   between dumps 001 and 003). `Common.js` (TouchTune) is not involved.
 - How it works: the `"Disclaimer"` context block (l. 318) shows the text `DisclaimerText` with one button (`Global.Yes`).
@@ -46,12 +46,12 @@ They work on 74.00.324 according to forum reports; note that AIO itself sometime
 ### Shorter delay: what MZD-AIO actually changes
 `07_shorterdelay-i.txt` edits `/jci/gui/common/controls/List2/js/List2Ctrl.js`, not a page transition: the four
 `autoscrollTier*` properties (1500/5000/500/1000 ms → 150/300/200/300). They time the auto-scroll while the
-Commander is held tilted in a list. On 74.00.324A the four lines are byte-identical to AIO's patterns (one each);
+Commander is held tilted in a list. On 74.00.324 the four lines are byte-identical to AIO's patterns (one each);
 **built (04-11-2026)** as a fixed edit with pinned stock/patched hashes. Not yet tested in the car.
 
 ## Parking sensor graphics
 MZD-AIO's `04_sensor-i.txt` copies its own `HorizontalSensors/`, `VerticalSensors/` and `MiniView/` images over the
-stock ones. Compared with a 1.4.0 dump of 74.00.324A: the unit has 36/37/37 images there, MZD-AIO 23/24/24.
+stock ones. Compared with a 1.4.0 dump of 74.00.324: the unit has 36/37/37 images there, MZD-AIO 23/24/24.
 MZD-AIO's 20 `HorizontalSensors` arc images are much smaller than the v74 ones (e.g. 147×173 vs 214×291), so they
 were made for an older layout; 7 of its images are identical to stock. **Built (04-11-2026)** with the 44 that fit
 (20 `VerticalSensors`, 24 `MiniView`; `SENSOR_TABLE`). Which view the MX-5 uses is not known yet; not tested in the car.

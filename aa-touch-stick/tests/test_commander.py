@@ -21,7 +21,7 @@ from unittest.mock import patch
 SOURCE = Path(__file__).resolve().parents[1] / "commander" / "dialog.c"
 EV_SYN, EV_KEY, EV_REL, EV_ABS = 0, 1, 2, 3
 SYN_REPORT, SYN_DROPPED, KEY_ENTER, KEY_BACKSPACE, KEY_N, KEY_M, REL_HWHEEL = 0, 3, 28, 14, 49, 50, 6
-SIGNATURE = "0003:0000:0000:0000"  # the Virtual Keyboard on the 74.00.324A log
+SIGNATURE = "0003:0000:0000:0000"  # the Virtual Keyboard on the 74.00.324 log
 ARM_AFTER_REDRAW = 0.43  # production 350 ms settle + one 25 ms poll; leave time for scheduling
 STUB = """#!/usr/bin/env python3
 import json, os, signal, sys
@@ -353,7 +353,7 @@ EVIOCGRAB = 0x40044590
 
 
 class VirtualDevice:
-    """A uinput device with a /dev/input node, shaped like one on the 74.00.324A log."""
+    """A uinput device with a /dev/input node, shaped like one on the 74.00.324 log."""
 
     def __init__(self, name, bus, keys=(), axes=()):
         self.fd = os.open("/dev/uinput", os.O_WRONLY | os.O_NONBLOCK)

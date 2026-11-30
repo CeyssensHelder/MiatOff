@@ -5,7 +5,7 @@ MiatOff choice prompt. It keeps Mazda's touch buttons and brackets the current k
 to select. Back dismisses the prompt. With the helper on, a prompt with no choice closes after two minutes, for touch
 too, and the run ends with nothing done. To redraw the brackets the helper closes the dialog with SIGTERM, as the
 installer's `killall` does, and uses SIGKILL only if it is still open after 200 ms. A normal install stick enables the helper only when the firmware flavor, stock
-`jci-dialog` hash, and input device match a qualified profile. The table holds one profile, `cmu150_EU` on 74.00.324A,
+`jci-dialog` hash, and input device match a qualified profile. The table holds one profile, `cmu150_EU` on 74.00.324,
 measured with the probe runs below.
 
 The helper reads the device named `Virtual Keyboard`: `KEY_M` and `KEY_N` move one step per press (value 1; an
@@ -16,7 +16,7 @@ If a key is down when the prompt starts, the helper lets Mazda see its release f
 otherwise steps aside for touch. It also steps aside when it cannot hold a device. The kernel lets go when the
 helper's files close, so a crash or kill gives the keys back too. Touch is a separate device and is never held.
 
-The third probe run on a stock 74.00.324A unit settled the device: each knob detent was a `KEY_N` or `KEY_M` press
+The third probe run on a stock 74.00.324 unit settled the device: each knob detent was a `KEY_N` or `KEY_M` press
 on `Virtual Keyboard`, repeated on `filtered-keyboard`, and the tilts were the arrow keys. `Virtual Mouse` sent
 nothing, and without a grab Mazda Home followed every turn. The
 [Mazda button mapping](https://silverchris.github.io/mazda-cmu-documentation/vip.html#input-events) lists `KEY_M` as
@@ -41,7 +41,7 @@ wrapper against synthetic results.
 ## Touch-free test sticks (a car with a broken screen)
 
 A unit outside the measured profile (another firmware flavor or `jci-dialog`, as in
-[issue #31](https://github.com/CeyssensHelder/MiatOff/issues/31): a Mazda 2 from the Philippines on 74.00.324A) keeps
+[issue #31](https://github.com/CeyssensHelder/MiatOff/issues/31): a Mazda 2 from the Philippines on 74.00.324) keeps
 every prompt on touch, so a car whose screen is broken cannot even start a check. To find out what such a car does,
 build four sticks that need no tap at all (every dialog closes by itself, every prompt times out, nothing changes the
 unit):
@@ -74,7 +74,7 @@ profile row from the facts file to `COMMANDER_PROFILES` after the checks below.
    `Virtual Keyboard`, or when a keyboard cannot be held, the probe still shows the prompts, so touch answers them
    and the event lines show where the knob goes. The prompts ask for one thing each: turn, tilt and press first,
    then Back, then a choice.
-2. On a parked 74.00.324A unit, wait for Mazda Home and insert the probe. Verify clockwise and counterclockwise
+2. On a parked 74.00.324 unit, wait for Mazda Home and insert the probe. Verify clockwise and counterclockwise
    focus, both ends of the button row, touch on each button, and knob press on each bracketed button. Reinsert to
    repeat as needed. Check that Enter held through a transition cannot choose the next prompt and that Back never
    selects the middle button. On the three-choice screen press Enter before turning. The dialog must stay open.

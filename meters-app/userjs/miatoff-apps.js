@@ -1,5 +1,5 @@
 /*
- * MiatOff: adds "Meters" to Applications on Mazda Connect 74.00.324A.
+ * MiatOff: adds "Meters" to Applications on Mazda Connect 74.00.324.
  *
  * Opera runs this userscript in every page it loads (it lives in the stock
  * userjs/ folder, next to other tools' scripts such as Kansei Link's

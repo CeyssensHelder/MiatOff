@@ -37,7 +37,7 @@ sm config:    stock (sm.conf)
 """
 
 
-def state(overall="stock", firmware="74.00.324A (wanted 74.00.324A)"):
+def state(overall="stock", firmware="74.00.324 (wanted 74.00.324)"):
     return STATE.format(overall=overall, firmware=firmware)
 
 
@@ -113,11 +113,11 @@ def test_review_cases():
 
 
 def test_firmware_and_state():
-    wrong = log("state stock, action install", "ERROR: firmware 74.00.999Z, this kit is for 74.00.324A only")
-    answer = stickdoctor.explain(wrong, state("stock", "74.00.999Z (wanted 74.00.324A)"))
+    wrong = log("state stock, action install", "ERROR: firmware 74.00.999Z, this kit is for 74.00.324 only")
+    answer = stickdoctor.explain(wrong, state("stock", "74.00.999Z (wanted 74.00.324)"))
     check(answer["kind"] == "bad" and any("other firmware" in f[1] for f in answer["findings"]),
           "wrong firmware is explained")
-    check(any("74.00.999Z" in f[1] and "74.00.324A" in f[1] for f in answer["findings"]), "both firmware versions are named")
+    check(any("74.00.999Z" in f[1] and "74.00.324" in f[1] for f in answer["findings"]), "both firmware versions are named")
     partial = stickdoctor.explain(
         log("state partial, action install", "done: install, state installed; requesting SafeReboot"), state("partial"))
     check(partial["kind"] == "warn" and any("partly installed" in f[1] for f in partial["findings"]),

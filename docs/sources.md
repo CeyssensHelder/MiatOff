@@ -23,7 +23,7 @@
 ## Forums / community
 - [EFF RightToMod — Trezdog44 on MZD-AIO-TI](https://lists.eff.org/pipermail/righttomod-2021/2020-December/000028.html)
 - [Jalopnik — Code To Hack Mazdas With A USB Drive Is Now Available To Anyone](https://jalopnik.com/code-to-hack-mazdas-with-a-usb-drive-is-now-available-t-1796273570)
-- [mazdas247 — Firmware 74.00.324A update info](https://mazdas247.com/forum/t/mazda-firmware-update-information.123881478/post-6813440)
+- [mazdas247 — Firmware 74.00.324 update info](https://mazdas247.com/forum/t/mazda-firmware-update-information.123881478/post-6813440)
 - [mazdas247 — Mazda v74 Infotainment Tweaks and Terminal](https://mazdas247.com/forum/threads/mazda-v74-infotainment-tweaks-and-terminal.123881747/)
 - [124spider — Version 74.00.324 CMU Firmware Discussion](https://www.124spider.org/threads/version-74-00-324-cmu-firmware-discussion.45963/)
 - [mazda3revolution — MZD-AIO tweak on FW 74+](https://www.mazda3revolution.com/threads/mzd-aio-tweak-on-fw-74.252435/)

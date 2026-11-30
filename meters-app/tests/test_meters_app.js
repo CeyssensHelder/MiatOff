@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /*
  * Tests for the MiatOff Meters app and its userscript, against a fake HMI
- * framework with the shapes of Mazda Connect 74.00.324A (framework/js/
+ * framework with the shapes of Mazda Connect 74.00.324 (framework/js/
  * GuiFramework.js and apps/system/js/systemApp.js as read in dump 003).
  *
  * Run: node meters-app/tests/test_meters_app.js

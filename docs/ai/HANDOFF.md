@@ -1,6 +1,6 @@
 # HANDOFF: brief for a reviewer
 
-MiatOff builds USB sticks that tweak the Mazda Connect (CMU) head unit of a 2017 EU MX-5 ND1 on firmware 74.00.324A
+MiatOff builds USB sticks that tweak the Mazda Connect (CMU) head unit of a 2017 EU MX-5 ND1 on firmware 74.00.324
 (ND2 on the same firmware also supported). It is for the owner's own car. Read [README.md](../../README.md) for what it
 does and [AGENTS.md](../../AGENTS.md) for the layout, rules and tests.
 
@@ -37,7 +37,7 @@ Source: [CHANGELOG.md](../../CHANGELOG.md). Nothing is described as stable.
   the Service Manager resets the unit ([docs/13](../13-gauges.md)). The collector is built around this; is it enough?
 - Our patches never touch `Common.js`, so TouchTune's own repair and remove keep working.
 - The Home menu is a userscript that wraps `MainMenuCtrl`; Mazda's Home files stay unchanged.
-- Recovery: remove (byte-exact restore), the `MIATOFF-RESTORE` stick, last resort reflash of 74.00.324A.
+- Recovery: remove (byte-exact restore), the `MIATOFF-RESTORE` stick, last resort reflash of 74.00.324.
 
 ## Main uncertainties
 
@@ -47,4 +47,4 @@ From [TODO.md](../../TODO.md) and the CHANGELOG "Not tested by us":
 - Shift sound: does the unit play the sound file or only its own beep, and how loud over music.
 - Consumption scale (`Drv1AvlFuelE`), and some scales still unknown (BrakePressure, DR_Slope).
 - Bluetooth at startup: where v74 picks the start source is not found yet ([docs/14](../14-bluetooth-startup.md)).
-- Only 74.00.324A is covered; other firmware and the ND3 are refused. The installer has no model check, so other Mazdas pass when their files hash the same; whether their stock files match ours (sm.conf, systemApp.js, the AA binaries) and how the tweaks behave there is unknown, as on cars other than our ND1 and the one ND2.
+- Only 74.00.324 is covered; other firmware and the ND3 are refused. The installer has no model check, so other Mazdas pass when their files hash the same; whether their stock files match ours (sm.conf, systemApp.js, the AA binaries) and how the tweaks behave there is unknown, as on cars other than our ND1 and the one ND2.

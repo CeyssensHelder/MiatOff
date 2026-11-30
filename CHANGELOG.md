@@ -1,10 +1,17 @@
 # Changelog
 
 Each release on the [Releases page](https://github.com/CeyssensHelder/MiatOff/releases) takes its notes from the section
-with its version below. Everything is for the **MX-5 ND1 and ND2** with Mazda Connect on firmware **74.00.324A** only;
+with its version below. Everything is for the **MX-5 ND1 and ND2** with Mazda Connect on firmware **74.00.324** (the patch letter, as in 324A, does not matter) only;
 the tools check the car first and change nothing they do not recognise. The Meters Designer's car setup also offers
 other cars with the same head unit (from v1.0.2-rc.2 on), to fit the gauges to them. The installer was built and
 tested on the MX-5; it never looks at the model, only at the firmware and the file hashes.
+
+## Unreleased
+
+### Changed
+
+- **Firmware check ignores the patch letter:** the installer, the dump stick and the dump checker accept `74.00.324` with
+  any patch letter (324 and 324A were already reported working). Other versions are still refused.
 
 ## v1.0.4-rc.2
 
