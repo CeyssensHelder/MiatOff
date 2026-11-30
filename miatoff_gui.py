@@ -31,6 +31,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
 import check_dump  # noqa: E402
 import kits  # noqa: E402
 import meters_library  # noqa: E402
+import stickdoctor  # noqa: E402
 import stickkit  # noqa: E402
 import stickui  # noqa: E402
 from stickui import BAD, BG, BODY, BOLD, CARD, FAINT, HEADING, INK, LINE, MONO, MUTED, OK, RAIL, RAISED, SMALL, SMALL_BOLD, TITLE, WARN, WARN_BG  # noqa: E402
@@ -513,6 +514,48 @@ class App(tk.Tk):
                               highlightbackground=LINE, highlightthickness=1, insertbackground=INK)
         self.report.pack(fill="x", pady=(0, 6))
         self._set_report("No results read yet.")
+        doctor = self.card(body, "Back from the car? Explain what happened")
+        self.paragraph(doctor, "Plug in a stick that was used in the car, a check stick or an install stick. MiatOff reads "
+                               "its log and says in plain words what happened and what to do next. Nothing on the stick is changed.",
+                       pady=(0, 10))
+        row = tk.Frame(doctor, bg=CARD)
+        row.pack(anchor="w", padx=20, pady=(0, 10))
+        self.job_button(row, "Explain this stick", "Plain.TButton", self.explain_stick).pack(side="left")
+        self.doctor_copy = ttk.Button(row, text="Copy", style="Small.TButton", command=self.copy_explanation)
+        self.doctor_box = tk.Frame(doctor, bg=CARD)
+        self.doctor_box.pack(fill="x", padx=20, pady=(0, 12))
+        self.explanation = ""
+
+    def explain_stick(self):
+        target = self.target()
+        if target is None:
+            return
+        self.start_job("Reading the stick…", lambda: stickdoctor.explain_stick(target), self._stick_explained)
+
+    def _stick_explained(self, result, error):
+        if error:
+            self.show_failure(error)
+            return
+        for child in self.doctor_box.winfo_children():
+            child.destroy()
+        colour, icon = stickui.KIND_COLOUR[result["kind"]], stickui.KIND_ICON[result["kind"]]
+        tk.Label(self.doctor_box, text=f"{icon}  {result['title']}", bg=CARD, fg=colour, font=HEADING, anchor="w").pack(fill="x")
+        WrapLabel(self.doctor_box, text=result["body"], bg=CARD, fg=INK, font=BODY).pack(fill="x", pady=(2, 6))
+        for kind, text in result["findings"]:
+            WrapLabel(self.doctor_box, text=("✕  " if kind == "bad" else "!  " if kind == "warn" else "•  ") + text, bg=CARD,
+                      fg=BAD if kind == "bad" else WARN if kind == "warn" else MUTED, font=BODY).pack(fill="x", pady=1)
+        if result["next"]:
+            tk.Label(self.doctor_box, text="What to do", bg=CARD, fg=INK, font=BOLD, anchor="w").pack(fill="x", pady=(8, 2))
+            for text in result["next"]:
+                WrapLabel(self.doctor_box, text="•  " + text, bg=CARD, fg=INK, font=BODY).pack(fill="x", pady=1)
+        self.explanation = stickdoctor.format_text(result)
+        self.doctor_copy.pack(side="left", padx=8)
+
+    def copy_explanation(self):
+        if self.explanation:
+            self.clipboard_clear()
+            self.clipboard_append(self.explanation)
+            messagebox.showinfo("MiatOff", "Copied. Paste it in a GitHub issue, together with the log from the stick, if you want support.")
 
     def _set_report(self, text):
         self.report.configure(state="normal")
