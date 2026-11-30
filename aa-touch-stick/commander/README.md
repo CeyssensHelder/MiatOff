@@ -56,7 +56,7 @@ Each ZIP has a `README.txt` for the person in the car. Try them in this order, o
 |---|---|
 | `1-check-no-touch` | A SNAPSHOT with no prompt. `runtime/commander-facts.txt` has the three values a profile needs (firmware flavor, stock `jci-dialog` sha256, the `Virtual Keyboard` ID) and `input-devices.txt` lists every input device. |
 | `2-knob-test` | The probe (below) with the EU mapping, in a form that never stops: three prompts of up to two minutes, each runs whatever the one before did, the end screen lists how each ended. The log has every input event. |
-| `3-knob-test-reversed` | The same with the opposite rotary direction and button order, for when the brackets moved the wrong way. |
+| `3-knob-test-reversed` | The same with the opposite rotary direction (the button order stays: reversing both cancels out), for when the brackets moved the wrong way. |
 | `4-check-knob-forced` | The real check stick with the knob forced on with the EU mapping. A helper that cannot run gives a SNAPSHOT, never a prompt only touch can answer; Back or two minutes without an answer still cancels. |
 
 `CHECK_ACTION` and `COMMANDER_FORCE` in `dump.sh` are the settings these variants rewrite

@@ -65,11 +65,11 @@ What to send us
 - miatoff-commander.log (in the root of the stick): it lists every input device and every knob event.
 - your notes above."""),
     "knob-test-reversed": dict(
-        title="the same knob test with the opposite direction and order",
-        steps="""Only use this if the brackets in test 2 moved the WRONG way (left when you turned right) or the order of
-   the words did not match. It is the same three prompts as the knob test; do them the same way.""",
-        report="""Please write down, for each prompt, what you saw: did the brackets move the right way now, and in what order
-are the words on the screen from left to right?
+        title="the same knob test with the opposite rotary direction",
+        steps="""Only use this if the brackets in test 2 moved the WRONG way (left when you turned right). It is the
+   same three prompts as the knob test; do them the same way.""",
+        report="""Please write down, for each prompt, what you saw: did the brackets move the right way now? Write down the
+order of the words on the screen from left to right as well.
 
 What to send us
 - miatoff-commander.log (in the root of the stick)
@@ -100,7 +100,7 @@ def all_kits() -> dict:
     return {
         "1-check-no-touch": kits.hands_free_check_kit(action="snapshot", readme=readme(1, "check-no-touch")),
         "2-knob-test": build_probe.probe_kit(readme=readme(2, "knob-test")),
-        "3-knob-test-reversed": build_probe.probe_kit("-", "10", "210", readme=readme(3, "knob-test-reversed")),
+        "3-knob-test-reversed": build_probe.probe_kit("-", "01", "012", readme=readme(3, "knob-test-reversed")),
         "4-check-knob-forced": kits.hands_free_check_kit(knob=True, readme=readme(4, "check-knob-forced")),
     }
 
