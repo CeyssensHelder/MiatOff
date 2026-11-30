@@ -68,13 +68,14 @@ export const registry = {
       "tickLabels",
       "tickStep",
       "zones",
+      "peakHold",
     ],
   ),
   bar: definition(
     "Gauges",
     ["continuous", "segmented", "dotted"],
     [160, 88],
-    ["orientation", "segments", "gap", "zones"],
+    ["orientation", "segments", "gap", "zones", "peakHold"],
   ),
   gmeter: definition(
     "Gauges",
@@ -225,6 +226,7 @@ export function widget(type = "number", variant) {
     shiftLead: 1500,
     colorRamp: true,
     readout: true,
+    peakHold: false,
     locked: false,
     hidden: false,
     role: "content",
@@ -892,6 +894,7 @@ export function validate(s) {
       "showLaps",
       "colorRamp",
       "readout",
+      "peakHold",
     ])
       requireValue(typeof w[k] === "boolean", "Invalid " + k);
     requireValue(
