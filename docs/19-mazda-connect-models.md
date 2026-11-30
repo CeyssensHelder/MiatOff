@@ -126,11 +126,34 @@ verified for that configuration. Manufacturer output is reported in the original
 | Australia · 2022 CX-5 Maxx, 2.0 FWD 6AT | 3.552 / 2.022 / 1.452 / 1.000 / 0.708 / 0.599 | 4.624 | 225/65R17 · 1,576 kg | 115 kW at 6,000 rpm · 200 Nm at 4,000 rpm | — |
 | Australia · 2022 CX-5 Maxx Sport, 2.5 FWD or AWD 6AT | 3.552 / 2.022 / 1.452 / 1.000 / 0.708 / 0.599 | 4.624 | 225/65R17 · 1,607 kg FWD or 1,659 kg AWD | 140 kW at 6,000 rpm · 252 Nm at 4,000 rpm | — |
 | Australia · 2022 CX-5 Touring Active, 2.2 diesel AWD 6AT | 3.487 / 1.992 / 1.449 / 1.000 / 0.707 / 0.600 | 4.090 | 225/65R17 · 1,732 kg | 140 kW at 4,500 rpm · 450 Nm at 2,000 rpm | — |
+| Asia (Philippines) · 2023 Mazda2 1.5 Sport hatch, FWD 6AT | 3.529 / 2.025 / 1.348 / 1.000 / 0.742 / 0.594 (Singapore figures, assumed) | 4.319 (assumed) | 185/60R16 · 1,040 kg minimum curb weight | 110 PS at 6,000 rpm · 141 Nm at 4,000 rpm | — |
+| Asia (Singapore) · 2021 Mazda2 1.5 hatch, FWD 6AT | 3.529 / 2.025 / 1.348 / 1.000 / 0.742 / 0.594 | 4.319 | 185/65R15 or 185/60R16 · 1,082 kg kerb (unladen) | 85 kW (115 PS) at 6,000 rpm · 149 Nm at 4,000 rpm | — |
+| Asia (Philippines) · 2016 Mazda2 1.5 Speed hatch, FWD 6AT | Singapore figures, assumed | 4.319 (assumed) | 185/60R16 · 1,025 kg curb | 108 bhp at 6,000 rpm · 139 Nm at 4,000 rpm | — |
+| Asia (Philippines) · 2016 Mazda2 1.5 V sedan, FWD 6AT | Singapore figures, assumed | 4.319 (assumed) | 185/65R15 · 1,043 kg curb | 108 bhp at 6,000 rpm · 139 Nm at 4,000 rpm | — |
+| Asia (Vietnam) · 2016 Mazda2 1.5 AT sedan, FWD 6AT | Singapore figures, assumed | 4.319 (assumed) | 185/60R16 · 1,060 kg kerb | 81 kW (110 hp) at 6,000 rpm · 141 Nm at 4,000 rpm | — |
 | Australia · 2022 CX-8 Sport, 2.5 FWD 6AT | 3.552 / 2.022 / 1.452 / 1.000 / 0.708 / 0.599 | 4.957 | 225/65R17 · 1,799 kg | 140 kW at 6,000 rpm · 252 Nm at 4,000 rpm | — |
 | Australia · 2022 CX-8 Sport, 2.2 diesel AWD 6AT | 3.487 / 1.992 / 1.449 / 1.000 / 0.707 / 0.600 | 4.111 | 225/65R17 · 1,949 kg | 140 kW at 4,500 rpm · 450 Nm at 2,000 rpm | — |
 | US · 2018 CX-9 Sport, 2.5 turbo FWD or AWD 6AT | 3.487 / 1.992 / 1.449 / 1.000 / 0.707 / 0.600 | 4.411 | 255/60R18 · 4,166 lb FWD or 4,361 lb AWD | 227 hp on 87 AKI or 250 hp on 93 AKI at 5,000 rpm · 310 lb-ft at 2,000 rpm | 6,300 rpm |
 
 - The 2018 US Mazda6 Sport and Grand Touring use the original 8-inch infotainment. The 2022 Australian CX-5 records use the trims with original 8-inch MZD Connect. [Mazda USA Mazda6 specifications](https://www.mazdausa.com/siteassets/pdf/features--specs/2018/mzd6/2018_mazda6_features_specs.pdf) · [Mazda Australia CX-5 specifications](https://www.mazda.com.au/4aa9fb/globalassets/brochures/owners-brochures/cx-5-digital-brochure.pdf)
+- The 2016 Asian rows come from secondary sources, not Mazda sheets, and they disagree: CarGuide.PH's January 2016 table
+  (sedan and Speed hatch: 108 bhp, 139 Nm, 1,043 / 1,025 kg, 185/65R15 / 185/60R16, Mazda Connect on the R and Speed) and Top
+  Gear Philippines (106 hp, 139 Nm) differ from a Vietnamese 2016 spec page (81 kW, 141 Nm, 1,060 kg; 7-inch touchscreen,
+  Euro 4), which matches the 2023 Mazda Philippines rating. No Mazda 2016 sheet for any Asian market was found; none
+  prints the gearing. [CarGuide.PH](https://www.carguide.ph/2016/01/review-2016-mazda2-skyactiv-sedan.html) ·
+  [Top Gear Philippines](https://www.topgear.com.ph/drives/review-mazda-2-skyactiv-r-a25-20161107-lfrm) ·
+  [bonbanh.com Vietnam](https://bonbanh.com/chi-tiet-thong-so-ky-thuat-xe-mazda-2-1.5-at-2016-1628)
+- The Singapore Mazda2 row is Mazda Singapore's "TE - Jul 2021" sheet (Euro 6, bore × stroke 74.5 × 85.8 mm, 14.0:1, 6-speed
+  automatic, reverse 2.994, 0-100 km/h 10.1 s). It is the only Asian-market sheet found that prints the gearing; a search
+  snippet of Mazda Indonesia's page gives the same ratios with 3rd 1.345 and the same 4.319 final drive (its page does not
+  load without scripts, so that was not read in full). Mazda Australia and New Zealand print 4.060 instead.
+  [Mazda Singapore Mazda2 sheet](https://imgcdn.oto.com.sg/brochures/3/26/mazda-2-hatchback-803803.pdf)
+- The Philippine Mazda2 figures come from the 18 August 2023 Mazda Philippines brochure, which lists the 1.5 Sport hatch with
+  Mazda Connect (7-inch display), Euro 4, and no gear ratios. The 2015–2016 launch coverage quoted 108 PS and 139 Nm for
+  the same engine, so the figures depend on the model year. Thailand sells a 1.3 (93 PS, 123 Nm) and a 1.5 diesel
+  (105 PS, 250 Nm) instead; no Thai sheet with curb weight, tyres and gearing was found, so there is no Thai preset yet.
+  A Philippine Mazda2 on 74.00.324 is the car in [issue #31](https://github.com/CeyssensHelder/MiatOff/issues/31).
+  [Mazda Philippines Mazda2 brochure](https://www.mazda.ph/wp-content/uploads/2023/09/08.18.2023_MAZDA2_DIGITAL_BROCHURE-1.pdf)
 - The 2026 Mazda2 and 2022 Mazda6 figures are tied to the Australian brochure editions named in the equipment table. [Mazda2 technical specifications](https://www.mazda.com.au/4aaf8f/globalassets/brochures/mazda2-digital-brochure.pdf) · [Mazda6 technical specifications](https://www.mazda.com.au/49de26/globalassets/brochures/owners-brochures/archived/mazda6_2022.pdf)
 - Mazda Portugal specifies the launch diesel in FWD manual, AWD manual and AWD automatic. Confirm wheel size and MZD Connect for the local trim. [Portugal CX-3 press kit, pp. 6, 13–16](https://pt.mazda-press.com/api/assets/download/fe6bff4a-268c-48cd-852f-94ccee59846d_Pdf?isDownload=false)
 - Mazda USA lists the same CX-3 final drive for both drivetrains. The Peruvian grade has different published engine output, and its brochure identifies the transmission types without publishing their individual ratios. [US CX-3 specifications, pp. 26–27](https://news.mazdausa.com/download/2019-Mazda-CX-3-Press-Kit_Version-1.pdf) · [Peru CX-3 specifications](https://www.pdn.mazda.pe/media/iyph0e5q/2024-03-26-vf_ficha_te-cnica_mazda_cx3_25marzo24.pdf)
@@ -152,8 +175,10 @@ to take out the camera's perspective, and its lines are then traced in millimetr
   is measured from it, checked against the Fiat 124's published overhangs on the same platform.
 
 - **Fiat 124 Spider:** [Fiat 124 Spider side.jpg](https://commons.wikimedia.org/wiki/File:Fiat_124_Spider_side.jpg) by zombieite, CC BY 2.0.
-- **Mazda2 (DJ):** the only side photo found was too distorted (close wide-angle shot); it is the CX-3 trace
-  (same platform and wheelbase) stretched to its own length and height.
+- **Mazda2 (DJ):** traced over a side photo of a 2023 Mazda2 hatchback that a Reddit user gave the project
+  for this purpose ([Imgur album](https://imgur.com/a/mazda-2-2023-0bnmZw9)). The photo is slightly wide-angle, so the
+  trace is stretched piecewise (front overhang, wheelbase, rear overhang) to the published dimensions and in height to
+  1,495 mm.
 - **Mazda3 (BM) sedan:** [Mazda 3 GT side (20846440748).jpg](https://commons.wikimedia.org/wiki/File:Mazda_3_GT_side_(20846440748).jpg) by Zytonits, CC BY-SA 2.0.
 - **Mazda6 (GJ/GL):** no square side photo was found; it is the Mazda3 sedan trace stretched to its own overhangs,
   wheelbase and height (the two sedans share the profile).

@@ -195,6 +195,21 @@ test("outputs of one engine need an explicit version, like FWD or AWD", () => {
   assert.equal(r.preset.ratedPower, 150);
 });
 
+test("the Philippine Mazda2 is the Asia preset, with Mazda's own figures and borrowed gearing", () => {
+  const r = resolveChoices({ model: "Mazda2", market: "AS" });
+  assert.deepEqual(r.options.market, ["EU", "UK", "AU", "AS"]);
+  assert.equal(r.preset, null);
+  assert.deepEqual(r.options.version, ["mazda2-dj-2023-as-ph-g15-at", "mazda2-dj-2021-as-sg-g15-at",
+    "mazda2-dj-2016-as-ph-g15-at-hatch", "mazda2-dj-2016-as-ph-g15-at-sedan", "mazda2-dl-2016-as-vn-g15-at-sedan"]);
+  const ph = resolveChoices({ model: "Mazda2", market: "AS", version: "mazda2-dj-2023-as-ph-g15-at" }).preset;
+  assert.deepEqual([ph.ratedPower, ph.ratedTorque, ph.mass, ph.finalDrive], [110, 141, 1040, 4.319]);
+  assert.ok(!ph.verified.includes("ratios"), "Philippine gearing is borrowed from Singapore");
+  const sg = resolveChoices({ model: "Mazda2", market: "AS", version: "mazda2-dj-2021-as-sg-g15-at" }).preset;
+  assert.deepEqual([sg.ratedPower, sg.ratedTorque, sg.mass, sg.finalDrive], [115, 149, 1082, 4.319]);
+  assert.ok(sg.verified.includes("ratios") && sg.verified.includes("finalDrive"));
+  assert.deepEqual(MARKET_UNITS.AS.power, "PS");
+});
+
 test("every family offers a European market", () => {
   for (const model of Object.keys(VEHICLE_MODELS)) {
     if (["CX-8", "CX-9"].includes(model)) continue; // not sold in Europe

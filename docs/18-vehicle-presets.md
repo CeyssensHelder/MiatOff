@@ -252,7 +252,7 @@ asks for the **Version**. Power is stored in PS (125 kW = 169.95 PS, 160 hp = 16
 
 The [regional research and technical specifications](19-mazda-connect-models.md#technical-specifications-for-additional-configurations)
 list the manufacturer data for Australian Mazda2, Mazda6, CX-5 and CX-8, Portuguese CX-3, and US Mazda6, CX-3 and CX-9 presets.
-The Peruvian CX-3 remains a research record pending sourced drivetrain ratios. Use the displayed market and
+The Asian Mazda2 presets (Philippines and Singapore) are described there too. The Peruvian CX-3 remains a research record pending sourced drivetrain ratios. Use the displayed market and
 configuration labels to match a preset to the vehicle.
 
 The CX-9 and US Mazda6 turbo presets use the 87 AKI power rating. The Portuguese CX-3 diesel uses the upper end of the published
