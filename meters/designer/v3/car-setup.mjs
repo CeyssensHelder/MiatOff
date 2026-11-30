@@ -51,6 +51,7 @@ export const MARKET_NAMES = {
   US: "United States",
   JP: "Japan",
   AU: "Australia",
+  AS: "Asia",
 };
 
 // Tyre "195/50R16" -> rolling circumference in metres (geometry only: rim + two sidewalls).

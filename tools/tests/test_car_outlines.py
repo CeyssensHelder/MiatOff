@@ -33,7 +33,7 @@ class CarOutlines(unittest.TestCase):
         defined = set(re.findall(r'<symbol id="([a-z0-9]+)"', svg))
         self.assertTrue(used, "no cards found in index.html")
         self.assertEqual(used - defined, set())
-        self.assertEqual(set(outlines.CARS) | {"eu", "uk", "us", "jp", "au"}, defined)
+        self.assertEqual(set(outlines.CARS) | {"eu", "uk", "us", "jp", "au", "as"}, defined)
 
     def test_cars_fit_the_box_at_one_scale(self):
         for key, car in outlines.CARS.items():
