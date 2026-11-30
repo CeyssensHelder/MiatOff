@@ -175,9 +175,15 @@ def sha(data: bytes) -> str:
 
 
 def shell_value(script: str, name: str) -> str:
-    for line in script.splitlines():
+    lines = script.splitlines()
+    for i, line in enumerate(lines):
         if line.startswith(name + "="):
-            return line.split("=", 1)[1].strip("'")
+            value = line.split("=", 1)[1]
+            while value.startswith("'") and value.count("'") % 2 and i + 1 < len(lines):   # quoted, runs on
+                i += 1
+                value += "
+" + lines[i]
+            return value.strip("'")
     return ""
 
 
@@ -189,6 +195,9 @@ def test_commander(tmp: Path):
     for name in ("COMMANDER_SHA256", "COMMANDER_PROFILES"):
         check(shell_value(dump_sh, name) and shell_value(dump_sh, name) == shell_value(aa_sh, name),
               f"dump.sh {name} is the same as in aa-touch.sh")
+    rows = {r.split()[0]: r.split() for r in shell_value(aa_sh, "COMMANDER_PROFILES").splitlines()}
+    check({"cmu150_EU", "cmu150_ADR"} <= set(rows) and rows["cmu150_ADR"][1:] == rows["cmu150_EU"][1:],
+          "the Asian cmu150_ADR flavor has the EU knob profile")
     check(sha(payload.get("miatoff-commander", b"")) == shell_value(aa_sh, "COMMANDER_SHA256")
           and "miatoff-commander.COPYRIGHT" in payload, "check stick carries the pinned Commander helper")
     if DEGRADED:

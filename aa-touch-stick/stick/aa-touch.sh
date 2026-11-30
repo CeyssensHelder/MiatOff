@@ -70,7 +70,9 @@ FW_WANTED=74.00.324A
 COMMANDER_SHA256=997befa17f61657a482850cc2159dfcd21804732cb0bfc17cb9199fba66c6e57
 # Qualified profiles only: firmware flavor, jci-dialog sha256, Virtual Keyboard ID, rotary sign, 2- and 3-button order.
 # cmu150_EU: probe runs 3 and 4 on a stock 74.00.324A unit (aa-touch-stick/commander/README.md).
-COMMANDER_PROFILES='cmu150_EU 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012'
+# cmu150_ADR (Asian units, e.g. the JDM CX-5): the same stock jci-dialog and Virtual Keyboard as cmu150_EU.
+COMMANDER_PROFILES='cmu150_EU 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012
+cmu150_ADR 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012'
 COMMANDER_TEST_DIALOGS=0
 BLM_SHA256=10e7235bfce075b44c1a8ffc99bbc9b63af85d9262df868ca1874ec36d8d3b71   # /jci/aapa/blmjciaapa.so (md5 486628ae...)
 AAP_SHA256=a0187afab34eaf0e0fb84db6974162465004ad1227ad7866eeb15ac7672546cd   # /usr/bin/aap_service (md5 964e9af0...)

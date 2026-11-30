@@ -38,7 +38,8 @@ COMMON_TOUCHTUNE_SHA256=019eba18e8d629ddb1d55563aab138ce1eb3329fab67b71d9b417837
 # Commander (knob) in the prompts: the install stick's helper, used only on a qualified unit. Both values are
 # copies of COMMANDER_SHA256 and COMMANDER_PROFILES in aa-touch.sh (a test keeps them equal).
 COMMANDER_SHA256=997befa17f61657a482850cc2159dfcd21804732cb0bfc17cb9199fba66c6e57
-COMMANDER_PROFILES='cmu150_EU 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012'
+COMMANDER_PROFILES='cmu150_EU 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012
+cmu150_ADR 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012'
 COMMANDER_TEST_DIALOGS=0               # test hook: 1 = run the prompts with fake dialogs
 # Touch-free test sticks (tools/kits.py hands_free_check_kit()): the builder rewrites these two lines. The normal
 # stick keeps them as they are. CHECK_ACTION (full | snapshot) skips the prompt. COMMANDER_FORCE=1 tries the knob with

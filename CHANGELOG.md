@@ -21,6 +21,9 @@ Asian 74.00.324A): four test sticks that need no tap, to find out what that unit
 
 ### Changed
 
+- **Commander knob on the Asian firmware (`cmu150_ADR`, issue #43):** the check and install prompts now answer
+  to the knob on a unit whose firmware flavor is `cmu150_ADR`, with the same mapping as the EU unit. Its `jci-dialog`
+  and `Virtual Keyboard` are the same as the EU unit's. Other flavors stay on touch.
 - The knob test no longer stops at the first prompt that gets no answer, and no longer refuses another firmware.
 
 ## v1.0.4-rc.1
