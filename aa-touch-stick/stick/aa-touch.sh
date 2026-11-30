@@ -70,7 +70,7 @@ FW_WANTED=74.00.324A
 COMMANDER_SHA256=997befa17f61657a482850cc2159dfcd21804732cb0bfc17cb9199fba66c6e57
 # Qualified profiles only: firmware flavor, jci-dialog sha256, Virtual Keyboard ID, rotary sign, 2- and 3-button order.
 # cmu150_EU: probe runs 3 and 4 on a stock 74.00.324A unit (aa-touch-stick/commander/README.md).
-# cmu150_ADR (Asian units, e.g. the JDM CX-5): the same stock jci-dialog and Virtual Keyboard as cmu150_EU.
+# cmu150_ADR (Asian units): the same stock jci-dialog and Virtual Keyboard as cmu150_EU; probe run 2 on a Mazda 2 (issue #31).
 COMMANDER_PROFILES='cmu150_EU 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012
 cmu150_ADR 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012'
 COMMANDER_TEST_DIALOGS=0
