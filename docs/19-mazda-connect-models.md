@@ -175,10 +175,10 @@ to take out the camera's perspective, and its lines are then traced in millimetr
   is measured from it, checked against the Fiat 124's published overhangs on the same platform.
 
 - **Fiat 124 Spider:** [Fiat 124 Spider side.jpg](https://commons.wikimedia.org/wiki/File:Fiat_124_Spider_side.jpg) by zombieite, CC BY 2.0.
-- **Mazda2 (DJ):** traced over a side photo of a 2023 Mazda2 hatchback supplied by the project owner
-  ([Imgur album](https://imgur.com/a/mazda-2-2023-0bnmZw9)). The photo is slightly wide-angle, so the trace is stretched
-  piecewise (front overhang, wheelbase, rear overhang) to the published dimensions and in height to 1,495 mm. Its
-  licence is not recorded here: confirm it before a release.
+- **Mazda2 (DJ):** traced over a side photo of a 2023 Mazda2 hatchback that a Reddit user gave the project
+  for this purpose ([Imgur album](https://imgur.com/a/mazda-2-2023-0bnmZw9)). The photo is slightly wide-angle, so the
+  trace is stretched piecewise (front overhang, wheelbase, rear overhang) to the published dimensions and in height to
+  1,495 mm.
 - **Mazda3 (BM) sedan:** [Mazda 3 GT side (20846440748).jpg](https://commons.wikimedia.org/wiki/File:Mazda_3_GT_side_(20846440748).jpg) by Zytonits, CC BY-SA 2.0.
 - **Mazda6 (GJ/GL):** no square side photo was found; it is the Mazda3 sedan trace stretched to its own overhangs,
   wheelbase and height (the two sedans share the profile).
