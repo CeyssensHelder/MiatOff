@@ -49,7 +49,7 @@ in [CHANGELOG.md](CHANGELOG.md). Every change to the unit stays surgical and has
 ## Tests and CI
 
 - [x] **Windows job.** `windows-tests` in `tests.yml` runs the stick writer, drive, stick flow and dump checker tests on
-  `windows-latest` (not yet seen green on GitHub).
+  `windows-latest` (green on master since PR #39).
 - [x] **All Playwright specs in CI.** `car-gear` and `shift-sound` join the car specs, and `designer-ci.config.mjs` runs
   `builder`, `editor`, `custom-pages`, `first-run` and `studio-ui`. Only `visual.spec.mjs` and the four shell PNGs of
   `studio-ui` stay local (Windows font renderings), as do the two viewport-overflow checks in `editor` and `studio-ui`
