@@ -6,6 +6,36 @@ the tools check the car first and change nothing they do not recognise. The Mete
 other cars with the same head unit (from v1.0.2-rc.2 on), to fit the gauges to them. The installer was built and
 tested on the MX-5; it never looks at the model, only at the firmware and the file hashes.
 
+## v1.0.4-rc.2
+
+Pre-release: the Commander knob on the Asian firmware (`cmu150_ADR`), the peak markers in Meters, and the stick doctor in
+the app. Write the check and install sticks again from this version to get the knob on `cmu150_ADR`.
+
+### New
+
+- **Commander knob on the Asian firmware (`cmu150_ADR`, issues #31 and #43):** the check and install prompts now answer
+  to the knob on a unit whose firmware flavor is `cmu150_ADR`, with the same mapping as the EU unit. Its `jci-dialog`
+  and `Virtual Keyboard` are the same as the EU unit's, and the probe on a Mazda 2 (issue #31) turned, tilted,
+  pressed and went Back as expected with that mapping. Other flavors stay on touch.
+- **Stick doctor in the app:** *Back from the car? Explain what happened* reads the log and state of a returned check
+  or install stick and says in plain words what happened and what to do next. It changes nothing on the stick.
+- **Peak hold in Meters:** dials and bars mark the session peak, and the car tracks it every frame, so a peak reached on
+  another set or in the menu is kept. Consumption in mpg marks the lowest reading.
+- **Touch-free test sticks** (`aa-touch-stick/commander/build_touchfree_sticks.py`): a check with no prompt, the knob
+  test, the knob test with the opposite rotary direction, and the real check stick with the knob forced on. Every
+  dialog closes by itself and nothing changes the unit.
+
+### Changed
+
+- **The check stick's snapshot records what a knob profile needs:** firmware flavor, `jci-dialog` hash, the
+  `Virtual Keyboard` ID and the input devices (check stick 1.5.1).
+- The knob test no longer stops at the first prompt that gets no answer, and no longer refuses another firmware.
+
+### Tested
+
+- Dump-stick tests and the Meters Designer specs. The knob on `cmu150_ADR` is measured with the probe on a Mazda 2; the
+  install stick's knob path has not been tried in an Asian car. Peak hold and the stick doctor were not tried in a car.
+
 ## v1.0.4-rc.1
 
 Pre-release for testing in a car: Meters next to Kansei Link, and the RX-7-style shift buzzer. **Not tested in a car yet.**
