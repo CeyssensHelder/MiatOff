@@ -14,6 +14,7 @@ for what the project does, then this file for how to change it safely.
 | `tools/check_dump.py` | Deterministic checker for a dump (uses the hashes pinned in `aa-touch.sh`). |
 | `tools/stickkit.py` | Shared stick builder, launcher and USB drive inspection. |
 | `tools/stickwriter.py` | Writes a kit to a stick: launcher last, what may be replaced or removed. |
+| `tools/stickdoctor.py` | Stick doctor: reads `miatoff-aa-touch.log` and `aa-touch-state.txt` from a returned stick and explains them in plain words. A test checks that every `ERROR:` message in `aa-touch.sh` has words. |
 | `tools/kits.py` | What goes on the check and install sticks, and the list of files in the packaged app. |
 | `miatoff_gui.py` | The guided window; writes `miatoff-plan.txt`. Its decisions and wording are in `tools/stickflow.py` (no widgets, tested on its own), its look in `tools/stickui.py`. |
 | `collector/`, `meters/`, `meters-app/` | Live vehicle data and the Meters gauges. |
@@ -54,6 +55,7 @@ python tools/tests/test_drives.py
 python tools/tests/test_home_menu.py                                                  # Home menu designs, car files, library
 python tools/tests/test_stickflow.py
 python tools/tests/test_stickwriter.py
+python tools/tests/test_stickdoctor.py                                                 # the stick doctor; every installer ERROR needs plain words
 node meters-app/tests/test_meters_app.js
 python tools/tests/test_meters_library.py                                             # Meters Designer library and GUI tab
 python tools/tests/test_custom_pages_build.py                                         # custom pages in the Meters payload
