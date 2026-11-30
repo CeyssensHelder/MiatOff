@@ -181,8 +181,7 @@ def shell_value(script: str, name: str) -> str:
             value = line.split("=", 1)[1]
             while value.startswith("'") and value.count("'") % 2 and i + 1 < len(lines):   # quoted, runs on
                 i += 1
-                value += "
-" + lines[i]
+                value += chr(10) + lines[i]
             return value.strip("'")
     return ""
 
