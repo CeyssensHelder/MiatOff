@@ -24,12 +24,10 @@ in [CHANGELOG.md](CHANGELOG.md). Every change to the unit stays surgical and has
 - [ ] **Automatic laps.** The lap timer is tap-only; GPS in the collector is the missing piece.
 - [ ] **Session log.** Save the maxima and lap times to the stick, or a CSV of the live data, to look at on the PC
   afterwards.
-- [ ] **Peak hold and warning thresholds on custom pages**, for example coolant above 105 °C, as the Track page
-  already does.
+- [ ] **Warning thresholds on custom pages**, for example coolant above 105 °C, as the Track page already does.
+  (Peak hold on dials and bars is built.)
 - [ ] **TPMS data.** Investigate whether the tyre pressures can be read and shown in Meters. Does the unit see them on
   the CAN bus or the MOST side, or does the car keep them to itself?
-- [ ] **RX-7 shift buzzer.** Add the classic RX-7 shift warning as one more shift-sound option, next to the existing
-  tick and shift tones ([docs/13](docs/13-gauges.md#sound-on-the-unit)).
 - [ ] **Fun car noises.** Investigate offering other sounds besides the shift tones: a Ferrari-style engine note, a UFO,
   and so on. First find out what the unit can play and how it mixes with music (same open question as the shift
   sound in the car, below).
@@ -42,20 +40,9 @@ in [CHANGELOG.md](CHANGELOG.md). Every change to the unit stays surgical and has
 
 ## Documentation
 
-- [ ] **Preview pictures of the premade Meters pages and Home menus.** The repo has app-window screenshots
-  (`docs/images`) and design mockups for two themes (`meters/design`), but no preview of each ready-made meter set and
-  menu. Render them from the Designer (or the dev preview) and show them in the README, so people can choose before
-  building a stick.
 - [ ] **Video of the shift sounds.** A short clip of the shift sounds playing in the car (or the sound test), for the
   README and the release page. The sound works in the car, but is not heard while the radio plays (see Parked), so
   record it with another source or none.
-
-## Tests and CI
-
-- [ ] **Windows job.** CI runs on Ubuntu only, while Windows is the platform we use: run the stick writer, drive and
-  stick flow tests on `windows-latest` too.
-- [ ] **All Playwright specs in CI.** Only `car-parity`, `car-app`, `collector-dev` and the Home config run there;
-  `shift-sound.spec.mjs` and `builder.spec.mjs` run locally only.
 
 ## Fixes
 

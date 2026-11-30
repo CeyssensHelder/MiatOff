@@ -148,7 +148,7 @@
         segments: 20, gap: 4, thickness: 8, sweep: 270, ticks: 8, abbreviate: true, window: 30, gRange: 2,
         powerMax: 200, torqueMax: 250, labelPosition: 'top', unitPosition: 'label', showSpeed: true, showRpm: true,
         showLaps: true, sparkline: false, trail: true, peaks: true, grid: true, tickLabels: 'inside', tickStep: 0,
-        valuePosition: 'below', shiftLead: 0, colorRamp: false, readout: false, hidden: false, role: 'content'
+        valuePosition: 'below', shiftLead: 0, colorRamp: false, readout: false, peakHold: false, hidden: false, role: 'content'
     };
     var DEFAULT_BACKGROUND = {
         kind: 'linear', color: '#090d13', color2: '#182637', opacity: 1, dim: 0, fit: 'cover', x: 0.5, y: 0.5, angle: 45,
@@ -632,7 +632,7 @@
         }
     }
     function radialDynamic(c, o, res) {
-        var w = o.w, s = o.s, rd = o.radial, ratio = res.ratio, k;
+        var w = o.w, s = o.s, rd = o.radial, ratio = res.ratio, k, a, half;
         if (rd.radius > 0) {
             c.lineWidth = w.thickness;
             c.strokeStyle = res.color;
@@ -652,6 +652,16 @@
                 c.arc(rd.cx, rd.cy, rd.radius, rd.start, rd.start + rd.sweep * ratio);
                 c.stroke();
             }
+        }
+        if (rd.radius > 0 && res.peak !== null) {
+            a = rd.start + rd.sweep * res.peak;
+            half = Math.max(w.thickness, 8) / 2 + 3;
+            c.lineWidth = 3;
+            c.strokeStyle = s.textColor;
+            c.beginPath();
+            c.moveTo(rd.cx + Math.cos(a) * (rd.radius - half), rd.cy + Math.sin(a) * (rd.radius - half));
+            c.lineTo(rd.cx + Math.cos(a) * (rd.radius + half), rd.cy + Math.sin(a) * (rd.radius + half));
+            c.stroke();
         }
         c.fillStyle = res.textColor;
         drawText(c, res.value, rd.valueBox, w.size, s.font, s.weight, 'center');
@@ -712,6 +722,11 @@
             c.fillStyle = segmentTint(o, i, count, res.color, res.alarm);
             paintSegment(c, w, item);
         }
+        if (w.type === 'bar' && res.peak !== null) {
+            c.fillStyle = o.s.textColor;
+            if (vertical) c.fillRect(o.plot.x, Math.round(o.plot.y + o.plot.h * (1 - res.peak)) - 1, o.plot.w, 3);
+            else c.fillRect(Math.round(o.plot.x + o.plot.w * res.peak) - 1, o.plot.y, 3, o.plot.h);
+        }
     }
 
     // ------------------------------------------------------------------ session cards: frames and names are fixed
@@ -762,6 +777,16 @@
 
     // ------------------------------------------------------------------ one instrument: live values
     // What an instrument shows for this state. Worked out before drawing, so an unchanged instrument can be skipped.
+    // Where the session's highest reading sits on the instrument's scale (0..1), or null when there is nothing to mark.
+    function peakRatio(o, state) {
+        var w = o.w, r = o.range, p, n;
+        if (!w.peakHold || !w.signal) return null;
+        // mpg is the reciprocal of L/100km: its highest reading is the lowest positive native one.
+        p = w.signal === 'consumption' && r.unit.indexOf('mpg') === 0 ? (state.lows || {}).consumption : (state.peaks || {})[w.signal];
+        if (p === undefined || p === null || !isFinite(p)) return null;
+        n = toUnit(p, w.signal, r.unit);
+        return n === null ? null : clamp((n - r.min) / (r.max - r.min), 0, 1);
+    }
     function resolve(o, state) {
         var w = o.w, s = o.s, r = o.range, v = o.vehicle, warn = warning(w, state, v), n = toUnit(state[w.signal], w.signal, r.unit),
             current = zoneColor(o.zone, state[w.type === 'shift' ? 'rpm' : w.signal]), zoned = current !== null && current !== undefined,
@@ -774,7 +799,7 @@
         value += w.unitPosition === 'value' && o.unitLabel ? ' ' + o.unitLabel : '';
         textColor = state[w.signal] === null ? s.borderColor
             : (alarm || zoned ? color : (warn !== 'off' && warn !== 'normal' ? color : s.textColor));
-        return { warn: warn, alarm: alarm, color: color, value: value, textColor: textColor,
+        return { warn: warn, alarm: alarm, color: color, value: value, textColor: textColor, peak: peakRatio(o, state),
             ratio: n === null ? 0 : clamp((n - r.min) / (r.max - r.min), 0, 1) };
     }
     function gmeterTrail(hist) {
@@ -786,13 +811,15 @@
     function signature(o, state, res) {
         var w = o.w, t = w.type, base = res.color + '|' + res.textColor + '|' + res.value, rd = o.radial, count, fraction, sum, list, i;
         if (t === 'radial') {
-            return base + '|' + (w.variant === 'segmented' ? Math.ceil(res.ratio * w.segments) : Math.round(res.ratio * rd.radius * rd.sweep));
+            return base + '|' + (w.variant === 'segmented' ? Math.ceil(res.ratio * w.segments) : Math.round(res.ratio * rd.radius * rd.sweep)) +
+                '|' + (res.peak === null ? '' : Math.round(res.peak * rd.radius * rd.sweep));
         }
         if (t === 'bar' || t === 'shift') {
             count = segmentCount(w);
             fraction = barFraction(o, state, res.ratio);
             return base + '|' + res.alarm + '|' + (t === 'shift' && res.warn === 'flash' ? Math.floor(state.time * 10) % 2 : '') + '|' +
-                (count === 1 ? Math.round(fraction * (w.orientation === 'vertical' ? o.plot.h : o.plot.w)) : Math.ceil(fraction * count));
+                (count === 1 ? Math.round(fraction * (w.orientation === 'vertical' ? o.plot.h : o.plot.w)) : Math.ceil(fraction * count)) +
+                '|' + (res.peak === null ? '' : Math.round(res.peak * (w.orientation === 'vertical' ? o.plot.h : o.plot.w)));
         }
         if (t === 'number') return base + (o.sparkBox ? '|' + Math.floor(state.time * 4) : '');
         if (t === 'warning') return res.warn;
@@ -1109,7 +1136,7 @@
 
     W.MeterSets = W.MeterSets || {};
     W.MeterSets.custom = function (A) {
-        var data = W.MeterCustomPages, pages = [], need = 0, i, setup, page, hist = [], lastSample = 0, peakG = 0, sessStart = -1,
+        var data = W.MeterCustomPages, pages = [], need = 0, i, setup, page, hist = [], lastSample = 0, peakG = 0, sessStart = -1, peaks = {}, lows = {}, peaksStart = -1,
             lastNow = -1, lastTable = null, shownTable = null, state = null, felt = A.felt !== false;
 
         // The live reading for a page whose gear table is `table` (null: app.js's built-in one).
@@ -1124,7 +1151,7 @@
                 outside: nul(v.outside), fuel: nul(v.fuel), trip: nul(v.trip), consumption: nul(v.econ), throttle: nul(v.throttle),
                 gLat: v.gLat === undefined ? null : sg * v.gLat, gLong: v.gLong === undefined ? null : -sg * v.gLong,
                 power: L.ps === undefined ? null : Math.max(0, L.ps), torque: L.nm === undefined ? null : Math.max(0, L.nm),
-                maxG: peakG, maxSpeed: s.maxSpeed, maxRpm: s.maxRpm, laps: s.laps,
+                maxG: peakG, maxSpeed: s.maxSpeed, maxRpm: s.maxRpm, peaks: peaks, lows: lows, laps: s.laps,
                 lap: s.lapStart ? A.fmtLap(now - s.lapStart, 1) : null,
                 lastLap: s.last !== null && s.last !== undefined ? A.fmtLap(s.last, 2) : null,
                 bestLap: s.best !== null && s.best !== undefined ? A.fmtLap(s.best, 2) : null,
@@ -1154,6 +1181,23 @@
             while (hist.length && hist[0].time < t - need - 1) hist.shift();
         }
         function num(x) { return x === undefined || x === null || isNaN(x) ? 0 : x; }
+
+        // The highest reading of every signal this session (and the lowest positive consumption, which is the best
+        // one in mpg), for the peak marker on dials and bars. Runs every frame, whichever set is on screen.
+        function trackPeaks() {
+            var v = A.v, L = A.dyno.live, sg = felt ? -1 : 1, now = {
+                speed: nul(v.speed), rpm: nul(v.rpm), coolant: nul(v.coolant), iat: nul(v.iat), outside: nul(v.outside),
+                fuel: nul(v.fuel), trip: nul(v.trip), consumption: nul(v.econ), throttle: nul(v.throttle),
+                gLat: v.gLat === undefined ? null : sg * v.gLat, gLong: v.gLong === undefined ? null : -sg * v.gLong,
+                power: L.ps === undefined ? null : Math.max(0, L.ps), torque: L.nm === undefined ? null : Math.max(0, L.nm)
+            }, k;
+            if (A.sess.start !== peaksStart) { peaksStart = A.sess.start; peaks = {}; lows = {}; }
+            for (k in now) {
+                if (!now.hasOwnProperty(k) || now[k] === null || !isFinite(now[k])) continue;
+                if (!peaks.hasOwnProperty(k) || now[k] > peaks[k]) peaks[k] = now[k];
+                if (k === 'consumption' && now[k] > 0 && (!lows.hasOwnProperty(k) || now[k] < lows[k])) lows[k] = now[k];
+            }
+        }
 
         function hit(page, x, y, type) {
             var k, o;
@@ -1228,7 +1272,10 @@
                 need = Math.max(need, page.need);
             } catch (e) { /* a malformed page is skipped */ }
         }
-        pages.tick = function (now) { try { sample(now); } catch (e) { /* history only; drawing still works */ } };
+        pages.tick = function (now) {
+            try { trackPeaks(); } catch (e) { /* peaks only */ }
+            try { sample(now); } catch (e) { /* history only; drawing still works */ }
+        };
         pages.flush = function () { fitCache = {}; fitCount = 0; digitCache = {}; };
         return pages;
     };

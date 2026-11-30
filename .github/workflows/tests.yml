@@ -52,10 +52,14 @@ jobs:
           rc=$?
           if [ "$rc" -ne 0 ]; then python3 ../../../tools/ci_annotation.py browser.log "Playwright browser download failed (exit $rc)"; fi
           exit $rc
-      - run: npx playwright test car-parity car-app collector-dev car-profile
+      - run: npx playwright test car-parity car-app car-gear collector-dev car-profile shift-sound
         working-directory: meters/tests/v3
       - name: Shared Designer and Mazda Home browser tests
         run: npx playwright test --config=home-ci.config.mjs
+        working-directory: meters/tests/v3
+      # Everything else that needs the Designer server; visual.spec.mjs (PNG baselines) stays local.
+      - name: Designer, builder and custom page browser tests
+        run: npx playwright test --config=designer-ci.config.mjs
         working-directory: meters/tests/v3
       - name: Pull the BusyBox image the AA-touch suite runs in
         run: docker pull busybox:1.25
@@ -72,3 +76,22 @@ jobs:
             python3 tools/ci_annotation.py aa-touch.log "AA-touch suite failed (exit $rc)"
           fi
           exit $rc
+  # Windows is the platform the app is used on: the stick writer, drive inspection, stick flow and dump checker.
+  # test_stickkit.py is Linux only (its fixture paths contain ':').
+  windows-tests:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      MO_SYNTHETIC: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/tests/test_stickwriter.py
+      - run: python tools/tests/test_drives.py
+      - run: python tools/tests/test_stickflow.py
+      - run: python tools/tests/test_check_dump.py

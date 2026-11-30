@@ -23,6 +23,40 @@ Asian 74.00.324A): four test sticks that need no tap, to find out what that unit
 
 - The knob test no longer stops at the first prompt that gets no answer, and no longer refuses another firmware.
 
+## v1.0.4-rc.1
+
+Pre-release for testing in a car: Meters next to Kansei Link, and the RX-7-style shift buzzer. **Not tested in a car yet.**
+Meters can now live next to other tools that use Opera's user scripts, such as Kansei Link. Write the install stick
+again from this version; a car with Meters already on shows it as *incomplete*, and **REPAIR** moves it over.
+
+### New
+
+- **RX-7-style shift buzzer** (experimental, not tried in a car): a third choice in the Meters sound test, next to the
+  files and the Mazda beep. A loud electrical buzzer at the shift point, with no warning ticks before it. Tap the sound
+  test again within 4 s to move on to it; the choice is kept. It is a synthesised sound, not a recording of any car,
+  and it needs the Meters payload of this version (write the install stick again).
+
+### Changed
+
+- **Meters userscripts in Opera's shared folder (install stick 1.8.0):** Meters 1.0 pointed `opera.ini` at its own
+  folder `userjs-miatoff/`, and Opera reads only one folder, so every other tool's scripts (Kansei Link, MZD-AIO style
+  apps) stopped loading. The userscripts are now `miatoff-*.js` in the stock `userjs/` folder, the stock `fps.js` is
+  renamed to `fps.js.miatoff-off` while Meters is on, and `opera.ini` gets only the two flag lines (the same bytes
+  Kansei Link writes). Other tools' files are never touched.
+- **REMOVE next to another tool:** while another tool still has a script in `userjs/`, removing Meters leaves those two
+  lines and `fps.js` off for it; when it is gone too, Meters shows *incomplete* and REMOVE gives stock.
+- **Kansei Link's installer:** a MiatOff run while it is busy changes nothing. The state file names Kansei Link and
+  its version when it is installed.
+- **Launching Meters next to Kansei Link's loader:** while Meters is launched, its row is the focussed one and carries
+  the Drive Record event, so that loader does not open Kansei Link instead.
+- **Check your car:** user scripts already on from another tool count as *Available* for Meters, and the Meters 1.0
+  layout as *Installed*.
+
+### Tested
+
+- In the simulator only (BusyBox): both install orders next to a stand-in for Kansei Link, the Meters 1.0 layout,
+  power loss at every new step. **Not tested in a car**, with or without Kansei Link.
+
 ## v1.0.3
 
 Bug fix: the Commander knob now also works on the *Check your car* stick, not only on the install stick. Nothing
