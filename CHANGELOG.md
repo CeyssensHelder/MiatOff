@@ -8,6 +8,51 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ## Unreleased
 
+## v1.0.4
+
+Everything from the three v1.0.4 release candidates in one stable release: Meters next to Kansei Link, peak markers and
+an RX-7-style shift buzzer in Meters, the Commander knob on the Asian firmware, touch-free test sticks, the stick doctor
+in the app, an Asia market with Mazda2 presets, and a firmware check that ignores the patch letter. **Write the check and
+install sticks again from this version.** A car with Meters already on shows it as *incomplete* (the userscripts moved to
+Opera's shared folder); **REPAIR** moves it over.
+
+### New
+
+- **Meters next to Kansei Link (install stick 1.8.0):** the userscripts are now `miatoff-*.js` in Opera's stock `userjs/`
+  folder instead of a private folder, so Kansei Link and other tools that use Opera's user scripts keep working. The
+  stock `fps.js` is renamed to `fps.js.miatoff-off` while Meters is on; other tools' files are never touched. Removing
+  Meters next to another tool leaves what that tool needs; when it is gone too, REMOVE gives stock.
+- **RX-7-style shift buzzer** (experimental, not tried in a car): a third choice in the Meters sound test, next to the
+  files and the Mazda beep. A synthesised electrical buzzer at the shift point, not a recording of any car.
+- **Peak hold in Meters:** dials and bars mark the session peak, tracked every frame; consumption in mpg marks the lowest
+  reading.
+- **Commander knob on the Asian firmware (`cmu150_ADR`):** the check and install prompts answer to the knob there too,
+  with the EU mapping. Measured with the probe on a Mazda 2 (issue #31); other flavors stay on touch.
+- **Stick doctor in the app:** *Back from the car? Explain what happened* reads the log and state of a returned stick and
+  says in plain words what happened and what to do next. It changes nothing on the stick.
+- **Touch-free test sticks** (`aa-touch-stick/commander/build_touchfree_sticks.py`) for cars with a broken screen: a
+  check with no prompt, the knob test, the knob test with the opposite rotary direction, and the real check stick with the
+  knob forced on.
+- **Car setup: Asia market, Mazda2:** five 1.5 Skyactiv-G presets (Philippines, Singapore, Vietnam). The 2016 figures come
+  from magazine and listing-site tables, not Mazda sheets, and say so; borrowed gearing and redlines are marked assumed.
+  The Mazda2 card is redrawn over a 2023 side photo given by a Reddit user.
+
+### Changed
+
+- **Firmware check ignores the patch letter:** the installer, the dump stick and the dump checker accept `74.00.324` with
+  any patch letter. Other versions are still refused.
+- **The check stick's snapshot records what a knob profile needs:** firmware flavor, `jci-dialog` hash, `Virtual Keyboard`
+  ID and input devices (check stick 1.5.1). The knob test no longer stops at the first unanswered prompt.
+- **Launching Meters next to Kansei Link's loader**, and **Check your car** counting other tools' user scripts as
+  *Available* for Meters. A MiatOff run while Kansei Link's installer is busy changes nothing.
+
+### Tested
+
+- Simulator (BusyBox): both install orders next to a stand-in for Kansei Link, the Meters 1.0 layout, power loss at every
+  new step; dump-stick tests; the Meters Designer specs. The knob on `cmu150_ADR` is measured on a Mazda 2 only.
+  **Not tested in a car:** Meters next to the real Kansei Link, the shift buzzer, peak hold, the stick doctor, the Asia
+  presets, and the install stick's knob path in an Asian car.
+
 ## v1.0.4-rc.3
 
 Pre-release: an Asia market and Mazda2 presets in the Meters Designer's car setup, a redrawn Mazda2 card, and a firmware
