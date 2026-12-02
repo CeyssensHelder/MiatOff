@@ -26,7 +26,7 @@ Mazda6, CX-3, CX-5, CX-8, CX-9) and the Fiat / Abarth 124 Spider, for selected m
 | **Hide trimmed items in the menu** | Also hides the sources you stopped at boot in the Entertainment menu. |
 | **Startup warning** | Skips the warning screen at startup. |
 | **Shorter list delay** | Holding the Commander tilted starts scrolling a list after 0.15 s instead of 1.5 s (after MZD-AIO). |
-| **Parking sensor graphics** | Semi-transparent parking sensor graphics over the camera picture (MZD-AIO's images); the originals stay on the unit. |
+| **Parking sensor graphics** | Semi-transparent parking sensor graphics over the camera picture (MZD-AIO's images, with a choice of car outline colour); the originals stay on the unit. |
 | **Camera safety text** | Blanks the safety text over the reversing camera picture (MZD-AIO's blank image); the originals stay on the unit. |
 | **Meters** | Gauges under *Applications*: speed, rpm, G-meter, lap timer, fed by the car's own data. No OBD adapter needed. |
 | **Meters Designer** | Design your own Meters pages on the PC. Up to eight show in the car under *Applications → Meters → CUSTOM*. |

@@ -1082,6 +1082,48 @@ def main():
             check(car.state() == "stock" and r.returncode == 0 and r2.returncode == 0 and car.digest() == stock_digest,
                   f"power loss at {point}: SENSORS works afterwards and RESTORE gives byte-exact stock")
         refused("sensors-unknown-image", lambda c: write(c.root, f"{NATIVE}/{SENSOR_NAMES[3]}", b"other"), action="sensors_on")
+        refused("sensors-unpinned-car-on-stick",
+                lambda c: write(c.stick, "images/sensors/MiniView/Car_sm.png", b"\x89PNG unpinned car"),
+                action="sensors_on")
+
+        # Tinted car outline colours in SENSOR_CAR_TABLE: install white, update to red (1 file replaced, stock backup
+        # kept), update via miatoff-plan.txt to blue, then restore byte-exact stock.
+        import sensor_car
+        red_car = sensor_car.car_png(SENSOR_NEW["MiniView/Car_sm.png"], "red")
+        blue_car = sensor_car.car_png(SENSOR_NEW["MiniView/Car_sm.png"], "blue")
+        car = fresh(base, "sensors-color")
+        stock_digest = car.digest()
+        r = car.run("sensors_on")
+        report = (car.stick / "aa-touch-state.txt").read_text()
+        check(r.returncode == 0 and car.state("sensors:") == "patched" and "car colour white" in report,
+              "sensors colour: default white installed and reported")
+        write(car.stick, "images/sensors/MiniView/Car_sm.png", red_car)
+        car.run("cancel")
+        check(car.state("sensors:") == "partial",
+              f"sensors colour: another pinned colour on the stick makes live state partial ({car.state('sensors:')})")
+        r = car.run("sensors_on")
+        log = (car.stick / "miatoff-aa-touch.log").read_text()
+        report = (car.stick / "aa-touch-state.txt").read_text()
+        check(r.returncode == 0 and car.state("sensors:") == "patched" and "car colour red" in report
+              and "sensors images: 1 replaced" in log
+              and simgs(car) == {**SENSOR_NEW, "MiniView/Car_sm.png": red_car}
+              and all((car.root / "data_persist/miatoff/aa-touch/sensors" / n).read_bytes() == SENSOR_STOCK[n]
+                      for n in SENSOR_NAMES),
+              "sensors colour: FINISH replaces only Car_sm.png with red and keeps the stock backup intact")
+        write(car.stick, "images/sensors/MiniView/Car_sm.png", blue_car)
+        (car.stick / "miatoff-plan.txt").write_text("sensors=install\n")
+        r = car.run("")
+        report = (car.stick / "aa-touch-state.txt").read_text()
+        check(r.returncode == 0 and car.state("sensors:") == "patched" and "car colour blue" in report
+              and car.read(f"{NATIVE}/MiniView/Car_sm.png") == blue_car,
+              "sensors colour: plan sensors=install updates red to blue in one step")
+        done = car.digest()
+        r = car.run("")
+        check(r.returncode == 0 and car.digest() == done, "sensors colour: plan is then complete")
+        (car.stick / "miatoff-plan.txt").unlink()
+        r = car.run("sensors_off")
+        check(r.returncode == 0 and car.digest() == stock_digest,
+              "sensors colour: RESTORE from a tinted colour restores byte-exact stock")
 
         refused("safety-unknown-image", lambda c: write(c.root, f"{NATIVE}/{SAFETY_NAMES[5]}", b"\x89PNG other"), action="safety_on")
         refused("safety-image-missing", lambda c: (c.root / NATIVE / SAFETY_NAMES[7]).unlink(), action="safety_on")
