@@ -46,7 +46,7 @@ Connect system. The bulletin specifies software 74.00.324 or later.
 |---|---|
 | Mazda2 (DJ) | UK 2022 range with 7-inch Mazda Connect. [Mazda UK archive](https://mazdamediapacks.com/en/archive/mazda2/2015-2023/key-features/interior.html) |
 | Mazda3 (BM/BN) | The German BM launch range included the 7-inch MZD Connect from Center-Line. UK 2014–2018 generation, including the 2018 Sport Black with the 7-inch MZD Connect. The 2019-generation BP uses newer Mazda Connect. [Mazda Germany launch release](https://de.mazda-press.com/api/assets/download/accc2f6b-baf6-404a-b473-468872203f20_Default) · [Mazda UK archive](https://mazdamediapacks.com/en/archive/mazda3-2014-2018.html) · [Sport Black equipment](https://uk.mazda-press.com/news/2018/mazda3-sport-black-on-sale-from-3rd-april/) · [BP interior](https://mazdamediapacks.com/en/mazda3/product-details/interior.html) |
-| Mazda6 (GJ/GL) | Mazda Portugal documents 7-inch MZD Connect on equipped 2015 facelift cars. The UK 2016 update documents it on the Saloon and Tourer. The later UK range used an 8-inch screen. [Mazda Portugal 2015 press kit](https://pt.mazda-press.com/api/assets/download/e64e400e-e0fe-4ccb-b84d-8f6c098c5a59_Pdf?isDownload=false) · [Mazda UK 2016 specifications](https://uk.mazda-press.com/news/2016/mazda6-models-benefit-from-a-host-of-updates-this-autumn/) · [Later UK interior](https://mazdamediapacks.com/en/archive-mazda6-2018-2023/key-features/interior.html) |
+| Mazda6 (GJ/GL) | Mazda Portugal documents 7-inch MZD Connect on equipped 2015 facelift cars. The UK 2016 update documents it on the Saloon and Tourer. The later UK range used an 8-inch screen. A 2017 EU car on **74.00.324EU** (`version.ini` `74.00.324A` / `cmu150_EU`, `sm.conf`) passed **Check your car** with the exact stock hashes of our EU ND1. [Mazda Portugal 2015 press kit](https://pt.mazda-press.com/api/assets/download/e64e400e-e0fe-4ccb-b84d-8f6c098c5a59_Pdf?isDownload=false) · [Mazda UK 2016 specifications](https://uk.mazda-press.com/news/2016/mazda6-models-benefit-from-a-host-of-updates-this-autumn/) · [Later UK interior](https://mazdamediapacks.com/en/archive-mazda6-2018-2023/key-features/interior.html) |
 | CX-3 (DK) | UK 2015–2018 Mazda press pack lists 7-inch MZD Connect across the range. The Portuguese launch kit lists it as trim-dependent. [Mazda UK archive](https://mazdamediapacks.com/en/archive/mazda-cx-3-2015-2018.html) · [Mazda Portugal press kit](https://pt.mazda-press.com/api/assets/download/fe6bff4a-268c-48cd-852f-94ccee59846d_Pdf?isDownload=false) |
 | CX-5 (KF) | Germany 2017 Center-Line has 7-inch MZD Connect. The UK moved to the 10.25-inch system for 2021. The Austrian January 2025 price list still shows 8-inch MZD Connect on Prime-Line alongside newer equipment. [Mazda Germany press kit](https://de.mazda-press.com/api/assets/download/8bba40e3-8975-4266-9879-4233b31d8c40_Default?isDownload=false) · [Mazda UK 2021 update](https://uk.mazda-press.com/news/2021/updated-2021-mazda-cx-5-on-sale-now-/) · [Mazda Austria equipment](https://media-assets.mazda.eu/raw/upload/mazdaat/globalassets/01-global/downloads/preisliste/2025/01_25_nova/mazda_preisliste_01_2025_cx-5.pdf?rnd=48d00b) |
 
@@ -73,7 +73,7 @@ firmware/build evidence in other export markets remain incomplete.
 | Region | Observed display label near 74.00.324 |
 |---|---|
 | North America | 74.00.324, NA N |
-| Europe and UK | 74.00.324, EU N (both EU ND1 dumps of this project report the patch letter A; see [11](11-dump-analysis.md)) |
+| Europe and UK | 74.00.324, EU N / 74.00.324EU (both EU ND1 dumps and a 2017 Mazda6 dump report `74.00.324A` and `cmu150_EU` in `version.ini`; see [11](11-dump-analysis.md)) |
 | Export (including Australia and Gulf examples) | 74.00.324, 4A N |
 | Japan | 74.00.324, JP M |
 
@@ -94,7 +94,7 @@ and [Miatafy's list](https://miatafy.com/compatibility/supported-vehicles/)) and
 
 | Car | Status |
 |---|---|
-| Mazda6 GJ facelift (2015–2017) | Mazda Connect from the 2015 update; only the GL has presets. |
+| Mazda6 GJ facelift (2015–2017) | Mazda Connect from the 2015 update; only the GL has presets. A 2017 EU car on **74.00.324EU** passed **Check your car** and ran the non-Meters tweaks (Meters not tested on it). |
 | CX-5 KE facelift (2015–2017) | Mazda Connect from the 2015 update; only the KF has presets. |
 | Mazda2 DL sedan (Mexico and others) | In the North American bulletin (Mexico spec); only the DJ hatch has a preset. |
 | CX-4 (China, 2016 on) | Reported, not confirmed. China is a separate firmware region. |

@@ -23,6 +23,11 @@ Source: [CHANGELOG.md](../../CHANGELOG.md). Nothing is described as stable.
   custom Meters pages, the Home menu.
 - **In a contributor's ND2:** the check, the install, the wireless CarPlay edits, camera safety text and parking
   graphics (our car has no reversing camera).
+- **In a contributor's 2017 Mazda6 (74.00.324EU; `version.ini` `74.00.324A` / `cmu150_EU`, `sm.conf`):** the check
+  (every checked file and image matched the pinned EU ND1 stock hashes), the Commander knob in the check and install
+  prompts, TouchTune, touch in Android Auto, all five boot-trim groups, hiding trimmed sources in the Entertainment
+  menu, startup warning, shorter list delay, camera safety text and parking graphics (Meters, the Home menu and tinted
+  parking-sensor car outlines not tested on it).
 - **PC only:** the car setup (other engines, gearboxes, imperial units), the shift sound,
   the macOS and Linux downloads. Everything else is also covered by the simulator, which cannot replace a real unit.
 
@@ -47,4 +52,4 @@ From [TODO.md](../../TODO.md) and the CHANGELOG "Not tested by us":
 - Shift sound: does the unit play the sound file or only its own beep, and how loud over music.
 - Consumption scale (`Drv1AvlFuelE`), and some scales still unknown (BrakePressure, DR_Slope).
 - Bluetooth at startup: where v74 picks the start source is not found yet ([docs/14](../14-bluetooth-startup.md)).
-- Only 74.00.324 is covered; other firmware and the ND3 are refused. The installer has no model check, so other Mazdas pass when their files hash the same; whether their stock files match ours (sm.conf, systemApp.js, the AA binaries) and how the tweaks behave there is unknown, as on cars other than our ND1 and the one ND2.
+- Only 74.00.324 is covered; other firmware and the ND3 are refused. The installer has no model check, so other Mazdas pass when their files hash the same (a 2017 EU Mazda6 on 74.00.324EU / `sm.conf` matched every pinned stock hash); whether the remaining models and markets match ours (sm.conf, systemApp.js, the AA binaries) and how the tweaks behave there is unknown, as on cars other than our ND1, the one ND2 and the 2017 Mazda6.

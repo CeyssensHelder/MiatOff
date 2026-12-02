@@ -399,9 +399,10 @@ class App(tk.Tk):
         car = self.card(body, "Will this work on my car?")
         self.paragraph(car, "MiatOff is for Mazda Connect on firmware 74.00.324. It is built and tried on the Mazda MX-5 ND "
                             "(ND1 and ND2). Other cars with the same head unit (Mazda2, Mazda3, Mazda6, CX-3, CX-5, CX-8, CX-9 "
-                            "and the Fiat / Abarth 124 Spider) can use it too, but nobody has tried them yet. It is not for the "
-                            "MX-5 ND3 or other firmware. You do not need to know your firmware version: the next step checks "
-                            "your car and changes nothing it does not recognise.")
+                            "and the Fiat / Abarth 124 Spider) can use it too — owners report it working on 2017 Mazda3 and "
+                            "2017 Mazda6 cars (untested on the rest). It is not for the MX-5 ND3 or other firmware. You do not "
+                            "need to know your firmware version: the next step checks your car and changes nothing it does not "
+                            "recognise.")
         drive = self.card(body, "Your USB stick")
         row = tk.Frame(drive, bg=CARD)
         row.pack(fill="x", padx=20, pady=(2, 10))
