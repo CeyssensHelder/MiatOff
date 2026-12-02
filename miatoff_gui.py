@@ -1165,13 +1165,13 @@ class App(tk.Tk):
 
     def sensor_color_selection(self, choices: dict):
         """Car colour for images/sensors/MiniView/Car_sm.png on the stick. Install: the chosen colour. Otherwise: the
-        colour the last stick carried (so a stick built for another tweak keeps the car's sensor state 'patched')."""
+        colour the last stick carried, or white when none was built (so a stick built for another tweak never brings a colour the car does not have)."""
         if self.checking():
             return None
         try:
             if choices.get("sensors") == "install":
                 return self.sensor_car.get()
-            return self.sensor_car.built() or self.sensor_car.get()
+            return self.sensor_car.built() or sensor_car.DEFAULT_COLOR
         except Exception:
             if choices.get("sensors") == "install":
                 raise
