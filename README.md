@@ -84,7 +84,8 @@ Another car or firmware? Run the check (below) and open an issue with only `SUMM
 - A **Windows, macOS or Linux PC**. Download the app from [Releases](https://github.com/CeyssensHelder/MiatOff/releases)
   (what changed is in [CHANGELOG.md](CHANGELOG.md)): no Python or other tools needed, and it works offline. **Windows** is what we use.
   The macOS and Linux downloads are untested so far. See [Opening the app](#opening-the-app).
-- An **empty USB stick**, 32 GB or smaller, formatted **FAT32** with an **MBR** partition table.
+- An **empty USB stick** formatted **FAT32** with an **MBR** partition table. 32 GB or smaller is easiest, because
+  Windows will not format a bigger stick as FAT32; a bigger stick already in FAT32 is accepted too (not tried in a car by us).
 - An **MX-5 ND1 or ND2**, or another car with the original Mazda Connect (untested), on firmware 74.00.324 (see
   [Support status](#support-status)).
 

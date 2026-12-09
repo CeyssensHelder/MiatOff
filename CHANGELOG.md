@@ -8,6 +8,13 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ## Unreleased
 
+### Fixed
+
+- **Sticks over 32 GB** (issue #59): the app no longer refuses a USB stick for its size. A stick of any size is accepted
+  when it is FAT32 on MBR with the volume as the first partition; the free-space check now counts 64 KB clusters, the
+  largest FAT32 uses. Windows still only formats sticks of 32 GB or less as FAT32, so a bigger one needs another tool.
+  *Not tested by us:* a stick over 32 GB in the car.
+
 ## v1.0.4
 
 Everything from the three v1.0.4 release candidates in one stable release: Meters next to Kansei Link, peak markers and

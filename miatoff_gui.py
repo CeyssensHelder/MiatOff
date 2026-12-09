@@ -9,8 +9,7 @@ in the browser. The Home menu is a preview on this PC: nothing of it goes on a s
 The check is deterministic (tools/check_dump.py). The choice is written to the
 stick as miatoff-plan.txt. In the car the dialog offers the plan's steps one at
 a time (each is confirmed, and each restarts the unit). The builders refuse
-anything but a USB stick the car can read (FAT32, MBR, first partition, 32 GB
-or less).
+anything but a USB stick the car can read (FAT32, MBR, first partition).
 
     python miatoff_gui.py
     python miatoff_gui.py --designer              open at the designer section
@@ -63,7 +62,7 @@ def drive_line(info) -> str:
 def drive_status(info) -> str:
     """Why a stick can or cannot be used, in plain English."""
     problems = info.problems()
-    return "Ready for the car: FAT32, MBR, 32 GB or less." if not problems else "Not usable: " + "; ".join(problems) + "."
+    return "Ready for the car: FAT32, MBR." if not problems else "Not usable: " + "; ".join(problems) + "."
 
 
 def drive_facts(info) -> list:
@@ -424,7 +423,7 @@ class App(tk.Tk):
             self.fact_values[name] = value
         details = Collapsible(drive, "How to make a stick suitable")
         details.pack(fill="x", padx=20, pady=(0, 12))
-        WrapLabel(details.body, text="The car reads one FAT32 partition on an MBR stick of 32 GB or less. MiatOff never formats "
+        WrapLabel(details.body, text="The car reads one FAT32 partition on an MBR stick. MiatOff never formats "
                                      "a drive; use the tools of your computer.\n\n" + stickflow.format_help(),
                   bg=CARD, fg=MUTED, font=BODY).pack(fill="x", pady=(0, 6))
         risk = tk.Frame(body, bg=WARN_BG, highlightbackground=stickui.WARN_LINE, highlightthickness=1)

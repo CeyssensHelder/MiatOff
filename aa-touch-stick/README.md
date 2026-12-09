@@ -234,7 +234,7 @@ install still gets its recovery dialog (FINISH / REMOVE, REPAIR / REMOVE). To ge
 plan or delete `miatoff-plan.txt`. An invalid plan is ignored, and with no plan the stick behaves exactly as described here.
 
 ## Making the stick (Windows, macOS, Linux)
-1. Take a stick (≤ 32 GB, **FAT32**, **MBR**) without any other kit on it: the builder refuses a stick with a
+1. Take a stick (**FAT32**, **MBR**; ≤ 32 GB is easiest to format) without any other kit on it: the builder refuses a stick with a
    different launcher or `.ID` in the root.
 2. Build the stick (replace `E:\` with the stick's drive letter on Windows, or use its mount root such as
    `/Volumes/MAZDA` on macOS or `/media/you/MAZDA` on Linux; the builder refuses anything that is not an external FAT32 volume):
