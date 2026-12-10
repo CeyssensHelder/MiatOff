@@ -518,3 +518,40 @@ def launcher_bytes() -> bytes:
             info.external_attr = 0o600 << 16
             archive.writestr(info, (LAUNCHER_SOURCE / name).read_bytes())
     return output.getvalue()
+
+
+# Windows without long paths cannot extract a file whose full path is over 260 characters, and the launcher's own name
+# is about 240, so a ZIP that holds the launcher fails in Explorer anywhere but the root of a drive. write_zip() leaves
+# the launcher out as a data file and adds a helper that creates it on the stick through a \?\ path.
+FINISH_BAT = (
+    "@echo off\r\n"
+    'powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0FINISH-STICK.ps1"\r\n'
+    "pause\r\n"
+)
+FINISH_PS1 = r"""$ErrorActionPreference = 'Stop'
+$here = $PSScriptRoot.TrimEnd('\')
+try {
+  $name = [IO.File]::ReadAllText("$here\miatoff-launcher-name.txt").Trim()
+  $data = [IO.File]::ReadAllBytes("$here\miatoff-launcher.dat")
+  [IO.File]::WriteAllBytes('\\?\' + $here + '\' + $name, $data)
+  Remove-Item -LiteralPath "$here\miatoff-launcher-name.txt", "$here\miatoff-launcher.dat"
+  Write-Host 'Done. The stick is ready. Take it out and put it in the car.'
+} catch {
+  Write-Host ('Failed: ' + $_.Exception.Message)
+  Write-Host 'This folder must be the ROOT of the stick (for example E:\), not a folder on it.'
+}
+""".replace("\n", "\r\n")
+
+
+def write_zip(kit: "Kit", target) -> None:
+    """Write a kit as a ZIP that Windows Explorer can extract anywhere: the launcher becomes a data file plus FINISH-STICK.bat."""
+    payload = kit.payload()
+    launcher = kit.launcher_name()
+    with zipfile.ZipFile(target, "x", compression=zipfile.ZIP_DEFLATED) as archive:
+        for name, data in payload.items():
+            if name != launcher:
+                archive.writestr(name, data)
+        archive.writestr("miatoff-launcher.dat", payload[launcher])
+        archive.writestr("miatoff-launcher-name.txt", launcher.encode("utf-8"))
+        archive.writestr("FINISH-STICK.bat", FINISH_BAT.encode("ascii"))
+        archive.writestr("FINISH-STICK.ps1", FINISH_PS1.encode("ascii"))
