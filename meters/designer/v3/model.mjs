@@ -114,6 +114,12 @@ export const registry = {
     [220, 160],
     ["showSpeed", "showRpm", "showLaps"],
   ),
+  clock: definition(
+    "Track",
+    ["modern", "classic", "sporty", "minimal", "cyberpunk"],
+    [160, 80],
+    ["clockMode", "clockFormat", "clockSeconds", "clockDate"],
+  ),
   label: definition("Decoration", ["text"], [96, 40], []),
   shape: definition(
     "Decoration",
@@ -181,6 +187,7 @@ export function widget(type = "number", variant) {
           power: "POWER / TORQUE",
           lap: "LAP TIMER",
           session: "SESSION",
+          clock: "CLOCK",
           label: "LABEL",
           shape: "",
         }[type],
@@ -214,6 +221,10 @@ export function widget(type = "number", variant) {
     showSpeed: true,
     showRpm: true,
     showLaps: true,
+    clockMode: "time",
+    clockFormat: "24h",
+    clockSeconds: false,
+    clockDate: "off",
     sparkline: false,
     trail: true,
     peaks: true,
@@ -897,6 +908,13 @@ export function validate(s) {
       "peakHold",
     ])
       requireValue(typeof w[k] === "boolean", "Invalid " + k);
+    requireValue(["time", "stopwatch"].includes(w.clockMode), "Invalid clock mode");
+    requireValue(["24h", "12h"].includes(w.clockFormat), "Invalid clock format");
+    requireValue(typeof w.clockSeconds === "boolean", "Invalid clock seconds");
+    requireValue(
+      ["off", "day", "date", "both"].includes(w.clockDate),
+      "Invalid clock date",
+    );
     requireValue(
       ["center", "below"].includes(w.valuePosition),
       "Invalid value position",

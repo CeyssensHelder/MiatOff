@@ -130,7 +130,12 @@ export function measurement(ctx, w, theme, state, mode = "night") {
         w.type === "power") &&
       content.h > 110
         ? 26
-        : 0,
+        : w.type === "clock" &&
+            w.variant !== "minimal" &&
+            (w.clockMode === "stopwatch" || w.clockDate !== "off") &&
+            content.h > 70
+          ? 26
+          : 0,
     unitH =
       w.unitPosition === "separate"
         ? Math.round(Math.min(s.unitSize + 6, content.h * 0.2))

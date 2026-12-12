@@ -147,7 +147,8 @@
         orientation: 'horizontal', lineStart: 'none', lineEnd: 'none', startX: 0, startY: 0.5, endX: 1, endY: 0.5,
         segments: 20, gap: 4, thickness: 8, sweep: 270, ticks: 8, abbreviate: true, window: 30, gRange: 2,
         powerMax: 200, torqueMax: 250, labelPosition: 'top', unitPosition: 'label', showSpeed: true, showRpm: true,
-        showLaps: true, sparkline: false, trail: true, peaks: true, grid: true, tickLabels: 'inside', tickStep: 0,
+        showLaps: true, clockMode: 'time', clockFormat: '24h', clockSeconds: false, clockDate: 'off',
+        sparkline: false, trail: true, peaks: true, grid: true, tickLabels: 'inside', tickStep: 0,
         valuePosition: 'below', shiftLead: 0, colorRamp: false, readout: false, peakHold: false, hidden: false, role: 'content'
     };
     var DEFAULT_BACKGROUND = {
@@ -379,7 +380,8 @@
         content = rect(panel.x + padding, panel.y + padding, panel.w - 2 * padding, panel.h - 2 * padding);
         capH = w.labelPosition === 'hidden' || w.type === 'shape' ? 0 : Math.round(Math.min(s.captionSize + 8, content.h * 0.3));
         footH = ((w.type === 'lap' && w.variant === 'full') || (w.type === 'gmeter' && w.peaks) || w.type === 'power') &&
-            content.h > 110 ? 26 : 0;
+            content.h > 110 ? 26 : (w.type === 'clock' && w.variant !== 'minimal' && (w.clockMode === 'stopwatch' || w.clockDate !== 'off') &&
+            content.h > 70 ? 26 : 0);
         unitH = w.unitPosition === 'separate' ? Math.round(Math.min(s.unitSize + 6, content.h * 0.2)) : 0;
         plot = rect(content.x, content.y + (w.labelPosition === 'top' ? capH : 0), content.w, content.h - capH - footH - unitH);
         o = {
@@ -729,6 +731,256 @@
         }
     }
 
+    // ------------------------------------------------------------------ clock: the same rules and drawing as renderer.mjs
+    var CLOCK_DAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'], CYBER_GHOST = '#ff2bd6';
+    function two(n) { return (n < 10 ? '0' : '') + n; }
+    function clockText(wall, w) {
+        var d, h, h12, digits, suffix, day, date, dates;
+        if (!finite(wall)) return { time: '—:——', digits: '—:——', suffix: '', date: '', h: null, m: null, s: null };
+        d = new Date(wall);
+        h = d.getHours();
+        h12 = h % 12 === 0 ? 12 : h % 12;
+        digits = (w.clockFormat === '12h' ? String(h12) : two(h)) + ':' + two(d.getMinutes());
+        if (w.clockSeconds) digits += ':' + two(d.getSeconds());
+        suffix = w.clockFormat === '12h' ? (h < 12 ? 'AM' : 'PM') : '';
+        day = CLOCK_DAYS[d.getDay()];
+        date = two(d.getDate()) + '/' + two(d.getMonth() + 1);
+        dates = { off: '', day: day, date: date, both: day + ' ' + date };
+        return { time: digits + (suffix ? ' ' + suffix : ''), digits: digits, suffix: suffix, date: dates[w.clockDate] || '',
+            h: h, m: d.getMinutes(), s: d.getSeconds() };
+    }
+    function watchText(seconds) {
+        var tenths = Math.floor(Math.max(0, finite(seconds) ? seconds : 0) * 10 + 1e-6), all = Math.floor(tenths / 10),
+            h = Math.floor(all / 3600), m = Math.floor((all % 3600) / 60), sec = all % 60;
+        return h > 0 ? h + ':' + two(m) + ':' + two(sec) : m + ':' + two(sec) + '.' + (tenths % 10);
+    }
+    function clockFigures(state, w) {
+        var sec, tenths, main, t, hands;
+        if (w.clockMode === 'stopwatch') {
+            sec = finite(state.stopwatch) ? Math.max(0, state.stopwatch) : 0;
+            tenths = Math.floor(sec * 10 + 1e-6);
+            main = watchText(sec);
+            return { main: main, digits: main, suffix: '', sub: state.stopwatchRunning ? '' : (sec > 0 ? 'PAUSED' : 'TAP TO START'),
+                date: '', hands: [{ at: (Math.floor(tenths / 600) % 60) / 60, length: 0.5, kind: 'hour' },
+                    { at: (tenths % 600) / 600, length: 0.86, kind: 'second' }], fraction: (tenths % 600) / 600 };
+        }
+        t = clockText(state.wall, w);
+        hands = [];
+        if (t.h !== null) {
+            hands.push({ at: ((t.h % 12) + t.m / 60) / 12, length: 0.5, kind: 'hour' });
+            hands.push({ at: (t.m + (w.clockSeconds ? t.s / 60 : 0)) / 60, length: 0.78, kind: 'minute' });
+            if (w.clockSeconds) hands.push({ at: t.s / 60, length: 0.86, kind: 'second' });
+        }
+        return { main: t.time, digits: t.digits, suffix: t.suffix, sub: '', date: t.date, hands: hands,
+            fraction: t.h === null ? 0 : (w.clockSeconds ? t.s / 60 : t.m / 60) };
+    }
+    function clockFooter(w, f) {
+        if (w.clockMode === 'stopwatch') return w.variant === 'classic' ? f.main + (f.sub ? ' · ' + f.sub : '') : f.sub;
+        return f.date;
+    }
+    var SEGMENTS = { '0': 'abcdef', '1': 'bc', '2': 'abged', '3': 'abgcd', '4': 'fgbc', '5': 'afgcd', '6': 'afgedc', '7': 'abc',
+        '8': 'abcdefg', '9': 'abcdfg', '-': 'g', '—': 'g', ' ': '' };
+    function segWidth(ch) { return ch === ':' || ch === '.' ? 0.24 : 0.56; }
+    function segmentLayout(text, box, size, align) {
+        var units = 0.14 * Math.max(0, text.length - 1), i, dh, total, x0, y0, t, cells = [], x;
+        for (i = 0; i < text.length; i++) units += segWidth(text.charAt(i));
+        dh = Math.floor(Math.min(size * 0.75, box.h - 4, box.w / Math.max(0.01, units)));
+        if (dh < 12) return null;
+        total = dh * units;
+        x0 = Math.round(align === 'center' ? box.x + (box.w - total) / 2 : (align === 'right' ? box.x + box.w - total : box.x));
+        y0 = Math.round(box.y + (box.h - dh) / 2);
+        t = Math.max(2, Math.round(dh * 0.11));
+        x = x0;
+        for (i = 0; i < text.length; i++) {
+            cells.push({ ch: text.charAt(i), x: x, w: dh * segWidth(text.charAt(i)) });
+            x += dh * (segWidth(text.charAt(i)) + 0.14);
+        }
+        return { dh: dh, y: y0, t: t, cells: cells, right: x0 + total };
+    }
+    function segmentPath(c, x1, y1, x2, y2, t) {
+        var h = t / 2;
+        c.beginPath();
+        if (y1 === y2) {
+            c.moveTo(x1, y1); c.lineTo(x1 + h, y1 - h); c.lineTo(x2 - h, y1 - h);
+            c.lineTo(x2, y1); c.lineTo(x2 - h, y1 + h); c.lineTo(x1 + h, y1 + h);
+        } else {
+            c.moveTo(x1, y1); c.lineTo(x1 + h, y1 + h); c.lineTo(x1 + h, y2 - h);
+            c.lineTo(x1, y2); c.lineTo(x1 - h, y2 - h); c.lineTo(x1 - h, y1 + h);
+        }
+        c.closePath();
+        c.fill();
+    }
+    function segmentChar(c, cell, y, dh, t, color) {
+        var x, rows, i, L, R, T, M, B, g, lines, lit, all = 'abcdefg', k;
+        c.fillStyle = color;
+        if (cell.ch === ':' || cell.ch === '.') {
+            x = Math.round(cell.x + cell.w / 2 - t / 2);
+            rows = cell.ch === ':' ? [y + dh * 0.3 - t / 2, y + dh * 0.7 - t / 2] : [y + dh - t];
+            for (i = 0; i < rows.length; i++) c.fillRect(x, Math.round(rows[i]), t, t);
+            return;
+        }
+        L = cell.x + t / 2; R = cell.x + cell.w - t / 2; T = y + t / 2; M = y + dh / 2; B = y + dh - t / 2; g = Math.max(1, t * 0.25);
+        lines = { a: [L + g, T, R - g, T], g: [L + g, M, R - g, M], d: [L + g, B, R - g, B], f: [L, T + g, L, M - g],
+            b: [R, T + g, R, M - g], e: [L, M + g, L, B - g], c: [R, M + g, R, B - g] };
+        lit = has(SEGMENTS, cell.ch) ? SEGMENTS[cell.ch] : '';
+        c.globalAlpha = 0.12;
+        for (i = 0; i < all.length; i++) { k = lines[all.charAt(i)]; segmentPath(c, k[0], k[1], k[2], k[3], t); }
+        c.globalAlpha = 1;
+        for (i = 0; i < lit.length; i++) { k = lines[lit.charAt(i)]; segmentPath(c, k[0], k[1], k[2], k[3], t); }
+    }
+    function clockGeometry(o) {
+        var plot = o.plot, size, face, strip;
+        if (o.clock) return o.clock;
+        size = Math.min(plot.w, plot.h);
+        face = rect(Math.floor(plot.x + (plot.w - size) / 2), Math.floor(plot.y + (plot.h - size) / 2), size, size);
+        strip = plot.h >= 70 ? 10 : 0;
+        o.clock = { cx: face.x + size / 2, cy: face.y + size / 2, r: Math.max(0, size / 2 - 4),
+            strip: strip ? rect(plot.x + 8, plot.y + plot.h - strip, plot.w - 16, strip) : null,
+            digits: snap(rect(plot.x + 14, plot.y + 8, plot.w - 28, plot.h - 16 - (strip ? strip + 2 : 0))),
+            corner: Math.round(Math.min(16, plot.w / 4, plot.h / 4)) };
+        return o.clock;
+    }
+    function block(c, b) {
+        c.beginPath();
+        c.moveTo(b.x + 3, b.y); c.lineTo(b.x + b.w, b.y); c.lineTo(b.x + b.w - 3, b.y + b.h); c.lineTo(b.x, b.y + b.h);
+        c.closePath();
+        c.fill();
+    }
+    function clockStatic(c, o) {
+        var w = o.w, s = o.s, g = clockGeometry(o), plot = o.plot, k, a, len, major, x1, y1, x2, y2, n, i;
+        if (w.variant === 'classic') {
+            if (g.r > 0) {
+                c.strokeStyle = s.color;
+                c.lineWidth = 2;
+                c.beginPath();
+                c.arc(g.cx, g.cy, g.r, 0, Math.PI * 2);
+                c.stroke();
+                for (k = 0; k < 60; k++) {
+                    major = k % 5 === 0;
+                    if (!major && g.r < 60) continue;
+                    a = k * Math.PI / 30 - Math.PI / 2;
+                    len = major ? 10 : 4;
+                    c.lineWidth = major ? 3 : 1;
+                    c.globalAlpha = major ? 1 : 0.5;
+                    c.beginPath();
+                    c.moveTo(g.cx + Math.cos(a) * (g.r - 4 - len), g.cy + Math.sin(a) * (g.r - 4 - len));
+                    c.lineTo(g.cx + Math.cos(a) * (g.r - 4), g.cy + Math.sin(a) * (g.r - 4));
+                    c.stroke();
+                }
+                c.globalAlpha = 1;
+            }
+            if (g.r >= 70) {
+                c.fillStyle = s.textColor;
+                n = [12, 3, 6, 9];
+                for (k = 0; k < 4; k++) {
+                    a = k * Math.PI / 2 - Math.PI / 2;
+                    drawText(c, String(n[k]), rect(g.cx + Math.cos(a) * (g.r - 30) - 18, g.cy + Math.sin(a) * (g.r - 30) - 11, 36, 22),
+                        18, s.font, s.weight, 'center');
+                }
+            }
+        } else if (w.variant === 'minimal') {
+            if (g.r > 0) {
+                c.strokeStyle = s.color;
+                c.lineWidth = 4;
+                c.globalAlpha = 0.18;
+                c.beginPath();
+                c.arc(g.cx, g.cy, g.r - 2, 0, Math.PI * 2);
+                c.stroke();
+                c.globalAlpha = 1;
+            }
+        } else if (w.variant === 'cyberpunk') {
+            k = g.corner;
+            x1 = pixel(plot.x, 2); y1 = pixel(plot.y, 2); x2 = pixel(plot.x + plot.w, 2); y2 = pixel(plot.y + plot.h, 2);
+            c.strokeStyle = s.color;
+            c.lineWidth = 2;
+            c.beginPath();
+            c.moveTo(x1, y1 + k); c.lineTo(x1, y1); c.lineTo(x1 + k, y1);
+            c.moveTo(x2 - k, y1); c.lineTo(x2, y1); c.lineTo(x2, y1 + k);
+            c.moveTo(x2, y2 - k); c.lineTo(x2, y2); c.lineTo(x2 - k, y2);
+            c.moveTo(x1 + k, y2); c.lineTo(x1, y2); c.lineTo(x1, y2 - k);
+            c.stroke();
+            if (g.strip) {
+                c.fillStyle = s.color;
+                c.globalAlpha = 0.15;
+                for (i = 0; i < 12; i++) block(c, segmentBox(g.strip, i, 12, 4, false));
+                c.globalAlpha = 1;
+            }
+        }
+    }
+    function clockDynamic(c, o, state) {
+        var w = o.w, s = o.s, plot = o.plot, f = clockFigures(state, w), g = clockGeometry(o), v = w.variant, i, hand, a, line,
+            box, lay, lit, foot;
+        if (v === 'classic') {
+            if (g.r > 0) {
+                c.lineCap = 'round';
+                for (i = 0; i < f.hands.length; i++) {
+                    hand = f.hands[i];
+                    a = hand.at * Math.PI * 2 - Math.PI / 2;
+                    c.strokeStyle = hand.kind === 'second' ? s.warningColor : s.textColor;
+                    c.lineWidth = hand.kind === 'hour' ? Math.max(3, Math.round(g.r * 0.06)) : (hand.kind === 'minute' ? Math.max(2, Math.round(g.r * 0.04)) : 2);
+                    c.beginPath();
+                    c.moveTo(g.cx, g.cy);
+                    c.lineTo(g.cx + Math.cos(a) * g.r * hand.length, g.cy + Math.sin(a) * g.r * hand.length);
+                    c.stroke();
+                }
+                c.lineCap = 'butt';
+                c.fillStyle = s.color;
+                c.beginPath();
+                c.arc(g.cx, g.cy, Math.max(3, Math.round(g.r * 0.05)), 0, Math.PI * 2);
+                c.fill();
+            }
+        } else if (v === 'minimal') {
+            if (g.r > 0 && f.fraction > 0) {
+                c.strokeStyle = s.color;
+                c.lineWidth = 4;
+                c.beginPath();
+                c.arc(g.cx, g.cy, g.r - 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f.fraction);
+                c.stroke();
+            }
+            c.fillStyle = s.textColor;
+            drawText(c, f.main, snap(rect(g.cx - g.r * 0.7, g.cy - g.r * 0.3, g.r * 1.4, g.r * 0.6)), w.size, s.font, s.weight, 'center');
+            line = w.clockMode === 'stopwatch' ? f.sub : f.date;
+            if (line && g.r >= 50) drawText(c, line, snap(rect(g.cx - g.r * 0.6, g.cy + g.r * 0.34, g.r * 1.2, 22)), 16, s.font, s.weight, 'center');
+        } else if (v === 'sporty') {
+            box = f.suffix ? rect(plot.x, plot.y, plot.w - 44, plot.h) : plot;
+            lay = segmentLayout(f.digits, box, w.size, s.align);
+            if (lay) {
+                for (i = 0; i < lay.cells.length; i++) segmentChar(c, lay.cells[i], lay.y, lay.dh, lay.t, s.color);
+                if (f.suffix) {
+                    c.fillStyle = s.color;
+                    drawText(c, f.suffix, rect(lay.right + 6, lay.y, 40, Math.min(24, lay.dh)), 18, s.font, s.weight, 'left');
+                }
+            } else {
+                c.fillStyle = s.color;
+                drawText(c, f.main, plot, w.size, s.font, s.weight, s.align);
+            }
+        } else if (v === 'cyberpunk') {
+            c.fillStyle = CYBER_GHOST;
+            c.globalAlpha = 0.75;
+            drawText(c, f.main, rect(g.digits.x - 3, g.digits.y, g.digits.w, g.digits.h), w.size, s.font, s.weight, s.align);
+            c.globalAlpha = 1;
+            c.fillStyle = s.textColor;
+            drawText(c, f.main, g.digits, w.size, s.font, s.weight, s.align);
+            if (g.strip) {
+                c.fillStyle = s.color;
+                lit = Math.floor(f.fraction * 12 + 1e-9);
+                for (i = 0; i < lit; i++) block(c, segmentBox(g.strip, i, 12, 4, false));
+            }
+        } else {
+            c.fillStyle = s.textColor;
+            drawText(c, f.main, plot, w.size, s.font, s.weight, s.align);
+        }
+        foot = clockFooter(w, f);
+        if (o.footer.h && foot) {
+            c.fillStyle = v === 'sporty' || v === 'cyberpunk' ? s.color : s.textColor;
+            drawText(c, v === 'cyberpunk' ? '// ' + foot : foot, o.footer, 18, s.font, s.weight, s.align);
+        }
+    }
+    function clockSignature(o, state) {
+        var f = clockFigures(state, o.w);
+        return f.main + '|' + f.sub + '|' + f.date;
+    }
+
     // ------------------------------------------------------------------ session cards: frames and names are fixed
     function sessionCards(o) {
         var w = o.w, plot = o.plot, names = [], across, count, gap = 8, i, card, inner, head;
@@ -825,6 +1077,7 @@
         if (t === 'warning') return res.warn;
         if (t === 'history' || t === 'power') return String(Math.floor(state.time * 4));
         if (t === 'lap') return [state.lap, state.lastLap, state.bestLap, state.delta].join('|');
+        if (t === 'clock') return clockSignature(o, state);
         if (t === 'session') return [sessionFigure(o, state, 'speed'), sessionFigure(o, state, 'rpm'), sessionFigure(o, state, 'laps')].join('|');
         if (t === 'gmeter') {
             sum = 0;
@@ -869,6 +1122,7 @@
         else if (t === 'radial') radialStatic(c, o);
         else if (t === 'bar' || t === 'shift') barStatic(c, o);
         else if (t === 'session') sessionStatic(c, o);
+        else if (t === 'clock') clockStatic(c, o);
         else if (t === 'history') chartStatic(c, o, o.plot, w.signal, o.range, true);
         else if (t === 'number' && o.sparkBox) chartStatic(c, o, o.sparkBox, w.signal, o.range, false);
         else if (t === 'power') {
@@ -905,7 +1159,8 @@
                 drawText(c, 'LAST ' + nz(state.lastLap) + ' · BEST ' + nz(state.bestLap) + ' · Δ ' + nz(state.delta),
                     o.footer, 14, s.font, s.weight, s.align);
             }
-        } else if (t === 'session') sessionDynamic(c, o, state);
+        } else if (t === 'clock') clockDynamic(c, o, state);
+        else if (t === 'session') sessionDynamic(c, o, state);
     }
     function nz(x) { return x !== null && x !== undefined ? x : '—'; }
 
@@ -1041,7 +1296,8 @@
     // ------------------------------------------------------------------ a page
     function makePage(setup) {
         var vehicle = extend({}, VEHICLE, setup.vehicle), style = setup.style || {}, bg = extend({}, DEFAULT_BACKGROUND, setup.background),
-            list = [], widgets = setup.widgets || [], i, j, o, split = true, page, need = 0, hasLap = false, hasG = false;
+            list = [], widgets = setup.widgets || [], i, j, o, split = true, page, need = 0, hasLap = false, hasG = false,
+            hasWatch = false, hasSeconds = false;
         vehicle.rpm = extend({}, VEHICLE.rpm, vehicle.rpm);
         vehicle.units = extend({}, VEHICLE.units, vehicle.units);
         for (i = 0; i < widgets.length; i++) {
@@ -1060,6 +1316,8 @@
             if (o.w.type === 'history' || o.w.type === 'power' || (o.w.type === 'number' && o.w.sparkline)) need = Math.max(need, o.w.window);
             if (o.w.type === 'gmeter') { hasG = true; need = Math.max(need, 3); }
             if (o.w.type === 'lap') hasLap = true;
+            if (o.w.type === 'clock' && o.w.clockMode === 'stopwatch') hasWatch = true;
+            if (o.w.type === 'clock' && o.w.clockMode !== 'stopwatch' && o.w.clockSeconds) hasSeconds = true;
         }
         function noData(state) { return state.speed === null && state.rpm === null; }
         page = {
@@ -1071,6 +1329,8 @@
             need: need,
             hasLap: hasLap,
             hasG: hasG,
+            hasWatch: hasWatch,       // a clock in stopwatch mode: tap starts and pauses it, hold resets it
+            hasSeconds: hasSeconds,   // a clock that shows seconds is redrawn every frame, so no second is skipped
             shiftSound: setup.shiftSound === true,   // this page's tone at the shift point (shiftsound.js, app.js)
             flashing: false,
             noData: false,
@@ -1127,7 +1387,10 @@
                 }
                 page.flashing = flashing;
             },
-            animating: function () { return page.flashing || (hasLap && !!(page.api && page.api.sess.lapStart)); }
+            animating: function () {
+                return page.flashing || hasSeconds || (hasLap && !!(page.api && page.api.sess.lapStart)) ||
+                    (hasWatch && !!page.watchRunning && page.watchRunning());
+            }
         };
         return page;
     }
@@ -1137,7 +1400,16 @@
     W.MeterSets = W.MeterSets || {};
     W.MeterSets.custom = function (A) {
         var data = W.MeterCustomPages, pages = [], need = 0, i, setup, page, hist = [], lastSample = 0, peakG = 0, sessStart = -1, peaks = {}, lows = {}, peaksStart = -1,
-            lastNow = -1, lastTable = null, shownTable = null, state = null, felt = A.felt !== false;
+            lastNow = -1, lastTable = null, shownTable = null, state = null, felt = A.felt !== false,
+            // One stopwatch for every clock in stopwatch mode, on all pages: running since `since` (ms), plus `acc` seconds.
+            watch = { run: false, acc: 0, since: 0 };
+        function watchToggle(now) {
+            if (watch.run) watch.acc += (now - watch.since) / 1000;
+            else watch.since = now;
+            watch.run = !watch.run;
+            lastNow = -1;
+        }
+        function watchReset() { watch.run = false; watch.acc = 0; lastNow = -1; }
 
         // The live reading for a page whose gear table is `table` (null: app.js's built-in one).
         function live(now, table) {
@@ -1147,7 +1419,7 @@
             lastNow = now;
             lastTable = table;
             st = {
-                time: now / 1000, speed: nul(v.speed), rpm: nul(v.rpm), gear: nul(A.gear(table)), coolant: nul(v.coolant), iat: nul(v.iat),
+                time: now / 1000, wall: new Date().getTime(), speed: nul(v.speed), rpm: nul(v.rpm), gear: nul(A.gear(table)), coolant: nul(v.coolant), iat: nul(v.iat),
                 outside: nul(v.outside), fuel: nul(v.fuel), trip: nul(v.trip), consumption: nul(v.econ), throttle: nul(v.throttle),
                 gLat: v.gLat === undefined ? null : sg * v.gLat, gLong: v.gLong === undefined ? null : -sg * v.gLong,
                 power: L.ps === undefined ? null : Math.max(0, L.ps), torque: L.nm === undefined ? null : Math.max(0, L.nm),
@@ -1156,6 +1428,7 @@
                 lastLap: s.last !== null && s.last !== undefined ? A.fmtLap(s.last, 2) : null,
                 bestLap: s.best !== null && s.best !== undefined ? A.fmtLap(s.best, 2) : null,
                 delta: s.delta !== null && s.delta !== undefined ? A.fmtDelta(s.delta) : null,
+                stopwatch: watch.run ? watch.acc + (now - watch.since) / 1000 : watch.acc, stopwatchRunning: watch.run,
                 history: hist
             };
             state = st;
@@ -1208,6 +1481,17 @@
             return null;
         }
 
+        function watchAt(page, x, y) {
+            var k, o;
+            if (!page.hasWatch) return null;
+            for (k = 0; k < page.list.length; k++) {
+                o = page.list[k];
+                if (o.w.type === 'clock' && o.w.clockMode === 'stopwatch' &&
+                    x >= o.outer.x && x < o.outer.x + o.outer.w && y >= o.outer.y && y < o.outer.y + o.outer.h) return o;
+            }
+            return null;
+        }
+
         // An error in a custom page must never stop the app: app.js schedules its next frame only after drawing.
         // A page that fails is marked broken and shows a short notice instead; every other page keeps working.
         function broken(c) {
@@ -1254,12 +1538,18 @@
                 }
                 if (page.failed) broken(c);
             };
+            page.watchRunning = function () { return watch.run; };
             page.tap = function (x, y) {
+                if (watchAt(page, x, y)) { watchToggle(Date.now()); return true; }
                 if (hit(page, x, y, 'lap')) { A.sess.lap(Date.now()); return true; }
                 if (hit(page, x, y, 'gmeter')) { peakG = 0; hist.length = 0; return true; }
                 return false;
             };
-            page.hold = function (x, y) { return page.hasLap ? A.sess.stop(Date.now()) : false; };
+            // app.js passes where the finger was; a hold on a stopwatch resets it, elsewhere it stops the lap timer.
+            page.hold = function (x, y) {
+                if (x !== undefined && watchAt(page, x, y)) { watchReset(); return true; }
+                return page.hasLap ? A.sess.stop(Date.now()) : false;
+            };
             return page;
         }
 

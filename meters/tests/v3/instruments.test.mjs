@@ -124,3 +124,80 @@ test("dial scale labels can sit outside the arc with a chosen step", () => {
     assert.throws(() => M.validate(bad), /scale/i);
   }
 });
+
+test("clock instrument: defaults, validation and text", async () => {
+  const w = M.widget("clock");
+  assert.equal(w.signal, null);
+  assert.equal(w.variant, "modern");
+  assert.deepEqual(M.registry.clock.variants, ["modern", "classic", "sporty", "minimal", "cyberpunk"]);
+  assert.equal(w.clockMode, "time");
+  assert.equal(w.clockFormat, "24h");
+  assert.equal(w.clockSeconds, false);
+  assert.equal(w.clockDate, "off");
+  const bad = (change) => {
+    const p = M.defaults();
+    p.themes[0].pages[0].widgets.push(Object.assign(M.widget("clock"), change));
+    assert.throws(() => M.validate(p), /clock/i);
+  };
+  bad({ clockFormat: "36h" });
+  bad({ clockDate: "month" });
+  bad({ clockSeconds: "yes" });
+  bad({ clockMode: "timer" });
+  // A saved page that predates the clock options still loads (the options come from the defaults).
+  const old = M.widget("clock");
+  for (const key of ["clockFormat", "clockSeconds", "clockDate"]) delete old[key];
+  assert.equal(M.normalizeWidget(old, M.vehicle(), false).clockFormat, "24h");
+
+  const { clockText } = await import("../../designer/v3/renderer.mjs");
+  const at = (h, m, s) => new Date(2026, 11, 9, h, m, s).getTime(); // Wed 9 Dec 2026
+  assert.equal(clockText(at(15, 4, 7), w).time, "15:04");
+  assert.equal(clockText(at(15, 4, 7), w).date, "");
+  assert.equal(clockText(at(15, 4, 7), { ...w, clockFormat: "12h" }).digits, "3:04");
+  assert.equal(clockText(at(15, 4, 7), { ...w, clockFormat: "12h" }).suffix, "PM");
+  assert.equal(clockText(at(15, 4, 7), { ...w, clockSeconds: true }).time, "15:04:07");
+  assert.equal(clockText(at(0, 5, 0), { ...w, clockFormat: "12h" }).time, "12:05 AM");
+  assert.equal(clockText(at(12, 0, 0), { ...w, clockFormat: "12h" }).time, "12:00 PM");
+  assert.equal(clockText(at(15, 4, 7), { ...w, clockFormat: "12h" }).time, "3:04 PM");
+  assert.equal(clockText(at(9, 0, 0), { ...w, clockDate: "day" }).date, "WED");
+  assert.equal(clockText(at(9, 0, 0), { ...w, clockDate: "date" }).date, "09/12");
+  assert.equal(clockText(at(9, 0, 0), { ...w, clockDate: "both" }).date, "WED 09/12");
+  assert.equal(clockText(NaN, w).time, "—:——");
+});
+
+test("stopwatch: text, figures and the simulator's start, pause and reset", async () => {
+  const { watchText, clockFigures } = await import("../../designer/v3/renderer.mjs");
+  assert.equal(watchText(0), "0:00.0");
+  assert.equal(watchText(83.47), "1:23.4");
+  assert.equal(watchText(599.99), "9:59.9");
+  assert.equal(watchText(3725.2), "1:02:05");
+  assert.equal(watchText(null), "0:00.0");
+  const w = Object.assign(M.widget("clock"), { clockMode: "stopwatch" });
+  assert.equal(clockFigures({ stopwatch: 0, stopwatchRunning: false }, w).sub, "TAP TO START");
+  assert.equal(clockFigures({ stopwatch: 12, stopwatchRunning: false }, w).sub, "PAUSED");
+  const running = clockFigures({ stopwatch: 15, stopwatchRunning: true }, w);
+  assert.equal(running.sub, "");
+  assert.equal(running.fraction, 0.25);
+  // Classic face: the time-of-day hands, and a second hand only with seconds on.
+  const time = M.widget("clock"), wall = new Date(2026, 11, 9, 3, 30, 15).getTime();
+  assert.deepEqual(clockFigures({ wall }, time).hands.map((h) => h.kind), ["hour", "minute"]);
+  assert.equal(clockFigures({ wall }, time).hands[1].at, 0.5);
+  assert.equal(clockFigures({ wall }, { ...time, clockSeconds: true }).hands.length, 3);
+  assert.deepEqual(clockFigures({}, time).hands, []);
+
+  const sim = new Simulator();
+  const v = M.vehicle();
+  sim.running = true;
+  sim.step(0, v, { force: true });
+  assert.equal(sim.state.stopwatch, 0);
+  sim.toggleStopwatch();
+  sim.step(2, v, { force: true });
+  const first = sim.state.stopwatch;
+  assert.ok(first > 0 && sim.state.stopwatchRunning);
+  sim.toggleStopwatch();
+  sim.step(2, v, { force: true });
+  assert.equal(sim.state.stopwatch, first, "a paused stopwatch keeps its time");
+  assert.equal(sim.state.stopwatchRunning, false);
+  sim.resetStopwatch();
+  sim.step(0, v, { force: true });
+  assert.equal(sim.state.stopwatch, 0);
+});

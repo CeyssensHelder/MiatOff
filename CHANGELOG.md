@@ -13,6 +13,24 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 - **Parking sensor car outline colours:** `MiniView/Car_sm.png` can now be tinted to match the car (`red`, `blue`,
   `grey`, `silver`, `black`, `yellow`, `orange`, `green`, alongside MZD-AIO's default `white`), with every colour's
   sha256 pinned in `SENSOR_CAR_TABLE`. **Not tested in a car yet.**
+- **Clock and stopwatch instrument for Meters Designer pages** ([#60](https://github.com/CeyssensHelder/MiatOff/issues/60)):
+  five styles, Modern (plain digits), Classic (analog face with hands), Sporty (seven-segment LED digits), Minimal
+  (digits in a ring that fills with the seconds or minutes) and Cyberpunk (corner brackets, a magenta ghost and a
+  seconds bar). The time is 24-hour or 12-hour, with optional seconds and an optional day of the week and/or day and
+  month (for example `WED 09/12`). In **Stopwatch** mode, tap the instrument in the car to start or pause it and hold
+  it to reset it; there is one stopwatch for all pages. In the designer, the Simulation controls start, pause and reset it.
+  **Tried once in our car** (2017 EU ND1: a Modern clock and a Classic stopwatch on one page, both without caption), and
+  it seemed to work; the other styles and other cars are not tried yet. The time comes from the head unit's own clock
+  (`new Date()` in Opera). Pixel parity between the designer and the car renderer is tested on a PC. The date line covers the date
+  part of #57; the unit's status-bar clock is not changed.
+
+### Changed
+
+- **No caption, bigger instrument:** *Show caption* is now in Basic, at the top of Content, for every instrument that
+  has a caption: Above, Below or *No caption*, where the dial, digits, chart or clock grows into the freed space (this
+  was already possible as *Caption position: hidden* under Advanced). With no caption the caption text settings are
+  hidden, and a unit shown beside the caption moves beside the value instead of disappearing. Pages already saved keep
+  their look.
 
 ### Tested
 

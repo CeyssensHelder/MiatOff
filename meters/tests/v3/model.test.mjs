@@ -81,7 +81,7 @@ test("signal defaults preserve explicit caption and geometry", () => {
   assert.equal(w.x, 100);
   assert.equal(M.range(w, M.vehicle()).max, 260);
   assert.equal(w.signal, "speed");
-  for (const type of ["gmeter", "lap", "session", "power"])
+  for (const type of ["gmeter", "lap", "session", "power", "clock"])
     assert.equal(M.widget(type).signal, null);
 });
 test("unit conversion and reciprocal endpoints reject infinite scales transactionally", () => {

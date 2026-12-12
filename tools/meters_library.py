@@ -31,7 +31,7 @@ VARIANTS = {
     "number": ["plain", "framed", "inset"], "radial": ["arc", "needle", "segmented"],
     "bar": ["continuous", "segmented", "dotted"], "gmeter": ["circle", "octagon", "rounded"],
     "shift": ["led", "rectangles"], "warning": ["icon", "text"], "history": ["line", "area"],
-    "power": ["curves"], "lap": ["full", "compact"], "session": ["cards"], "label": ["text"],
+    "power": ["curves"], "lap": ["full", "compact"], "session": ["cards"], "clock": ["modern", "classic", "sporty", "minimal", "cyberpunk"], "label": ["text"],
     "shape": ["rectangle", "rounded", "octagon", "line"],
 }
 UNITS = {
@@ -344,6 +344,9 @@ def validate_setup(doc):
                     and w["x"] + w["w"] <= 800 and w["y"] + w["h"] <= 480, "Instrument is outside the canvas")
             for k in ("locked", "hidden", "abbreviate", "sparkline", "grid", "trail", "peaks", "showSpeed", "showRpm", "showLaps"):
                 require(type(w.get(k)) is bool, "Invalid " + k)
+            if w["type"] == "clock":
+                require(w.get("clockMode") in ("time", "stopwatch") and w.get("clockFormat") in ("24h", "12h") and w.get("clockDate") in ("off", "day", "date", "both")
+                        and type(w.get("clockSeconds")) is bool, "Invalid clock options")
             for k, low, high in [("segments", 1, 80), ("ticks", 0, 24), ("decimals", 0, 3)]:
                 require(number(w.get(k), low, high, True), "Invalid " + k)
             for k, low, high in [("gap", 0, 30), ("thickness", 1, 50), ("sweep", 30, 360), ("window", 1, 120),

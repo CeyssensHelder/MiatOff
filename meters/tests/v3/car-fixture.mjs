@@ -112,6 +112,15 @@ function cases() {
   for (const v of ["full", "compact"]) add(`lap ${v}`, "lap", v, null, { w: 400, h: 240, size: 72 });
   add("session cards", "session", "cards", null, { w: 368, h: 192, size: 40 });
   add("session stacked", "session", "cards", null, { w: 220, h: 300, showRpm: false });
+  for (const v of ["modern", "classic", "sporty", "minimal", "cyberpunk"]) {
+    add(`clock ${v}`, "clock", v, null, { w: 300, h: 200, size: 64 });
+    add(`clock ${v} date seconds`, "clock", v, null, { w: 300, h: 220, size: 72, clockDate: "both", clockSeconds: true });
+    add(`clock ${v} 12h`, "clock", v, null, { w: 360, h: 160, size: 64, clockFormat: "12h", clockDate: "day" });
+    add(`clock ${v} stopwatch`, "clock", v, null, { w: 300, h: 220, size: 64, clockMode: "stopwatch" });
+    add(`clock ${v} small`, "clock", v, null, { w: 160, h: 80, size: 40, clockDate: "date" });
+  }
+  add("clock sporty centred", "clock", "sporty", null, { w: 400, h: 160, size: 90, style: { align: "center" } });
+  add("clock cyberpunk right", "clock", "cyberpunk", null, { w: 400, h: 160, size: 72, style: { align: "right" } });
   add("label", "label", "text", null, { w: 300, h: 80, label: "DRIVE MODE", size: 40 });
   for (const v of ["rectangle", "rounded", "octagon"]) add(`shape ${v}`, "shape", v, null, { w: 200, h: 100 });
   for (const o of ["horizontal", "vertical", "diagonal", "custom"])
