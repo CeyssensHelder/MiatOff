@@ -95,7 +95,7 @@ each of those services goes from `autorun="yes"` to `autorun="no"`; nothing else
   is set, and now also drops those names. The flag alone would not hold, because the native MMUI sets it too
   (`StatusMenuVisible`). The same file holds the startup-warning edit; the two are independent and `SYS_TABLE` pins all
   66 combinations (`tests/print_sys_table.py` makes it). An unknown `systemApp.js` does not block the trim, the menu is
-  then left alone. `MIATOFF-RESTORE` shows the entries again. **Not tested in a car yet.**
+  then left alone. `MIATOFF-RESTORE` shows the entries again. Tested on a 2017 Mazda6 (74.00.324EU, `systemApp.js` variant `1v`).
 
 ## Startup warning (menu EXTRA → WARNING)
 Removes the warning ("disclaimer") at startup, like MZD-AIO's "No More Disclaimer". Details and how the

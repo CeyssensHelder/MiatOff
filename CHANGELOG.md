@@ -8,12 +8,28 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ## Unreleased
 
+### New
+
+- **Parking sensor car outline colours:** `MiniView/Car_sm.png` can now be tinted to match the car (`red`, `blue`,
+  `grey`, `silver`, `black`, `yellow`, `orange`, `green`, alongside MZD-AIO's default `white`), with every colour's
+  sha256 pinned in `SENSOR_CAR_TABLE`. **Not tested in a car yet.**
+
 ### Fixed
 
 - **Sticks over 32 GB** (issue #59): the app no longer refuses a USB stick for its size. A stick of any size is accepted
   when it is FAT32 on MBR with the volume as the first partition; the free-space check now counts 64 KB clusters, the
   largest FAT32 uses. Windows still only formats sticks of 32 GB or less as FAT32, so a bigger one needs another tool.
   *Not tested by us:* a stick over 32 GB in the car.
+
+### Tested
+
+- **In a 2017 Mazda6 (74.00.324EU; `version.ini` `74.00.324A` / `cmu150_EU`, `sm.conf`, USB `/tmp/mnt/sdb1`):**
+  **Check your car** (FULL dump, check stick 1.5.0; every checked file and image matched the pinned EU ND1 stock
+  hashes), the Commander knob in the check and install prompts, all five boot-trim groups (`aha` / variant `0v`) with
+  the trimmed sources hidden in the Entertainment menu (`systemApp.js` variant `1v`), skipping the startup warning,
+  shorter list delay, blank camera safety text (46 images), semi-transparent parking sensor graphics (44 images, white
+  car from install stick 1.7.0), TouchTune 1.2.1 (touch while driving), and touch in Android Auto. Meters, the Home
+  menu, and the tinted parking-sensor car outlines were not tested on it.
 
 ## v1.0.4
 

@@ -75,6 +75,7 @@ We only test in an MX-5,
 | Mazda 3, 2017 GT (3rd gen) | Works |
 | Mazda 3, 2017, EU | Works |
 | Mazda 6 (EU, firmware 74.00.324 EU N) | Works |
+| Mazda 6, 2017, EU (74.00.324EU / `74.00.324A`, `sm.conf`) | Check, Commander knob, TouchTune, AA touch, all 5 boot trims + hidden menu items, startup warning, list delay, camera text and parking sensors work (Meters not tested) |
 
 Another car or firmware? Run the check (below) and open an issue with only `SUMMARY.txt` from the dump. See
 [CONTRIBUTING.md](CONTRIBUTING.md).
