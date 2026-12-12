@@ -44,8 +44,11 @@ COMPONENTS = [
     ]),
     ("CarPlay (experimental)", [
         ("wireless", "Wireless CarPlay", "Turn on the unit's own wireless CarPlay (Wi-Fi, iPhone paired over Bluetooth). "
-         "Needs the retrofit USB hub. Experimental: tried in one car.",
+         "Needs the retrofit USB hub, or the original-hub library below. Experimental: tried in one car.",
          "Turn on", "Turn off"),
+        ("old_hub", "Original USB hub", "For cars with the original USB hub: a small library makes the unit treat the "
+         "original hub like the retrofit hub, so wireless CarPlay is offered. Needs Wireless CarPlay. Experimental: "
+         "tried in one car.", "Install", "Remove"),
     ]),
 ]
 ITEMS = {item[0]: item for _, items in COMPONENTS for item in items}
@@ -116,9 +119,16 @@ def dependency_notes(choices: dict, states: dict = None) -> list:
     if choices.get("aa_touch") == "install" and choices.get("touchtune") != "install" and not installed("touchtune"):
         notes.append("Touch in Android Auto works while driving only together with Touch while driving, which is not "
                      "selected. Without it, touch in Android Auto works when parked.")
-    if choices.get("wireless") == "install":
-        notes.append("Wireless CarPlay needs the retrofit USB hub (the one that came with the CarPlay upgrade). With the "
-                     "original hub the unit does not offer it.")
+    wireless_on = choices.get("wireless") == "install" or (installed("wireless") and choices.get("wireless") != "remove")
+    if choices.get("old_hub") == "install" and not wireless_on:
+        notes.append("Original USB hub needs Wireless CarPlay, which is not selected. The car will refuse that step "
+                     "until Wireless CarPlay is on.")
+    if choices.get("wireless") == "remove" and installed("old_hub") and choices.get("old_hub") != "remove":
+        notes.append("Wireless CarPlay stays on while the Original USB hub library is installed. Remove both: the car "
+                     "removes the library first.")
+    if choices.get("wireless") == "install" and choices.get("old_hub") != "install" and not installed("old_hub"):
+        notes.append("Wireless CarPlay needs the retrofit USB hub. If your car still has the original hub, also select "
+                     "Original USB hub.")
     if choices.get("menu") == "install":
         stopping = any(choices.get(key) == "install" or (installed(key) and choices.get(key) != "remove") for key in TRIM_KEYS)
         if not stopping:

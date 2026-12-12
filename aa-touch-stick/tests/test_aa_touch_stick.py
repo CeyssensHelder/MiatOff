@@ -128,6 +128,8 @@ WCP_EDITS = {
     "blm_nms_svc": ('reset_board="yes" save_at_shutdown', 'reset_board="yes" args="wcp" save_at_shutdown'),
 }
 WCP_DEP = '            <dependency type="service" value="jciBLMSettings"/>'
+HUB_SERVICES = ("jciMMUI", "devicemanager", "jciCARPLAY", "bds", "jciBCA")
+HUB_ENV = '            <environ_var env_name="LD_PRELOAD" env_value="/data_persist/miatoff/hub/miatoff-hub.so"/>'
 
 
 def service_index(lines: list, name: str) -> int:
@@ -148,6 +150,16 @@ def wcp_lines(data: bytes, dep: bool = True) -> bytes:
     return "\n".join(lines).encode()
 
 
+def hub_sm(data: bytes) -> bytes:
+    """The original-USB-hub library preloaded into the five services (right after each service line)."""
+    lines = data.decode().split("\n")
+    assert HUB_ENV not in lines
+    for name in HUB_SERVICES:
+        i = service_index(lines, name)
+        lines.insert(i + 1, HUB_ENV)
+    return "\n".join(lines).encode()
+
+
 def patch_xml(data: bytes, use_internally: str) -> bytes:
     lines = data.decode().split("\n")
     assert lines.count(ANCHOR) == 1
@@ -164,10 +176,12 @@ def patch_xml(data: bytes, use_internally: str) -> bytes:
 
 
 SCRIPT_TEXT = (HERE.parent / "stick" / "aa-touch.sh").read_text()
-# The stock lines of the services the wireless edits touch (sm.conf side of WCP_LINES).
+# The stock lines of the services the wireless edits touch (sm.conf side of WCP_LINES, and devicemanager).
 WCP_STOCK_LINES = [row.split("|")[0] for row in re.search(r"^WCP_LINES='(.*?)'$", SCRIPT_TEXT, re.M | re.S).group(1).split("\n")]
+DEVMGR_SERVICE_LINE = [row for row in re.search(r"^HUB_LINES='(.*?)'$", SCRIPT_TEXT, re.M | re.S).group(1).split("\n")
+                       if ' name="devicemanager"' in row][0]
 SYNTH_WCP_SERVICES = "".join(f"{line}\n            <dependency type=\"service\" value=\"stage_3\"/>\n        </service>\n"
-                             for line in WCP_STOCK_LINES)
+                             for line in WCP_STOCK_LINES + [DEVMGR_SERVICE_LINE])
 SYNTH_SM = ("<sm_config>\n    <services>\n" + SM_STOCK_LINE + "\n"
             '            <dependency type="service" value="aap_service"/>\n        </service>\n'
             '        <service type="process" name="aap_service" reset_board="yes"/>\n'
@@ -210,7 +224,7 @@ SM_VARIANTS["1v"] = aha_sm(SM_VARIANTS["1f"])
 
 def sm_for(aa: int, mask: int, stock: bytes = None, wl: str = "0", native: bool = False) -> bytes:
     """An SM config (default sm.conf) for AA touch (0/1), a trim mask (1 DVD/TV, 2 SiriusXM, 4 Pandora, 8 Stitcher,
-    16 Aha) and wireless CarPlay (0 or w). native: sm_WCP.conf, wireless from the factory."""
+    16 Aha) and wireless CarPlay (0, w, h = with the original-hub library). native: sm_WCP.conf, wireless from the factory."""
     if stock is None:
         data = PATCHED["jci/sm/sm.conf"] if aa else STOCK["jci/sm/sm.conf"]
     else:
@@ -219,16 +233,16 @@ def sm_for(aa: int, mask: int, stock: bytes = None, wl: str = "0", native: bool 
         if mask & bit:
             data = trim_sm(data, names)
     data = aha_sm(data) if mask & 16 else data
-    if wl == "w" and not native:
+    if wl in ("w", "h") and not native:
         data = wcp_lines(data)
-    return data
+    return hub_sm(data) if wl == "h" else data
 
 
 def sm_table(stock: bytes = None, native: bool = False) -> dict:
     """Every variant code (AA digit + trim char + wireless char, left out when 0) -> SM config bytes (default sm.conf).
-    native: sm_WCP.conf, where wireless CarPlay is the factory state and there is no wireless char."""
+    native: sm_WCP.conf, where the wireless char is 0 or h."""
     return {f"{aa}{TRIM_DIGITS[mask]}{'' if wl == '0' else wl}": sm_for(aa, mask, stock, wl, native)
-            for aa in (0, 1) for mask in range(32) for wl in (("0",) if native else ("0", "w"))}
+            for aa in (0, 1) for mask in range(32) for wl in (("0", "h") if native else ("0", "w", "h"))}
 
 
 # sm_WCP.conf: what the Service Manager runs with wireless CarPlay. Synthetic: sm.conf with the
@@ -404,6 +418,7 @@ def make_fixture(root: Path):
         write(root, rel, data)
     write(root, "jci/sm/sm_WCP.conf", "<sm_config/>\n")
     write(root, DEVMGR, DEVMGR_STOCK_BYTES)
+    write(root, USBCLIENT, USBCLIENT_BYTES)
     write(root, "jci/aapa/blmjciaapa.so", BLM)
     write(root, "usr/bin/aap_service", AAP)
     write(root, "proc/uptime", "200.50 300.00\n")
@@ -436,7 +451,8 @@ def overrides(work: Path, root_in_sh: str, **extra) -> Path:
     """Test hashes for the fixture; real-dump mode keeps the production config hashes."""
     values = {"BLM_SHA256": sha(BLM), "AAP_SHA256": sha(AAP),
               "COMMON_STOCK": sha(COMMON_STOCK), "COMMON_PATCHED": sha(COMMON_PATCHED),
-              "DEVMGR_STOCK": sha(DEVMGR_STOCK_BYTES), "DEVMGR_PATCHED": sha(DEVMGR_PATCHED_BYTES)}
+              "DEVMGR_STOCK": sha(DEVMGR_STOCK_BYTES), "DEVMGR_PATCHED": sha(DEVMGR_PATCHED_BYTES),
+              "USBCLIENT_SHA256": sha(USBCLIENT_BYTES)}
     if not REAL:
         values.update(
             SM_STOCK=sha(STOCK["jci/sm/sm.conf"]), SM_PATCHED=sha(PATCHED["jci/sm/sm.conf"]),
@@ -541,13 +557,16 @@ class Car:
 
 
 SHIM = "data_persist/oem-aa-mod/libpatch-blmjciaapa.so"
-# Wireless CarPlay (synthetic Device Manager master: the two @board@ lines).
+# Wireless CarPlay and the original-USB-hub library (synthetic Device Manager master: the two @board@ lines).
 DEVMGR = "etc/devmgr_config_master.xml"
 DEVMGR_STOCK_BYTES = ("<params>\n<!-- Wifi support\" -->\n<config><name>bWifiSupport</name><value>@board@</value></config>\n"
                       "<!-- Enable OOB pairing support\" -->\n<config><name>bOOBSupport</name><value>@board@</value></config>\n"
                       "<config><name>IAP2Support</name><value>TRUE</value></config>\n</params>\n").encode()
 DEVMGR_PATCHED_BYTES = DEVMGR_STOCK_BYTES.replace(b"bWifiSupport</name><value>@board@", b"bWifiSupport</name><value>TRUE") \
     .replace(b"bOOBSupport</name><value>@board@", b"bOOBSupport</name><value>TRUE")
+USBCLIENT = "jci/lib/libjciusbmgr_client.so"
+USBCLIENT_BYTES = b"\x7fELF fake libjciusbmgr_client"
+HUB = "data_persist/miatoff/hub/miatoff-hub.so"
 
 
 def fresh(base: Path, name: str, custom=None, home=None, car_profile=None) -> Car:
@@ -720,20 +739,23 @@ esac
 
 
 def test_wireless(base: Path):
-    """Wireless CarPlay: steps, every other tweak on top, power loss, refusals, plan."""
+    """Wireless CarPlay and the original-USB-hub library: steps, every other tweak on top, power loss, refusals, plan."""
     sm = "jci/sm/sm.conf"
+    hub_lib = bs.payload()["hub/miatoff-hub.so"]
+    check(sha(hub_lib) == bs.pinned("HUB_SHA256"), "stick carries the pinned original-hub library")
     devmgr_backup = "data_persist/miatoff/aa-touch/devmgr_config_master.xml.stock"
 
     def wireless(car):
-        return car.state("wireless:")
+        return car.state("wireless:"), car.state("old hub:")
 
     def unwind(car, stock_digest, label):
         """Everything back off, in the order the plan uses; then the unit must be byte-exact stock."""
         car.run("cancel")
         if car.state() == "partial":
             car.run("remove")
-        if wireless(car) not in ("off", "native"):
-            car.run("wireless_off")
+        for action, field in (("hub_off", "old hub:"), ("wireless_off", "wireless:")):
+            if car.state(field) not in ("off", "native"):
+                car.run(action)
         if car.state("boot trim:") != "off":
             car.run("trim_off")
         if car.state() in ("installed", "disabled", "partial"):
@@ -743,68 +765,89 @@ def test_wireless(base: Path):
     car = fresh(base, "wl")
     stock_digest = car.digest()
     r = car.run("cancel")
-    check(r.returncode == 0 and wireless(car) == "off", f"stock unit: wireless CarPlay off ({wireless(car)})")
-    r = car.run("wireless_off")
-    check(r.returncode != 0 and car.digest() == stock_digest, "stock unit: wireless_off is refused")
+    check(r.returncode == 0 and wireless(car) == ("off", "off"), f"stock unit: wireless CarPlay and the hub library off {wireless(car)}")
+    for action in ("hub_on", "wireless_off", "hub_off"):
+        r = car.run(action)
+        check(r.returncode != 0 and car.digest() == stock_digest, f"stock unit: {action} is refused")
     r = car.run("wireless_on")
     check(r.returncode == 0 and car.read(sm) == sm_for(0, 0, wl="w") and car.read(DEVMGR) == DEVMGR_PATCHED_BYTES
-          and wireless(car) == "on" and car.state() == "stock",
+          and wireless(car) == ("on", "off") and car.state() == "stock",
           f"wireless on: sm.conf and the Device Manager master edited, AA touch stays stock ({r.returncode} {wireless(car)})")
     check((car.root / devmgr_backup).read_bytes() == DEVMGR_STOCK_BYTES, "wireless on: stock Device Manager master kept")
     r = car.run("wireless_on")
     check(r.returncode != 0, "wireless on twice is refused")
-    # Every other sm.conf tweak on top, in any order, keeps it.
+    r = car.run("hub_on")
+    check(r.returncode == 0 and car.read(sm) == sm_for(0, 0, wl="h") and car.read(HUB) == hub_lib
+          and wireless(car) == ("on", "on"), f"hub library on: preloads in sm.conf, library active ({r.returncode} {wireless(car)})")
+    r = car.run("wireless_off")
+    check(r.returncode != 0 and car.read(sm) == sm_for(0, 0, wl="h"), "wireless off is refused while the hub library is on")
+    # Every other sm.conf tweak on top, in any order, keeps both.
     for action, aa, mask, state in (("install", 1, 0, "installed"), ("trim_aha", 1, 31, "installed"), ("disable", 1, 31, "disabled"),
                                     ("enable", 1, 31, "installed"), ("trim_dvdtv_off", 1, 30, "installed"),
                                     ("remove", 0, 30, "stock")):
         r = car.run(action)
-        check(r.returncode == 0 and car.read(sm) == sm_for(aa, mask, wl="w") and car.state() == state
-              and wireless(car) == "on", f"with wireless: {action} keeps it ({r.returncode} {car.state()} {wireless(car)})")
+        check(r.returncode == 0 and car.read(sm) == sm_for(aa, mask, wl="h") and car.state() == state
+              and wireless(car) == ("on", "on"), f"with wireless and the hub library: {action} keeps both ({r.returncode} {car.state()} {wireless(car)})")
     r = car.run("disc_off")
-    check(r.returncode == 0 and wireless(car) == "on", "with wireless: the startup warning tweak too")
+    check(r.returncode == 0 and wireless(car) == ("on", "on"), "with wireless: the startup warning tweak too")
+    r = car.run("hub_off")
+    check(r.returncode == 0 and car.read(sm) == sm_for(0, 30, wl="w") and not (car.root / "data_persist/miatoff/hub").exists()
+          and wireless(car) == ("on", "off"), f"hub library off: preloads gone, folder gone ({r.returncode} {wireless(car)})")
     r = car.run("wireless_off")
     check(r.returncode == 0 and car.read(sm) == sm_for(0, 30) and car.read(DEVMGR) == DEVMGR_STOCK_BYTES
-          and not (car.root / devmgr_backup).exists() and wireless(car) == "off",
+          and not (car.root / devmgr_backup).exists() and wireless(car) == ("off", "off"),
           f"wireless off: both files stock, backup gone ({r.returncode} {wireless(car)})")
     car.run("disc_on")
     unwind(car, stock_digest, "wireless sequence")
 
     # Power loss at every step: the unit stays in a known state that boots, and the same step finishes it.
+    def ready(car, what):
+        if what in ("hub_on", "hub_off", "wireless_off"):
+            car.run("wireless_on")
+        if what == "hub_off":
+            car.run("hub_on")
+
     for action, points, target in (
-            ("wireless_on", ("backup", "backup-devmgr", "stage-devmgr", "rename-devmgr", "stage-sm", "rename-sm"), "on"),
-            ("wireless_off", ("stage-sm", "rename-sm", "stage-devmgr", "rename-devmgr"), "off")):
+            ("wireless_on", ("backup", "backup-devmgr", "stage-devmgr", "rename-devmgr", "stage-sm", "rename-sm"), ("on", "off")),
+            ("hub_on", ("stage-hub", "stage-sm", "rename-sm", "activate-hub"), ("on", "on")),
+            ("hub_off", ("stage-sm", "rename-sm"), ("on", "off")),
+            ("wireless_off", ("stage-sm", "rename-sm", "stage-devmgr", "rename-devmgr"), ("off", "off"))):
         for point in points:
             car = fresh(base, f"wl-kill-{action}-{point}")
             stock_digest = car.digest()
             car.extra = {}
-            if action == "wireless_off":
-                car.run("wireless_on")
+            ready(car, action)
             car.run(action, fault=f"kill:{point}")
             car.run("cancel")
-            known = car.read(sm) in [sm_for(0, 0, wl=w) for w in "0w"] and car.read(DEVMGR) in (DEVMGR_STOCK_BYTES, DEVMGR_PATCHED_BYTES)
-            check(known and wireless(car) != "unknown" and car.state() in ("stock", "partial"),
+            known = car.read(sm) in [sm_for(0, 0, wl=w) for w in "0wh"] and car.read(DEVMGR) in (DEVMGR_STOCK_BYTES, DEVMGR_PATCHED_BYTES)
+            check(known and "unknown" not in wireless(car) and car.state() in ("stock", "partial"),
                   f"power loss at {action}/{point}: a known state ({car.state()} {wireless(car)})")
             if car.state() == "partial":          # a staged sm.conf was left: REMOVE cleans it up, as for the boot trim
                 car.run("remove")
             r = car.run(action)
-            check(wireless(car) == target, f"power loss at {action}/{point}: running {action} again finishes it ({r.returncode} {wireless(car)})")
+            if wireless(car) != target:
+                check(False, f"power loss at {action}/{point}: running {action} again finishes it ({r.returncode} {wireless(car)})")
+            else:
+                check(True, f"power loss at {action}/{point}: running {action} again finishes it")
             unwind(car, stock_digest, f"power loss at {action}/{point}")
 
-    # The unit runs sm_WCP.conf: wireless CarPlay is native, nothing to turn on or off.
+    # The unit runs sm_WCP.conf: wireless CarPlay is native; the hub library edits sm_WCP.conf only.
     car = fresh(base, "wl-native")
     write(car.root, WCP, WCP_STOCK)
     write(car.root, "proc/252/cmdline", WCP_CMDLINE)
     stock_digest = car.digest()
-    for action in ("wireless_on", "wireless_off"):
-        r = car.run(action)
-        check(r.returncode != 0 and car.digest() == stock_digest and wireless(car) == "native",
-              f"sm_WCP.conf: wireless CarPlay is native, {action} is refused")
+    r = car.run("wireless_on")
+    check(r.returncode != 0 and car.digest() == stock_digest and car.state("wireless:") == "native",
+          "sm_WCP.conf: wireless CarPlay is native, wireless on is refused")
+    r = car.run("hub_on")
+    check(r.returncode == 0 and car.read(WCP) == WCP_VARIANTS["00h"] and car.read(sm) == STOCK[sm]
+          and car.read(DEVMGR) == DEVMGR_STOCK_BYTES and wireless(car) == ("native", "on"),
+          f"sm_WCP.conf: hub library on, sm.conf and the Device Manager master untouched ({r.returncode} {wireless(car)})")
     r = car.run("install")
-    check(r.returncode == 0 and car.read(WCP) == WCP_VARIANTS["10"] and car.read(sm) == STOCK[sm]
-          and car.read(DEVMGR) == DEVMGR_STOCK_BYTES and wireless(car) == "native",
-          "sm_WCP.conf: AA touch as before, sm.conf and the Device Manager master untouched")
-    r = car.run("remove")
-    check(r.returncode == 0 and car.digest() == stock_digest, "sm_WCP.conf: AA touch off gives byte-exact stock")
+    check(r.returncode == 0 and car.read(WCP) == WCP_VARIANTS["10h"], "sm_WCP.conf: AA touch on top of the hub library")
+    car.run("remove")
+    r = car.run("hub_off")
+    check(r.returncode == 0 and car.digest() == stock_digest, "sm_WCP.conf: hub library off gives byte-exact stock")
 
     # Refusals: nothing changes.
     def refused(name, mutate, action):
@@ -817,22 +860,50 @@ def test_wireless(base: Path):
 
     refused("devmgr-edited", lambda c: write(c.root, DEVMGR, DEVMGR_STOCK_BYTES.replace(b"IAP2Support", b"IAP2Suppor")), "wireless_on")
     refused("devmgr-already-true", lambda c: write(c.root, DEVMGR, DEVMGR_PATCHED_BYTES + b"\n"), "wireless_on")
+    refused("usb-manager-other-build", lambda c: (c.run("wireless_on"), write(c.root, USBCLIENT, USBCLIENT_BYTES + b"x")), "hub_on")
+    refused("hub-library-damaged-on-stick", lambda c: (c.run("wireless_on"), write(c.stick, "hub/miatoff-hub.so", hub_lib[:-1])), "hub_on")
+    refused("hub-library-missing-on-stick", lambda c: (c.run("wireless_on"), (c.stick / "hub/miatoff-hub.so").unlink()), "hub_on")
+    car = refused("foreign-file-in-hub-folder", lambda c: (c.run("wireless_on"), c.run("hub_on"),
+                                                           write(c.root, "data_persist/miatoff/hub/other.so", b"x")), "hub_off")
+    check(car.state("old hub:") == "unknown", "a foreign file next to the hub library makes it unknown")
+    car = refused("other-hub-library", lambda c: (c.run("wireless_on"), c.run("hub_on"), write(c.root, HUB, hub_lib + b"x")), "hub_off")
 
-    # Plan from the PC builder.
+    # MIATOFF-RESTORE turns the hub library off with one rename (the HMI loads it).
+    car = fresh(base, "wl-restore")
+    car.run("wireless_on")
+    car.run("hub_on")
+    (car.stick / "MIATOFF-RESTORE").write_text("")
+    r = car.run("")
+    check(r.returncode == 0 and not (car.root / HUB).exists() and (car.root / (HUB + ".off")).read_bytes() == hub_lib
+          and car.state("old hub:") == "partial" and car.read(sm) == sm_for(0, 0, wl="h"),
+          f"MIATOFF-RESTORE: the hub library is renamed off, nothing else changes ({r.returncode} {wireless(car)})")
+    (car.stick / "MIATOFF-RESTORE").unlink()
+    r = car.run("hub_off")
+    check(r.returncode == 0 and wireless(car) == ("on", "off"), "after MIATOFF-RESTORE: hub off finishes the removal")
+
+    # Plan from the PC builder: wireless first, the hub library second; removal the other way round.
     car = fresh(base, "wl-plan")
     stock_digest = car.digest()
     plan = car.stick / "miatoff-plan.txt"
-    plan.write_text("wireless=install\n", encoding="ascii")
+    plan.write_text("old_hub=install\n", encoding="ascii")
+    r = car.run("")
+    check(r.returncode == 0 and car.digest() == stock_digest and "needs wireless CarPlay" in (car.stick / "miatoff-aa-touch.log").read_text(),
+          "plan: the hub library alone is blocked, with the reason")
+    plan.write_text("old_hub=install\nwireless=install\n", encoding="ascii")
     r1 = car.run("")
     first = wireless(car)
-    after = car.digest()
     r2 = car.run("")
-    check(r1.returncode == r2.returncode == 0 and first == "on" and car.digest() == after,
-          f"plan: wireless on, then nothing ({first})")
-    plan.write_text("wireless=remove\n", encoding="ascii")
+    second = wireless(car)
+    after = car.digest()
+    r3 = car.run("")
+    check(r1.returncode == r2.returncode == r3.returncode == 0 and first == ("on", "off") and second == ("on", "on")
+          and car.digest() == after, f"plan: wireless, then the hub library, then nothing ({first} {second})")
+    plan.write_text("wireless=remove\nold_hub=remove\n", encoding="ascii")
     r1 = car.run("")
-    check(r1.returncode == 0 and wireless(car) == "off" and car.digest() == stock_digest,
-          f"plan: wireless off; byte-exact stock ({wireless(car)})")
+    first = wireless(car)
+    r2 = car.run("")
+    check(r1.returncode == r2.returncode == 0 and first == ("on", "off") and car.digest() == stock_digest,
+          f"plan: the hub library off first, then wireless; byte-exact stock ({first})")
     plan.unlink()
 
 
@@ -844,13 +915,14 @@ def main():
     shim = bs.payload()["oem-aa-mod/libpatch-blmjciaapa.so"]
     check(sha(shim) == bs.pinned("SHIM_SHA256"), "stick carries the pinned oem-aa-mod 0.10.0 shim")
     wcp_rows = re.search(r"^SM_WCP_TABLE='(.*?)'", (bs.STICK / "aa-touch.sh").read_text(), re.M | re.S).group(1).split()
-    check(not wcp_rows or (len(wcp_rows) == 128 and len(set(wcp_rows[1::2])) == 64
+    check(not wcp_rows or (len(wcp_rows) == 256 and len(set(wcp_rows[1::2])) == 128
                            and wcp_rows[0::2] == sorted(sm_table(WCP_STOCK, native=True))),
-          "SM_WCP_TABLE is empty or 64 distinct variants in order (wireless CarPlay from the factory)")
+          "SM_WCP_TABLE is empty or 128 distinct variants in order (wireless from the factory: none or h)")
     sm_rows_all = re.search(r"^SM_TABLE='(.*?)'$", (bs.STICK / "aa-touch.sh").read_text(), re.M | re.S).group(1).split()
-    check(len(sm_rows_all) == 256 and len(set(sm_rows_all[1::2])) == 128 and sm_rows_all[0::2] == sorted(sm_table()),
-          "SM_TABLE: 128 distinct variants in order (AA touch x boot trim x wireless none/w)")
-    check(all(row.split("|")[1] in wcp_lines(STOCK["jci/sm/sm.conf"]).decode().split("\n")
+    check(len(sm_rows_all) == 384 and len(set(sm_rows_all[1::2])) == 192 and sm_rows_all[0::2] == sorted(sm_table()),
+          "SM_TABLE: 192 distinct variants in order (AA touch x boot trim x wireless none/w/h)")
+    check(wcp_lines(STOCK["jci/sm/sm.conf"], dep=False).decode().split("\n").count(DEVMGR_SERVICE_LINE) == 1
+          and all(row.split("|")[1] in wcp_lines(STOCK["jci/sm/sm.conf"]).decode().split("\n")
                   for row in re.search(r"^WCP_LINES='(.*?)'$", SCRIPT_TEXT, re.M | re.S).group(1).split("\n")),
           "WCP_LINES of the script agree with the attribute edits of the factory diff")
     check(len(SAFETY_ROWS) == 46 and len(set(SAFETY_NAMES)) == 46
@@ -879,8 +951,8 @@ def main():
             code, digest = line.split()
             table[code] = digest
         py_table = {code: sha(data) for code, data in sm_table().items()}
-        check(len(table) == 128 and (table == py_table or not REAL),
-              "the 128 SM_TABLE hashes match the Python sm.conf edits (real stock file)")
+        check(len(table) == 192 and (table == py_table or not REAL),
+              "the 192 SM_TABLE hashes match the Python sm.conf edits (real stock file)")
         check(all(sha(SM_VARIANTS[k]) == py_table[k] for k in SM_VARIANTS), "SM_VARIANTS agree with sm_table()")
         if (DUMP3 / OPERA).is_file():
             check(sha(OPERA_STOCK_BYTES) == bs.pinned("OPERA_STOCK"), "OPERA_STOCK matches the dump's opera.ini")

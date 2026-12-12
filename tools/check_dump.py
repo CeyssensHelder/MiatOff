@@ -29,8 +29,10 @@ REPORT_NAME = "CHECK-REPORT.txt"
 
 CFG_ATTRS = "775 1000 1000"          # the SM config, both AAP XMLs, List2Ctrl.js and the tweak images, as aa-touch.sh checks
 OK_ATTRS = (CFG_ATTRS, "775 0 0")    # root-owned is accepted too: other tunes copy files in as root; our publish resets it
-OURS_PRELOAD = "/data_persist/oem-aa-mod/libpatch-blmjciaapa.so"
+OURS_PRELOAD = ("/data_persist/oem-aa-mod/libpatch-blmjciaapa.so", "/data_persist/miatoff/hub/miatoff-hub.so")
 DEVMGR_PATH = "/etc/devmgr_config_master.xml"
+USBCLIENT_PATH = "/jci/lib/libjciusbmgr_client.so"
+HUB_DIR = "/data_persist/miatoff/hub"
 
 # Order the report lists components in.
 COMPONENTS = [
@@ -48,6 +50,7 @@ COMPONENTS = [
     ("sensors", "Parking sensor graphics"),
     ("meters", "Meters"),
     ("wireless", "Wireless CarPlay (experimental)"),
+    ("old_hub", "Wireless CarPlay with the original USB hub (experimental)"),
 ]
 
 TRIM_KEYS = ["trim_dvdtv", "trim_sirius", "trim_pandora", "trim_stitcher", "trim_aha"]  # bits 1, 2, 4, 8, 16
@@ -77,12 +80,12 @@ SM_CONFIGS = {"/jci/sm/sm.conf": "SM_TABLE", "/jci/sm/sm_WCP.conf": "SM_WCP_TABL
 
 def sm_variants(pin: dict, table: str = "SM_TABLE") -> dict:
     """sha256 of the SM config -> (AA touch installed, trim mask: 1 DVD/TV, 2 SiriusXM, 4 Pandora, 8 Stitcher, 16 Aha,
-    wireless char: 0 none, w wireless CarPlay)."""
+    wireless char: 0 none, w wireless CarPlay, h wireless CarPlay with the original-hub library)."""
     out = {}
     for line in pin.get(table, "").splitlines():
         parts = line.split()
         if (len(parts) == 2 and len(parts[0]) in (2, 3) and parts[0][0] in "01" and parts[0][1] in TRIM_DIGITS
-                and parts[0][2:] in ("", "w")):
+                and parts[0][2:] in ("", "w", "h")):
             out[parts[1]] = (parts[0][0] == "1", TRIM_DIGITS.index(parts[0][1]), parts[0][2:] or "0")
     return out
 
@@ -240,7 +243,8 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
          "rw" if persist and re.search(r"[ ,]rw[ ,]", persist) else ("read-only" if persist else "not in this dump"))
     tools = dump.summary.get("hash tools", "")
     gate("sha256 tool on the unit", None if not tools else "sha256=none" not in tools, tools or "not in this dump")
-    foreign = [l for l in dump.text("runtime/ld_preload.tsv").splitlines() if l.strip() and OURS_PRELOAD not in l]
+    foreign = [l for l in dump.text("runtime/ld_preload.tsv").splitlines()
+               if l.strip() and not any(ours in l for ours in OURS_PRELOAD)]
     gate("no foreign LD_PRELOAD", not foreign, "none" if not foreign else f"{len(foreign)} other")
 
     blocked = [g for g in gates if g["ok"] is False]
@@ -346,10 +350,15 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
             comps[key] = {"state": PARTIAL, "detail": "some images replaced, some stock: run the stick's CAMERA again"}
 
     # Wireless CarPlay: the wireless lines in the SM config and both @board@ values of the Device Manager master
-    # set to TRUE; sm_WCP.conf has it from the factory.
+    # set to TRUE; sm_WCP.conf has it from the factory. The original-hub library: preloaded by the SM config (h)
+    # and active in /data_persist/miatoff/hub (the dump lists /data_persist).
     devmgr = state_of(dump.sha(DEVMGR_PATH), pin.get("DEVMGR_STOCK"), pin.get("DEVMGR_PATCHED"))
+    usbclient = dump.sha(USBCLIENT_PATH)
     wl = variant[2] if variant else None
     native = sm_path.endswith("/sm_WCP.conf")
+    listing = dump.text("runtime/data_persist-ls.txt")
+    hub_on = "miatoff-hub.so\n" in listing or listing.rstrip().endswith("miatoff-hub.so")
+    hub_any = hub_on or "miatoff-hub.so.off" in listing or "/miatoff/hub:" in listing
     if wl is None or devmgr == UNCHECKED:
         comps["wireless"] = {"state": UNCHECKED if sm_digest is None or devmgr == UNCHECKED else BLOCKED,
                              "detail": "needs a FULL dump" if sm_digest is None or devmgr == UNCHECKED
@@ -367,6 +376,20 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
         comps["wireless"] = result(INSTALLED, "on")
     else:
         comps["wireless"] = {"state": PARTIAL, "detail": "half installed: run the stick's wireless CarPlay step again"}
+    if comps["wireless"]["state"] == UNCHECKED:
+        comps["old_hub"] = {"state": UNCHECKED, "detail": comps["wireless"]["detail"]}
+    elif usbclient is None:
+        comps["old_hub"] = {"state": UNCHECKED, "detail": "needs a dump from MiatOff dump 1.6.0 or later"}
+    elif usbclient != pin.get("USBCLIENT_SHA256"):
+        comps["old_hub"] = {"state": BLOCKED, "detail": f"libjciusbmgr_client.so is an unknown build {usbclient[:12]}"}
+    elif wl == "h" and hub_on:
+        comps["old_hub"] = result(INSTALLED, "on")
+    elif wl != "h" and not hub_any:
+        comps["old_hub"] = result(AVAILABLE, "off" if native or comps["wireless"]["state"] == INSTALLED
+                                  else "off (needs wireless CarPlay on)")
+    else:
+        comps["old_hub"] = {"state": PARTIAL, "detail": "half installed or switched off by MIATOFF-RESTORE: "
+                                                        "run the stick's original-hub step again"}
 
     opera = opera_state(dump, pin)
     gap2 = state_of(dump.sha("/jci/scripts/stage_gap2.sh"), pin.get("GAP2_STOCK"), pin.get("GAP2_PATCHED"))

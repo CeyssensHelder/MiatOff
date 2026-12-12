@@ -45,12 +45,17 @@ ACTIONS = {
     "meters_off": "remove Meters",
     "wireless_on": "turn on wireless CarPlay",
     "wireless_off": "turn off wireless CarPlay",
+    "hub_on": "install the original-USB-hub library for wireless CarPlay",
+    "hub_off": "remove the original-USB-hub library",
     "cancel": "do nothing (cancelled)",
 }
 
 # What an ERROR line means, first match wins. The groups of the pattern are not used; the text is fixed.
 ERRORS = [
     (r"wireless CarPlay is the factory", "This unit already has wireless CarPlay from the factory, so there was nothing to turn on."),
+    (r"original-hub library is on", "The original-USB-hub library is still installed. Remove it first: the plan does that by itself."),
+    (r"needs wireless CarPlay", "The original-USB-hub library only works with wireless CarPlay. Turn wireless CarPlay on first."),
+    (r"miatoff-hub\.so on the stick", "A file on the stick is missing or damaged. Make the install stick again."),
     (r"firmware .*this kit is for", "The unit runs another firmware than this kit was made for, so it refused to change anything."),
     (r"cannot read firmware", "The installer could not read the unit's firmware version, so it changed nothing."),
     (r"is not the analysed build", "A system file of the unit is not the one this kit was checked against, so it changed nothing."),
@@ -61,7 +66,7 @@ ERRORS = [
     (r"unknown state; refusing", "The unit's Android Auto files are not a version this kit knows, so it changed nothing."),
     (r"(is|are) not a known (variant|version)|images are not all|not the stock (file|set)|no verified (stock source|backup)",
      "A file on the unit is not a version this kit knows, or its stock backup is missing, so it left it alone."),
-    (r"cannot (build|patch)|shim state", "A file could not be prepared the way the kit expected, so it left the unit alone."),
+    (r"cannot (build|patch)|shim state|original-hub library state", "A file could not be prepared the way the kit expected, so it left the unit alone."),
     (r"failed verification|failed read-back|does not match its hash", "A file was checked after it was written and did not match. The kit stopped and rolled back."),
     (r"(?i)rollback incomplete|revert incomplete|restore incomplete", "Undoing a change did not fully finish. Run this stick again and choose the remove step."),
     (r"not allowed in state", "The chosen step does not fit the unit's current state, so it was refused."),
