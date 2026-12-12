@@ -45,6 +45,8 @@ FILES = {
     "wcp_stock": b"wcp stock", "wcp_aa_trim": b"wcp aa trim", "wcp_other": b"other wcp",
     "blm": b"blm", "aap": b"aap",
     "list_stock": b"list stock", "list_patched": b"list patched",
+    "devmgr_stock": b"devmgr stock", "devmgr_patched": b"devmgr patched",
+    "sm_wireless": b"sm wireless", "sm_all": b"sm aa trim aha wireless",
 }
 SAFETY = {f"SafetyText_{i}.png": b"stock image %d" % i for i in range(3)}
 BLANK = b"blank image"
@@ -58,12 +60,13 @@ for pin_name, key in (("COMMON_STOCK", "common_stock"), ("COMMON_PATCHED", "comm
                       ("OPERA_STOCK", "opera_stock"), ("OPERA_LEGACY", "opera_legacy"),
                       ("GAP2_STOCK", "gap2_stock"), ("GAP2_PATCHED", "gap2_patched"),
                       ("SM_STOCK", "sm_stock"), ("SM_PATCHED", "sm_patched"),
-                      ("LIST_STOCK", "list_stock"), ("LIST_PATCHED", "list_patched")):
+                      ("LIST_STOCK", "list_stock"), ("LIST_PATCHED", "list_patched"),
+                      ("DEVMGR_STOCK", "devmgr_stock"), ("DEVMGR_PATCHED", "devmgr_patched")):
     PIN[pin_name] = sha(FILES[key])
 # 0f = the four groups, 0v = all five, 05 = DVD/TV + Pandora only
 PIN["SM_TABLE"] = "\n".join(f"{code} {sha(FILES[key])}" for code, key in (
     ("00", "sm_stock"), ("10", "sm_patched"), ("0f", "sm_trim"), ("1f", "sm_aa_trim"),
-    ("0v", "sm_trim_aha"), ("1v", "sm_aa_trim_aha"), ("05", "sm_custom")))
+    ("0v", "sm_trim_aha"), ("1v", "sm_aa_trim_aha"), ("05", "sm_custom"), ("00w", "sm_wireless"), ("1vw", "sm_all")))
 # sm_WCP.conf (wireless CarPlay): its own table
 PIN["SM_WCP_TABLE"] = "\n".join(f"{code} {sha(FILES[key])}" for code, key in (
     ("00", "wcp_stock"), ("1f", "wcp_aa_trim")))
@@ -77,7 +80,8 @@ PIN["SENSOR_TABLE"] = "\n".join(f"{name} {sha(data)} {sha(SENSOR_NEW[name])}" fo
 PATHS = {"/jci/gui/common/js/Common.js": "common", "/jci/gui/apps/system/js/systemApp.js": "sys",
          "/etc/aap_system_attributes.xml": "xml", "/etc/aap_system_attributes_UCP.xml": "ucp",
          "/jci/opera/opera_home/opera.ini": "opera", "/jci/scripts/stage_gap2.sh": "gap2", "/jci/sm/sm.conf": "sm",
-         "/jci/sm/sm_WCP.conf": "wcp", "/jci/gui/common/controls/List2/js/List2Ctrl.js": "list"}
+         "/jci/sm/sm_WCP.conf": "wcp", "/jci/gui/common/controls/List2/js/List2Ctrl.js": "list",
+         "/etc/devmgr_config_master.xml": "devmgr"}
 
 
 def make_dump(base: Path, name="001-full-up10s", mode="full", state="stock", sm="sm_stock", wcp="wcp_stock", fw="74.00.324",
@@ -132,7 +136,7 @@ def main():
         check(v["overall"] == "supported" and all(s == "available" for s in states(v).values()),
               "stock unit: supported, everything available")
 
-        v = verdict(make_dump(base / "b", state="patched", sm="sm_aa_trim_aha"))
+        v = verdict(make_dump(base / "b", state="patched", sm="sm_all"))
         check(set(states(v).values()) == {"installed"} and v["overall"] == "supported",
               "everything installed is recognised")
         check(states(v)["trim_aha"] == "installed" and states(v)["trim_stitcher"] == "installed", "all five trims are installed at level v")
@@ -177,8 +181,10 @@ def main():
         # Wireless CarPlay: the Service Manager runs sm_WCP.conf, so that file decides.
         wcp = "/jci/sm/sm_WCP.conf"
         v = verdict(make_dump(base / "wcp", active=wcp))
-        check(v["overall"] == "supported" and set(states(v).values()) == {"available"},
-              "sm_WCP.conf active and stock: supported, everything available")
+        check(v["overall"] == "supported" and states(v).pop("wireless") == "blocked"
+              and set(s for k, s in states(v).items() if k != "wireless") == {"available"}
+              and "built in" in v["components"]["wireless"]["detail"],
+              "sm_WCP.conf active and stock: supported, everything available, wireless CarPlay already built in")
         v = verdict(make_dump(base / "wcp2", active=wcp, state="patched", wcp="wcp_aa_trim"))
         check(states(v)["aa_touch"] == "installed" and states(v)["trim_stitcher"] == "installed"
               and states(v)["trim_aha"] == "available", "sm_WCP.conf variant 1f: AA touch and four trims installed")
@@ -229,6 +235,19 @@ def main():
         v = verdict(make_dump(base / "ours", preload="3492\tL_jciAAPA\tLD_PRELOAD=" + cd.OURS_PRELOAD + "\n",
                               state="patched", sm="sm_aa_trim"))
         check(v["overall"] == "supported", "our own LD_PRELOAD is not foreign")
+
+        # Wireless CarPlay
+        v = verdict(make_dump(base / "wl1", sm="sm_wireless", devmgr=FILES["devmgr_patched"]))
+        check(states(v)["wireless"] == "installed"
+              and states(v)["aa_touch"] == "available" and states(v)["trim_dvdtv"] == "available",
+              "wireless CarPlay on (00w + patched Device Manager master): installed, the rest stock")
+        v = verdict(make_dump(base / "wl2", sm="sm_wireless"))
+        check(states(v)["wireless"] == "partial", "wireless lines without the Device Manager edit: partial")
+        v = verdict(make_dump(base / "wl3", devmgr=FILES["devmgr_patched"]))
+        check(states(v)["wireless"] == "partial", "Device Manager edit without the wireless lines: partial")
+        v = verdict(make_dump(base / "wl4", devmgr=b"other devmgr"))
+        check(states(v)["wireless"] == "blocked" and states(v)["aa_touch"] == "available",
+              "an unknown Device Manager master blocks only wireless CarPlay")
 
         v = verdict(make_dump(base / "snap", mode="snapshot"))
         check(v["overall"] == "incomplete" and set(states(v).values()) == {"not checked"},

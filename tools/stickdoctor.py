@@ -43,11 +43,14 @@ ACTIONS = {
     "sensors_off": "restore the parking sensor graphics",
     "meters_on": "install Meters",
     "meters_off": "remove Meters",
+    "wireless_on": "turn on wireless CarPlay",
+    "wireless_off": "turn off wireless CarPlay",
     "cancel": "do nothing (cancelled)",
 }
 
 # What an ERROR line means, first match wins. The groups of the pattern are not used; the text is fixed.
 ERRORS = [
+    (r"wireless CarPlay is the factory", "This unit already has wireless CarPlay from the factory, so there was nothing to turn on."),
     (r"firmware .*this kit is for", "The unit runs another firmware than this kit was made for, so it refused to change anything."),
     (r"cannot read firmware", "The installer could not read the unit's firmware version, so it changed nothing."),
     (r"is not the analysed build", "A system file of the unit is not the one this kit was checked against, so it changed nothing."),
