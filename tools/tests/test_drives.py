@@ -45,8 +45,9 @@ def test_rules():
     check("could not be read" in problem(partition_style="unknown"), "an unreadable partition table is refused")
     check("first partition" in problem(partition_number=2), "a second partition is refused: the launcher only looks at sdX1")
     check("USB" in problem(usb=False), "a drive not on USB is refused")
-    check("32 GB" in problem(total=64_000_000_000), "a 64 GB volume is refused")
     check(problem(total=32_000_000_000) == "", "a stick sold as 32 GB is accepted")
+    check(problem(total=64_000_000_000) == "", "a 64 GB FAT32 stick is accepted (issue #59): FAT32 itself is the limit")
+    check(problem(total=256_000_000_000) == "", "a 256 GB FAT32 stick is accepted")
     check(DriveInfo(root="E:\\").problems() != [], "a drive nothing is known about is refused")
 
 

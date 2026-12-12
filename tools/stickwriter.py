@@ -50,7 +50,7 @@ KNOWN_KITS = {
 }
 RESTORE_MARKER = "MIATOFF-RESTORE"
 TEMP_SUFFIX = ".mo-tmp"
-CLUSTER = 32 * 1024           # the largest cluster FAT32 uses on a stick of 32 GB or less
+CLUSTER = 64 * 1024           # the largest FAT32 cluster: sticks over 32 GB formatted with other tools may use it
 SPACE_MARGIN = 1024 * 1024
 KEEP_WALKING_OUT = {"miatoff-dumps", "System Volume Information", "$RECYCLE.BIN"}
 STAGES = (("inspect", "Checking the USB stick…"),

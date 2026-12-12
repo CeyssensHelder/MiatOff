@@ -56,7 +56,7 @@ copied.
   AAP XMLs, the root mount and the NVRAM keys are unchanged, and puts the result in `SUMMARY.txt`.
 
 ## Making the stick (Windows, macOS, Linux)
-1. Take an **empty** stick of **≤ 32 GB**, formatted as **FAT32** with **MBR**. Do not use a stick that has TouchTune
+1. Take an **empty** stick formatted as **FAT32** with **MBR** (≤ 32 GB is easiest to format). Do not use a stick that has TouchTune
    on it: the builder refuses that. Check MBR in PowerShell (`PartitionStyle` must be `MBR`):
    ```powershell
    Get-Disk | Select-Object Number, FriendlyName, Size, PartitionStyle

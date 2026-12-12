@@ -203,9 +203,6 @@ def require_stick_root(target: Path) -> None:
         raise StickError(f"ERROR: {target} cannot be used: " + "; ".join(problems))
 
 
-MAX_STICK_BYTES = 32 * 1024 ** 3
-
-
 @dataclass
 class DriveInfo:
     """What the PC can tell about a mounted drive. Anything it could not find out stays unknown and is refused."""
@@ -234,8 +231,6 @@ class DriveInfo:
             found.append("its partition table could not be read")
         elif self.partition_number != 1:
             found.append("the volume is not the first partition on the stick")
-        if self.total > MAX_STICK_BYTES:
-            found.append("it is larger than 32 GB")
         return found
 
     def title(self) -> str:

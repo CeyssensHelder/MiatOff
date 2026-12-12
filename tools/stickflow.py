@@ -269,12 +269,13 @@ def format_help(platform: str = None) -> str:
     if platform.startswith("linux"):
         return ("1. Open Disks (GNOME Disks) and select the USB drive.\n"
                 "2. In the drive's menu choose Format Disk, with partitioning Compatible with all systems (MBR/DOS).\n"
-                "3. Create one partition of 32 GB or less, type FAT.\n"
+                "3. Create one partition, type FAT.\n"
                 "Formatting deletes everything on the stick.")
     return ("1. In File Explorer, right-click the USB drive and choose Format.\n"
             "2. Choose file system FAT32 and press Start.\n"
             "If FAT32 is not offered (sticks over 32 GB) or the stick uses GPT, open Disk Management: delete its volume, "
-            "use Convert to MBR Disk if offered, and create a new volume of 32 GB or less formatted FAT32.\n"
+            "use Convert to MBR Disk if offered, and create a new volume of 32 GB or less formatted FAT32. "
+            "A bigger stick already formatted FAT32 with another tool works as it is.\n"
             "Formatting deletes everything on the stick.")
 
 

@@ -14,6 +14,13 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
   `grey`, `silver`, `black`, `yellow`, `orange`, `green`, alongside MZD-AIO's default `white`), with every colour's
   sha256 pinned in `SENSOR_CAR_TABLE`. **Not tested in a car yet.**
 
+### Fixed
+
+- **Sticks over 32 GB** (issue #59): the app no longer refuses a USB stick for its size. A stick of any size is accepted
+  when it is FAT32 on MBR with the volume as the first partition; the free-space check now counts 64 KB clusters, the
+  largest FAT32 uses. Windows still only formats sticks of 32 GB or less as FAT32, so a bigger one needs another tool.
+  *Not tested by us:* a stick over 32 GB in the car.
+
 ### Tested
 
 - **In a 2017 Mazda6 (74.00.324EU; `version.ini` `74.00.324A` / `cmu150_EU`, `sm.conf`, USB `/tmp/mnt/sdb1`):**
