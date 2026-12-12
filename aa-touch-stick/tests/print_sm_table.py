@@ -2,8 +2,8 @@
 """Print the variant table for a stock SM config (sm.conf or sm_WCP.conf).
 
 Uses the same Python edits the simulator tests cross-check against the awk in
-aa-touch.sh, so the output can be pasted into SM_TABLE (128 variants) or
-SM_WCP_TABLE (64: a file named sm_WCP.conf has wireless CarPlay from the factory).
+aa-touch.sh, so the output can be pasted into SM_TABLE (192 variants) or
+SM_WCP_TABLE (128: a file named sm_WCP.conf has wireless CarPlay from the factory).
 
     python aa-touch-stick/tests/print_sm_table.py path/to/dump/static/files/jci/sm/sm_WCP.conf
 

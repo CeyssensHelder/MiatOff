@@ -15,17 +15,22 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
   does. From Android Auto and CarPlay the list cannot be opened this way: what Entertainment opens stays on screen.
   **Tried once in our car** (2017 EU ND1, 30 December 2026), where it worked. *Not tested by us:* other cars, and the
   sources our car does not have.
-- **Wireless CarPlay** (experimental, install stick 1.9.0): turns on the head unit's own wireless CarPlay by editing the
-  Service Manager config (the seven service lines the factory `sm_WCP.conf` uses for it) and the two board flags of the
-  Device Manager master. Needs the retrofit USB hub. Units that already run `sm_WCP.conf` have it from the factory and
-  are left alone; the PC check shows them as *Not needed*. Tried in one car (EU MX-5 ND1, 74.00.324A). See
-  [docs/20](docs/20-wireless-carplay.md).
-- **Check stick 1.6.0** also hashes `devmgr_config_master.xml`, so the PC check can say whether Wireless CarPlay fits.
+- **Wireless CarPlay** (experimental, tried in one car only (EU MX-5 ND1, 74.00.324A, original hub 0424:2640); install stick 1.9.0): turns on the head unit's own wireless
+  CarPlay by editing the Service Manager config (the seven service lines the factory `sm_WCP.conf` uses for it) and the
+  two board flags of the Device Manager master. Units that already run `sm_WCP.conf` have it from the factory and are
+  left alone; the PC check shows them as *Not needed*. See [docs/20](docs/20-wireless-carplay.md).
+- **Original USB hub** (experimental, tried in one car only (EU MX-5 ND1, 74.00.324A, original hub 0424:2640); needs Wireless CarPlay): a small library of our own
+  (`hub-shim/`) makes the unit report the original hub as the retrofit hub to five services, so wireless CarPlay is
+  offered. No Mazda file is replaced; **MIATOFF-RESTORE** switches it off. Only installed on the analysed build of the
+  USB manager library.
+- **Check stick 1.6.0** also hashes `libjciusbmgr_client.so` and `devmgr_config_master.xml`, so the PC check can say
+  whether the two CarPlay items fit, and keeps the original-hub library's log (`runtime/miatoff-hub.log`). Older dumps
+  show *Original USB hub* as not checked.
 
 ### Changed
 
-- The Service Manager config table now holds 128 variants of `sm.conf` (AA touch × boot trim × wireless CarPlay). AA
-  touch and the boot trim keep wireless CarPlay as it is.
+- The Service Manager config tables now hold 192 variants of `sm.conf` and 128 of `sm_WCP.conf` (AA touch × boot trim ×
+  wireless CarPlay). AA touch and the boot trim keep wireless CarPlay as it is.
 
 ### Fixed
 
