@@ -847,6 +847,8 @@ export function renderWidget(c, w, m, state, { measureOnly = false } = {}) {
         14,
         { minimum: 12, role: "lap detail" },
       );
+  } else if (w.type === "clock") {
+    drawClock(c, w, m, state, emit, measureOnly);
   } else if (w.type === "session") {
     const unit = displayUnit("speed", state.vehicle),
       items = [];
@@ -897,6 +899,347 @@ export function renderWidget(c, w, m, state, { measureOnly = false } = {}) {
   }
   c.restore();
   return m;
+}
+const CLOCK_DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+const CYBER_GHOST = "#ff2bd6";
+const two = (n) => (n < 10 ? "0" : "") + n;
+// The car's custom.js has the same clock rules and drawing; keep them in step (the parity test checks).
+// Time and date of a wall-clock time in ms since the epoch (local time).
+export function clockText(wall, w) {
+  if (!Number.isFinite(wall))
+    return { time: "—:——", digits: "—:——", suffix: "", date: "", h: null, m: null, s: null };
+  const d = new Date(wall),
+    h = d.getHours(),
+    h12 = h % 12 === 0 ? 12 : h % 12;
+  let digits =
+    (w.clockFormat === "12h" ? String(h12) : two(h)) + ":" + two(d.getMinutes());
+  if (w.clockSeconds) digits += ":" + two(d.getSeconds());
+  const suffix = w.clockFormat === "12h" ? (h < 12 ? "AM" : "PM") : "",
+    day = CLOCK_DAYS[d.getDay()],
+    date = two(d.getDate()) + "/" + two(d.getMonth() + 1);
+  return {
+    time: digits + (suffix ? " " + suffix : ""),
+    digits,
+    suffix,
+    date: { off: "", day, date, both: day + " " + date }[w.clockDate] ?? "",
+    h,
+    m: d.getMinutes(),
+    s: d.getSeconds(),
+  };
+}
+// Stopwatch time: M:SS.t below an hour, H:MM:SS from there.
+export function watchText(seconds) {
+  const tenths = Math.floor(Math.max(0, Number.isFinite(seconds) ? seconds : 0) * 10 + 1e-6),
+    all = Math.floor(tenths / 10),
+    h = Math.floor(all / 3600),
+    m = Math.floor((all % 3600) / 60),
+    sec = all % 60;
+  return h > 0
+    ? h + ":" + two(m) + ":" + two(sec)
+    : m + ":" + two(sec) + "." + (tenths % 10);
+}
+// What a clock instrument shows: its main text, the line under it, and where its hands and progress are (0-1).
+export function clockFigures(state, w) {
+  if (w.clockMode === "stopwatch") {
+    const sec = Number.isFinite(state.stopwatch) ? Math.max(0, state.stopwatch) : 0,
+      tenths = Math.floor(sec * 10 + 1e-6),
+      main = watchText(sec);
+    return {
+      main,
+      digits: main,
+      suffix: "",
+      sub: state.stopwatchRunning ? "" : sec > 0 ? "PAUSED" : "TAP TO START",
+      date: "",
+      hands: [
+        { at: (Math.floor(tenths / 600) % 60) / 60, length: 0.5, kind: "hour" },
+        { at: (tenths % 600) / 600, length: 0.86, kind: "second" },
+      ],
+      fraction: (tenths % 600) / 600,
+    };
+  }
+  const t = clockText(state.wall, w),
+    known = t.h !== null;
+  return {
+    main: t.time,
+    digits: t.digits,
+    suffix: t.suffix,
+    sub: "",
+    date: t.date,
+    hands: !known
+      ? []
+      : [
+          { at: ((t.h % 12) + t.m / 60) / 12, length: 0.5, kind: "hour" },
+          { at: (t.m + (w.clockSeconds ? t.s / 60 : 0)) / 60, length: 0.78, kind: "minute" },
+          ...(w.clockSeconds ? [{ at: t.s / 60, length: 0.86, kind: "second" }] : []),
+        ],
+    fraction: !known ? 0 : w.clockSeconds ? t.s / 60 : t.m / 60,
+  };
+}
+// The text under a clock: the date, or the stopwatch state (with its digits under an analog face).
+export function clockFooter(w, f) {
+  if (w.clockMode === "stopwatch")
+    return w.variant === "classic" ? f.main + (f.sub ? " · " + f.sub : "") : f.sub;
+  return f.date;
+}
+// Seven-segment digits: which segments each character lights (a top, b top right, c bottom right, d bottom,
+// e bottom left, f top left, g middle).
+const SEGMENTS = {
+  0: "abcdef", 1: "bc", 2: "abged", 3: "abgcd", 4: "fgbc", 5: "afgcd",
+  6: "afgedc", 7: "abc", 8: "abcdefg", 9: "abcdfg", "-": "g", "—": "g", " ": "",
+};
+const segWidth = (ch) => (ch === ":" || ch === "." ? 0.24 : 0.56);
+// Character cells of seven-segment text in `box`: digit height, start and one entry per character.
+export function segmentLayout(text, box, size, align) {
+  const chars = [...text],
+    units = chars.reduce((n, ch) => n + segWidth(ch), 0) + 0.14 * Math.max(0, chars.length - 1),
+    dh = Math.floor(Math.min(size * 0.75, box.h - 4, box.w / Math.max(0.01, units)));
+  if (dh < 12) return null;
+  const total = dh * units,
+    x0 = Math.round(
+      align === "center"
+        ? box.x + (box.w - total) / 2
+        : align === "right"
+          ? box.x + box.w - total
+          : box.x,
+    ),
+    y0 = Math.round(box.y + (box.h - dh) / 2),
+    t = Math.max(2, Math.round(dh * 0.11)),
+    cells = [];
+  let x = x0;
+  for (const ch of chars) {
+    cells.push({ ch, x, w: dh * segWidth(ch) });
+    x += dh * (segWidth(ch) + 0.14);
+  }
+  return { dh, y: y0, t, cells, right: x0 + total };
+}
+function segmentPath(c, x1, y1, x2, y2, t) {
+  const h = t / 2;
+  c.beginPath();
+  if (y1 === y2) {
+    c.moveTo(x1, y1);
+    c.lineTo(x1 + h, y1 - h);
+    c.lineTo(x2 - h, y1 - h);
+    c.lineTo(x2, y1);
+    c.lineTo(x2 - h, y1 + h);
+    c.lineTo(x1 + h, y1 + h);
+  } else {
+    c.moveTo(x1, y1);
+    c.lineTo(x1 + h, y1 + h);
+    c.lineTo(x1 + h, y2 - h);
+    c.lineTo(x1, y2);
+    c.lineTo(x1 - h, y2 - h);
+    c.lineTo(x1 - h, y1 + h);
+  }
+  c.closePath();
+  c.fill();
+}
+// One character: every segment faintly, then the lit ones.
+export function segmentChar(c, cell, y, dh, t, color) {
+  if (cell.ch === ":" || cell.ch === ".") {
+    const x = Math.round(cell.x + cell.w / 2 - t / 2),
+      rows = cell.ch === ":" ? [y + dh * 0.3 - t / 2, y + dh * 0.7 - t / 2] : [y + dh - t];
+    c.fillStyle = color;
+    for (const top of rows) c.fillRect(x, Math.round(top), t, t);
+    return;
+  }
+  const L = cell.x + t / 2,
+    R = cell.x + cell.w - t / 2,
+    T = y + t / 2,
+    M = y + dh / 2,
+    B = y + dh - t / 2,
+    g = Math.max(1, t * 0.25),
+    lines = {
+      a: [L + g, T, R - g, T], g: [L + g, M, R - g, M], d: [L + g, B, R - g, B],
+      f: [L, T + g, L, M - g], b: [R, T + g, R, M - g], e: [L, M + g, L, B - g], c: [R, M + g, R, B - g],
+    },
+    lit = SEGMENTS[cell.ch] ?? "";
+  c.fillStyle = color;
+  c.globalAlpha = 0.12;
+  for (const k of "abcdefg") segmentPath(c, ...lines[k], t);
+  c.globalAlpha = 1;
+  for (const k of lit) segmentPath(c, ...lines[k], t);
+}
+// Where the parts of a clock go. The same in custom.js.
+export function clockGeometry(w, plot) {
+  const size = Math.min(plot.w, plot.h),
+    face = rect(
+      Math.floor(plot.x + (plot.w - size) / 2),
+      Math.floor(plot.y + (plot.h - size) / 2),
+      size,
+      size,
+    ),
+    strip = plot.h >= 70 ? 10 : 0;
+  return {
+    cx: face.x + size / 2,
+    cy: face.y + size / 2,
+    r: Math.max(0, size / 2 - 4),
+    strip: strip ? rect(plot.x + 8, plot.y + plot.h - strip, plot.w - 16, strip) : null,
+    digits: snapRect(rect(plot.x + 14, plot.y + 8, plot.w - 28, plot.h - 16 - (strip ? strip + 2 : 0))),
+    corner: Math.round(Math.min(16, plot.w / 4, plot.h / 4)),
+  };
+}
+function block(c, b) {
+  c.beginPath();
+  c.moveTo(b.x + 3, b.y);
+  c.lineTo(b.x + b.w, b.y);
+  c.lineTo(b.x + b.w - 3, b.y + b.h);
+  c.lineTo(b.x, b.y + b.h);
+  c.closePath();
+  c.fill();
+}
+function drawClock(c, w, m, state, emit, measureOnly) {
+  const s = m.style,
+    plot = m.plot,
+    f = clockFigures(state, w),
+    g = clockGeometry(w, plot),
+    v = w.variant;
+  // Static parts first (the car draws them once), then the live ones.
+  if (v === "classic") {
+    if (!measureOnly && g.r > 0) {
+      c.strokeStyle = s.color;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.arc(g.cx, g.cy, g.r, 0, Math.PI * 2);
+      c.stroke();
+      for (let k = 0; k < 60; k++) {
+        const major = k % 5 === 0;
+        if (!major && g.r < 60) continue;
+        const a = (k * Math.PI) / 30 - Math.PI / 2,
+          len = major ? 10 : 4;
+        c.lineWidth = major ? 3 : 1;
+        c.globalAlpha = major ? 1 : 0.5;
+        c.beginPath();
+        c.moveTo(g.cx + Math.cos(a) * (g.r - 4 - len), g.cy + Math.sin(a) * (g.r - 4 - len));
+        c.lineTo(g.cx + Math.cos(a) * (g.r - 4), g.cy + Math.sin(a) * (g.r - 4));
+        c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
+    if (g.r >= 70) {
+      c.fillStyle = s.textColor;
+      for (const [n, k] of [[12, 0], [3, 1], [6, 2], [9, 3]]) {
+        const a = (k * Math.PI) / 2 - Math.PI / 2;
+        emit(
+          String(n),
+          rect(g.cx + Math.cos(a) * (g.r - 30) - 18, g.cy + Math.sin(a) * (g.r - 30) - 11, 36, 22),
+          18,
+          { minimum: 14, role: "scale", align: "center" },
+        );
+      }
+    }
+    if (!measureOnly && g.r > 0) {
+      c.lineCap = "round";
+      for (const hand of f.hands) {
+        const a = hand.at * Math.PI * 2 - Math.PI / 2;
+        c.strokeStyle = hand.kind === "second" ? s.warningColor : s.textColor;
+        c.lineWidth =
+          hand.kind === "hour"
+            ? Math.max(3, Math.round(g.r * 0.06))
+            : hand.kind === "minute"
+              ? Math.max(2, Math.round(g.r * 0.04))
+              : 2;
+        c.beginPath();
+        c.moveTo(g.cx, g.cy);
+        c.lineTo(g.cx + Math.cos(a) * g.r * hand.length, g.cy + Math.sin(a) * g.r * hand.length);
+        c.stroke();
+      }
+      c.lineCap = "butt";
+      c.fillStyle = s.color;
+      c.beginPath();
+      c.arc(g.cx, g.cy, Math.max(3, Math.round(g.r * 0.05)), 0, Math.PI * 2);
+      c.fill();
+    }
+  } else if (v === "minimal") {
+    if (!measureOnly && g.r > 0) {
+      c.strokeStyle = s.color;
+      c.lineWidth = 4;
+      c.globalAlpha = 0.18;
+      c.beginPath();
+      c.arc(g.cx, g.cy, g.r - 2, 0, Math.PI * 2);
+      c.stroke();
+      c.globalAlpha = 1;
+      if (f.fraction > 0) {
+        c.beginPath();
+        c.arc(g.cx, g.cy, g.r - 2, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f.fraction);
+        c.stroke();
+      }
+    }
+    c.fillStyle = s.textColor;
+    emit(f.main, snapRect(rect(g.cx - g.r * 0.7, g.cy - g.r * 0.3, g.r * 1.4, g.r * 0.6)), w.size, {
+      minimum: 14,
+      role: "clock",
+      align: "center",
+    });
+    const line = w.clockMode === "stopwatch" ? f.sub : f.date;
+    if (line && g.r >= 50)
+      emit(line, snapRect(rect(g.cx - g.r * 0.6, g.cy + g.r * 0.34, g.r * 1.2, 22)), 16, {
+        minimum: 12,
+        role: "clock date",
+        align: "center",
+      });
+  } else if (v === "sporty") {
+    const box = f.suffix ? rect(plot.x, plot.y, plot.w - 44, plot.h) : plot,
+      lay = segmentLayout(f.digits, box, w.size, s.align);
+    if (lay) {
+      if (!measureOnly)
+        for (const cell of lay.cells) segmentChar(c, cell, lay.y, lay.dh, lay.t, s.color);
+      if (f.suffix) {
+        c.fillStyle = s.color;
+        emit(f.suffix, rect(lay.right + 6, lay.y, 40, Math.min(24, lay.dh)), 18, {
+          minimum: 12,
+          role: "clock suffix",
+          align: "left",
+        });
+      }
+    } else {
+      c.fillStyle = s.color;
+      emit(f.main, plot, w.size, { minimum: 18, role: "clock" });
+    }
+  } else if (v === "cyberpunk") {
+    if (!measureOnly) {
+      const k = g.corner,
+        x1 = pixel(plot.x, 2),
+        y1 = pixel(plot.y, 2),
+        x2 = pixel(plot.x + plot.w, 2),
+        y2 = pixel(plot.y + plot.h, 2);
+      c.strokeStyle = s.color;
+      c.lineWidth = 2;
+      c.beginPath();
+      c.moveTo(x1, y1 + k); c.lineTo(x1, y1); c.lineTo(x1 + k, y1);
+      c.moveTo(x2 - k, y1); c.lineTo(x2, y1); c.lineTo(x2, y1 + k);
+      c.moveTo(x2, y2 - k); c.lineTo(x2, y2); c.lineTo(x2 - k, y2);
+      c.moveTo(x1 + k, y2); c.lineTo(x1, y2); c.lineTo(x1, y2 - k);
+      c.stroke();
+      if (g.strip) {
+        c.fillStyle = s.color;
+        c.globalAlpha = 0.15;
+        for (let i = 0; i < 12; i++) block(c, segmentBox(g.strip, i, 12, 4, false));
+        c.globalAlpha = 1;
+      }
+    }
+    c.fillStyle = CYBER_GHOST;
+    c.globalAlpha = 0.75;
+    emit(f.main, rect(g.digits.x - 3, g.digits.y, g.digits.w, g.digits.h), w.size, {
+      minimum: 18,
+      role: "clock ghost",
+    });
+    c.globalAlpha = 1;
+    c.fillStyle = s.textColor;
+    emit(f.main, g.digits, w.size, { minimum: 18, role: "clock" });
+    if (!measureOnly && g.strip) {
+      c.fillStyle = s.color;
+      const lit = Math.floor(f.fraction * 12 + 1e-9);
+      for (let i = 0; i < lit; i++) block(c, segmentBox(g.strip, i, 12, 4, false));
+    }
+  } else {
+    c.fillStyle = s.textColor;
+    emit(f.main, plot, w.size, { minimum: 18, role: "clock" });
+  }
+  const foot = clockFooter(w, f);
+  if (m.footer.h && foot) {
+    c.fillStyle = v === "sporty" || v === "cyberpunk" ? s.color : s.textColor;
+    emit(v === "cyberpunk" ? "// " + foot : foot, m.footer, 18, { minimum: 14, role: "clock date" });
+  }
 }
 function overlaps(a, b) {
   return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;

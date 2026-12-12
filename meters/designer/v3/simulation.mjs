@@ -7,6 +7,9 @@ export function formatTime(milliseconds) {
 export class Simulator {
   constructor(seed = 17) {
     this.seed = seed;
+    // Clocks show simulated time: 10:08:00 today, running with the simulation (deterministic, like every reading).
+    const today = new Date();
+    this.wallStart = new Date(today.getFullYear(), today.getMonth(), today.getDate(), 10, 8, 0).getTime();
     this.running = true;
     this.scenario = "acceleration";
     this.manual = {};
@@ -31,6 +34,9 @@ export class Simulator {
     this.lows = {};
     this.lastSample = -1;
     this.state = { time: 0, history: [], lap: "0:00.0" };
+    this.stopwatchRun = false;
+    this.stopwatchAcc = 0;
+    this.stopwatchSince = 0;
   }
   event(kind, value) {
     if (this.recording && this.time - this.recording.start <= 300)
@@ -202,6 +208,11 @@ export class Simulator {
     this.state = {
       ...values,
       time: this.time,
+      wall: this.wallStart + Math.round(this.time * 1000),
+      stopwatch: this.stopwatchRun
+        ? this.stopwatchAcc + (this.time - this.stopwatchSince)
+        : this.stopwatchAcc,
+      stopwatchRunning: this.stopwatchRun,
       history: this.history,
       vehicle: v,
       lap: valid ? formatTime((this.time - this.lapStart) * 1000) : "—",
@@ -236,6 +247,16 @@ export class Simulator {
     this.lapStart = this.time;
     this.event("lap", null);
     return true;
+  }
+  // The stopwatch of clock instruments, in simulation time (it pauses with the simulation).
+  toggleStopwatch() {
+    if (this.stopwatchRun) this.stopwatchAcc += this.time - this.stopwatchSince;
+    else this.stopwatchSince = this.time;
+    this.stopwatchRun = !this.stopwatchRun;
+  }
+  resetStopwatch() {
+    this.stopwatchRun = false;
+    this.stopwatchAcc = 0;
   }
   resetSession() {
     this.event("reset", null);

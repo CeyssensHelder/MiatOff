@@ -984,7 +984,7 @@
         if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { show(cur + (dx < 0 ? 1 : -1)); return; }
         if (Math.abs(dx) > 20 || Math.abs(dy) > 20) return;
         if (held > 1200) {                        // long-press: stop the lap timer on a lap page, else back
-            if (pages[cur].hold && pages[cur].hold()) forceDraw = true; else back();
+            if (pages[cur].hold && pages[cur].hold(p.x, p.y)) forceDraw = true; else back();
             return;
         }
         if (p.y > 400 && p.x < 90) { show(cur - 1); return; }

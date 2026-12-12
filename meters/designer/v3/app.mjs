@@ -1288,6 +1288,16 @@ function actions() {
     sim.step(0, store.project.vehicle, { force: true });
     invalidate();
   };
+  $("stopwatch-toggle").onclick = () => {
+    sim.toggleStopwatch();
+    sim.step(0, store.project.vehicle, { force: true });
+    invalidate();
+  };
+  $("stopwatch-reset").onclick = () => {
+    sim.resetStopwatch();
+    sim.step(0, store.project.vehicle, { force: true });
+    invalidate();
+  };
   $("reset").onclick = () => {
     sim.resetSession();
     sim.step(0, store.project.vehicle, { force: true });

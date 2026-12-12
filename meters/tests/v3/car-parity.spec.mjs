@@ -57,13 +57,13 @@ test("car renderer matches the designer renderer for starters and the instrument
           };
         });
       const normal = {
-        time: 100, speed: 123, rpm: 4500, gear: 3, coolant: 90, iat: 32, outside: 18, fuel: 70, trip: 12.3,
+        time: 100, wall: new Date(2026, 11, 9, 15, 4, 7).getTime(), stopwatch: 83.47, stopwatchRunning: true, speed: 123, rpm: 4500, gear: 3, coolant: 90, iat: 32, outside: 18, fuel: 70, trip: 12.3,
         consumption: 6.8, gLat: 0.4, gLong: -0.2, throttle: 40, power: 95, torque: 130, maxSpeed: 156, maxRpm: 7200,
         maxG: 0.5, peaks: { speed: 156, rpm: 7200, coolant: 96, throttle: 100, consumption: 9 }, lows: { consumption: 4.5 }, laps: 3, lap: "1:24.5", lastLap: "1:38.2", bestLap: "1:35.0", delta: "+3.2", history: history(0, 120),
       };
       const states = {
         normal,
-        alarm: { ...normal, time: 100.2, speed: 201, rpm: 7300, gear: 5, coolant: 115, fuel: 10, gLat: 2.6, gLong: 0.5, throttle: 100 },
+        alarm: { ...normal, wall: new Date(2026, 11, 13, 9, 59, 58).getTime(), stopwatch: 3725.2, stopwatchRunning: false, time: 100.2, speed: 201, rpm: 7300, gear: 5, coolant: 115, fuel: 10, gLat: 2.6, gLong: 0.5, throttle: 100 },
         flash: { ...normal, time: 100.1, rpm: 7250, coolant: 104, gear: -1, outside: -5, gLat: -1.1 },
         missing: Object.fromEntries(
           Object.keys(normal).map((k) => [k, ["time"].includes(k) ? 100 : k === "history" ? [] : ["maxSpeed", "maxRpm", "laps"].includes(k) ? 0 : null]),

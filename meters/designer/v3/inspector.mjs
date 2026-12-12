@@ -320,6 +320,9 @@ export class Inspector {
             } else {
               w[key] = value;
               if (key === "label") w.labelMode = "custom";
+              // Without a caption a unit "beside caption" would vanish; it goes beside the value instead.
+              if (key === "labelPosition" && value === "hidden" && w.signal && w.unitPosition === "label")
+                w.unitPosition = "value";
             }
           }),
         { disabled: disabled && key !== "locked" },

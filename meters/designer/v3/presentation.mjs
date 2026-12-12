@@ -20,12 +20,14 @@ export const instrumentNames = {
   power: "Power / torque",
   lap: "Lap timer",
   session: "Session summary",
+  clock: "Clock",
   label: "Text",
   shape: "Shape",
 };
 export { EditorPreferences } from "../shared/preferences.mjs";
 const labels = {
   signal: "Reading",
+  labelPosition: "Show caption",
   labelMode: "Caption",
   label: "Custom caption",
   size: "Text size",
@@ -56,7 +58,10 @@ const labels = {
   showSpeed: "Maximum speed",
   showRpm: "Maximum RPM",
   showLaps: "Lap count",
-  labelPosition: "Caption position",
+  clockMode: "Mode",
+  clockFormat: "Hours",
+  clockSeconds: "Show seconds",
+  clockDate: "Date line",
   unitPosition: "Unit position",
   lineStart: "Start marker",
   lineEnd: "End marker",
@@ -85,6 +90,11 @@ const essential = new Set([
   "showLaps",
   "variant",
   "valuePosition",
+  "labelPosition",
+  "clockMode",
+  "clockFormat",
+  "clockSeconds",
+  "clockDate",
 ]);
 const expert = new Set([
   "role",
@@ -101,7 +111,11 @@ const choices = {
     ["custom", "Custom caption"],
   ],
   orientation: ["horizontal", "vertical"],
-  labelPosition: ["top", "bottom", "hidden"],
+  labelPosition: [
+    ["top", "Above"],
+    ["bottom", "Below"],
+    ["hidden", "No caption (the instrument fills the space)"],
+  ],
   unitPosition: [
     ["label", "Beside caption"],
     ["value", "Beside value"],
@@ -114,6 +128,20 @@ const choices = {
   valuePosition: [
     ["center", "Inside the dial"],
     ["below", "Below the dial"],
+  ],
+  clockMode: [
+    ["time", "Time of day"],
+    ["stopwatch", "Stopwatch (tap to start and pause, hold to reset)"],
+  ],
+  clockFormat: [
+    ["24h", "24-hour"],
+    ["12h", "12-hour (AM/PM)"],
+  ],
+  clockDate: [
+    ["off", "Off"],
+    ["day", "Day of the week"],
+    ["date", "Day and month"],
+    ["both", "Day of the week and date"],
   ],
   tickLabels: [
     ["inside", "Inside the arc"],
@@ -147,7 +175,7 @@ for (const key of new Set([
   ...Object.keys(labels),
   ...Object.values(registry).flatMap((d) => d.properties),
 ])) {
-  const section = ["signal", "labelMode", "label", "size"].includes(key)
+  const section = ["signal", "labelPosition", "labelMode", "label", "size"].includes(key)
     ? "content"
     : ["x", "y", "w", "h", "locked", "hidden", "role"].includes(key)
       ? "layout"
@@ -166,6 +194,7 @@ for (const key of new Set([
     "colorRamp",
     "readout",
     "peakHold",
+    "clockSeconds",
   ].includes(key)
     ? "checkbox"
     : key === "label"
@@ -184,9 +213,10 @@ for (const key of new Set([
       key === "signal"
         ? registry[w.type].supportedSignals.length > 0
         : key === "labelMode"
-          ? w.type !== "shape"
+          ? w.type !== "shape" && w.labelPosition !== "hidden"
           : key === "label"
-            ? w.labelMode === "custom" || w.type === "label"
+            ? (w.labelMode === "custom" && w.labelPosition !== "hidden") ||
+              w.type === "label"
             : key === "variant"
               ? w.type !== "number" && registry[w.type].variants.length > 1
               : key === "role"
@@ -195,7 +225,7 @@ for (const key of new Set([
                   ? ["history", "power"].includes(w.type) ||
                     (w.type === "number" && w.sparkline)
                   : key === "size"
-                    ? ["number", "radial", "label", "lap", "session"].includes(
+                    ? ["number", "radial", "label", "lap", "session", "clock"].includes(
                         w.type,
                       )
                     : [
@@ -206,10 +236,12 @@ for (const key of new Set([
                           "locked",
                           "hidden",
                           "labelPosition",
-                          "unitPosition",
                         ].includes(key)
                       ? true
+                      : key === "unitPosition"
+                        ? w.type !== "clock"
                       : registry[w.type].properties.includes(key) &&
+                        !(w.type === "clock" && w.clockMode === "stopwatch" && key !== "clockMode") &&
                         !["threshold", "direction"].includes(key) &&
                         !(
                           w.type === "shape" &&
