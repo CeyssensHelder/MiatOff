@@ -8,6 +8,12 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ## Unreleased
 
+## v1.0.5-rc.1
+
+Pre-release: a clock and stopwatch instrument for Meters, a no-caption choice for bigger instruments, car outline colours
+for the parking sensors, and USB sticks over 32 GB. **Write the install stick again from this version** to get the new
+Meters and sensor colours.
+
 ### New
 
 - **Parking sensor car outline colours:** `MiniView/Car_sm.png` can now be tinted to match the car (`red`, `blue`,
