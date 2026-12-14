@@ -55,3 +55,6 @@ Not covered, and only a car can tell:
 
 - a car with the retrofit hub (the car that tried it has the original hub);
 - boot time and stability over many restarts.
+
+The in-car acceptance list is in [aa-touch-stick/README.md](../aa-touch-stick/README.md#acceptance-docs12). The item
+stays experimental until it is ticked.
