@@ -363,6 +363,7 @@ XML_ANCHOR='        <input_devices>'
 # Boot trim: services for hardware/services this EU MX-5 does not have. Nothing
 # in sm.conf depends on them (the XM data/audio services are autorun="no" in
 # stock). Their autorun="yes" becomes "no"; nothing else changes.
+# shellcheck disable=SC2034  # lists the trimmed services for readers; the code does not read it
 TRIM_SERVICES='jcidvd jcitv jciSXMS jciXMMGR blm_ira_pandora irs_server blm_ira_stitcher irsstitcher_server'
 TRIM_DIGITS=0123456789abcdefghijklmnopqrstuv
 TRIM_DVDTV='jcidvd jcitv'
@@ -529,6 +530,7 @@ autoscrollTier2Interval :               1000,|autoscrollTier2Interval :         
 
 # Tests replace the hashes above with those of their fixture files.
 if [ "$MO_TEST" = 1 ] && [ -n "${MO_TEST_OVERRIDES:-}" ]; then
+    # shellcheck source=/dev/null
     . "$MO_TEST_OVERRIDES" || exit 1
 fi
 

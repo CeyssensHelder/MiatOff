@@ -224,7 +224,7 @@ echo "MiatOff audio research 0.2.1; start uptime $(uptime_s)"
 step() { echo "$(uptime_s) $1" >> "$OUT/progress.log"; sync; }
 step "confirmed, output folder created"
 [ -z "$EARLY_PID" ] || { wait "$EARLY_PID" 2>/dev/null; step "early snapshot finished"; }
-mkdir "$OUT/early" && cp -r "$PRE"/. "$OUT/early/" 2>/dev/null
+mkdir "$OUT/early" && cp -R "$PRE"/. "$OUT/early/" 2>/dev/null
 step "early snapshot copied"
 FILES="/usr/bin/lastModeSvc.lua /usr/bin/audioMgr.lua /usr/bin/audioCtrl.lua /usr/bin/audioAmp.lua /usr/bin/audioCtrl_VBS.lua
 /usr/share/audio_management/audioMgr_ControlLogic_JCI.lua /usr/share/audio_management/audioMgr_SourceMatrix_JCI.lua

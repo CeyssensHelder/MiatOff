@@ -1,0 +1,6 @@
+# ShellCheck for the scripts that run on the car (BusyBox 1.19 ash). CI runs it at severity "warning".
+shell=sh
+# BusyBox ash has "local".
+disable=SC3043
+# "a= b=" sets empty values on purpose.
+disable=SC1007

@@ -1,0 +1,21 @@
+# Monthly update pull requests for the pinned CI actions and test/build tools. vendor/ is updated by hand (sha256-checked).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /meters/tests/v3
+    schedule:
+      interval: monthly
+    groups:
+      test-tools:
+        patterns: ["*"]
+  - package-ecosystem: pip
+    directory: /packaging
+    schedule:
+      interval: monthly

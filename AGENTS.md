@@ -57,6 +57,9 @@ python tools/tests/test_stickflow.py
 python tools/tests/test_stickwriter.py
 python tools/tests/test_stickdoctor.py                                                 # the stick doctor; every installer ERROR needs plain words
 node meters-app/tests/test_meters_app.js
+node meters/tests/test_designer.js && node meters/tests/test_editor.js                # older Designer checks
+node meters/tests/test_signals.js && node meters/tests/test_studio.js
+python aa-touch-stick/tests/test_commander.py
 python tools/tests/test_meters_library.py                                             # Meters Designer library and GUI tab
 python tools/tests/test_custom_pages_build.py                                         # custom pages in the Meters payload
 python tools/tests/test_car_outlines.py                                               # car setup drawings match tools/make_car_outlines.py
@@ -67,6 +70,11 @@ node --test meters/tests/v3/*.test.mjs                                          
 python aa-touch-stick/tests/test_aa_touch_stick.py                                   # uses the real dump if present, ~10 min
 MO_SYNTHETIC=1 MO_DOCKER_IMAGE=busybox:1.25 python aa-touch-stick/tests/test_aa_touch_stick.py   # BusyBox + Meters scenarios
 ```
+
+Lint with `pre-commit run --all-files` (`pip install pre-commit`; `pre-commit install` runs it on each commit): Ruff
+([ruff.toml](ruff.toml)), ShellCheck at severity warning ([.shellcheckrc](.shellcheckrc)), actionlint, `node --check`
+and a guard that refuses `dumps/` and `miatoff-dumps/`. CI runs the same hooks. Silence a ShellCheck finding in a car
+script only with a `# shellcheck disable=SCxxxx` line that says why.
 
 The shell-based suites need `sh` (Git Bash, WSL or Docker); they do not run in plain PowerShell. Releases have been used in real
 MX-5 ND1 cars by many owners, but you cannot run a car here: say what your tests did and did not cover, check the CHANGELOG

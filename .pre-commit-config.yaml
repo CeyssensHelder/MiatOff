@@ -1,0 +1,44 @@
+# Linting, the same locally and in CI (job "lint" in .github/workflows/tests.yml).
+#   pip install pre-commit && pre-commit install     # then it runs on every commit
+#   pre-commit run --all-files                       # everything, as CI does
+# vendor/ holds unmodified third-party releases and is never touched.
+exclude: ^vendor/
+repos:
+  - repo: local
+    hooks:
+      - id: no-dumps
+        name: no firmware dumps (copyrighted Mazda files and personal data)
+        language: fail
+        entry: "Never commit dumps/ or miatoff-dumps/; see AGENTS.md"
+        files: (^|/)(miatoff-)?dumps/
+      - id: js-syntax
+        name: JavaScript syntax (node --check)
+        language: system
+        entry: node --check
+        files: \.m?js$
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: [--maxkb=2048]
+      - id: check-case-conflict
+      - id: check-merge-conflict
+      - id: check-json
+      - id: check-yaml
+      - id: check-executables-have-shebangs
+      - id: mixed-line-ending
+        args: [--fix=lf]
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.7
+    hooks:
+      - id: ruff-check
+  # The scripts that run on the car (BusyBox ash); settings in .shellcheckrc.
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.12.0.1
+    hooks:
+      - id: shellcheck
+        args: [--severity=warning]
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint

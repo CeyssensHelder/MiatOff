@@ -47,6 +47,7 @@ COMMANDER_TEST_DIALOGS=0               # test hook: 1 = run the prompts with fak
 CHECK_ACTION=
 COMMANDER_FORCE=0
 if [ "$MO_TEST" = 1 ] && [ -n "${MO_TEST_OVERRIDES:-}" ]; then
+    # shellcheck source=/dev/null
     . "$MO_TEST_OVERRIDES" || exit 1    # test hook: fixture values for the lines above
 fi
 COMMANDER_DIALOG="$R/jci/tools/jci-dialog"
@@ -590,6 +591,7 @@ research() {
             wait "$pid" 2>/dev/null
         fi
     done
+    # shellcheck disable=SC2010  # the names are our own (one file per binary)
     log "research: $(ls "$d/bin" | grep -vc absent.txt) binaries, $(cat "$d"/dbus/*-signals.txt 2>/dev/null | grep -c '^signal') signals in ${DBUS_MONITOR_S}s per bus"
 }
 

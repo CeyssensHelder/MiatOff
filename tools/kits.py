@@ -25,7 +25,6 @@ SPDX-License-Identifier: GPL-3.0-or-later
 from functools import lru_cache
 import hashlib
 import json
-import math
 from pathlib import Path
 import re
 import sys
