@@ -115,7 +115,7 @@ def make_fixture(root: Path):
 
 def tree_digest(root: Path, skip: Path) -> str:
     h = hashlib.sha256()
-    for dirpath, dirnames, filenames in os.walk(root):
+    for dirpath, _dirnames, filenames in os.walk(root):
         d = Path(dirpath)
         if d == skip or skip in d.parents:
             continue

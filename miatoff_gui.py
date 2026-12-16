@@ -34,7 +34,7 @@ import sensor_car  # noqa: E402
 import stickdoctor  # noqa: E402
 import stickkit  # noqa: E402
 import stickui  # noqa: E402
-from stickui import BAD, BG, BODY, BOLD, CARD, FAINT, HEADING, INK, LINE, MONO, MUTED, OK, RAIL, RAISED, SMALL, SMALL_BOLD, TITLE, WARN, WARN_BG  # noqa: E402
+from stickui import BAD, BG, BODY, BOLD, CARD, FAINT, HEADING, INK, LINE, MONO, MUTED, OK, RAIL, SMALL, SMALL_BOLD, TITLE, WARN, WARN_BG  # noqa: E402
 from stickui import Collapsible, RailItem, Scrolled, Segmented, WrapLabel  # noqa: E402
 import stickflow  # noqa: E402
 from stickflow import COMPONENTS, KEYS, STATE_TEXT, allowed_options, has_changes, make_plan  # noqa: E402,F401
