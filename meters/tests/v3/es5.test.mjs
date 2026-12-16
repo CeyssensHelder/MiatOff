@@ -1,5 +1,5 @@
-// The car browser (Opera Presto) runs only ES5 and an old canvas. Every meters/js/*.js file must parse as ES5, and the
-// code (comments aside) must not use APIs the car lacks.
+// The car browser (Opera Presto) runs only ES5 and an old canvas. Every meters/js/*.js file and the Meters app must
+// parse as ES5, and the code (comments aside) must not use APIs the car lacks.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -7,8 +7,14 @@ import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import * as acorn from "acorn";
 
-const dir = fileURLToPath(new URL("../../js/", import.meta.url));
-const files = readdirSync(dir).filter((name) => name.endsWith(".js"));
+const repo = fileURLToPath(new URL("../../../", import.meta.url));
+// Paths from the repository root. The Meters app and its userscript run in the same browser.
+const files = [
+  ...readdirSync(join(repo, "meters/js")).filter((name) => name.endsWith(".js")).map((name) => `meters/js/${name}`),
+  "meters-app/app/js/miatoffApp.js",
+  "meters-app/app/templates/MiatoffMeters/js/MiatoffMetersTmplt.js",
+  "meters-app/userjs/miatoff-apps.js",
+];
 
 function withoutComments(source) {
   const comments = [];
@@ -40,7 +46,7 @@ const FORBIDDEN = [
 
 for (const name of files)
   test(`${name} is ES5 and uses no APIs the car lacks`, () => {
-    const source = readFileSync(join(dir, name), "utf8");
+    const source = readFileSync(join(repo, name), "utf8");
     // Throws on let/const/arrows/template strings/classes/for-of/default parameters and the like.
     const code = withoutComments(source);
     const found = [];
