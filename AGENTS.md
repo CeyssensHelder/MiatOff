@@ -35,7 +35,7 @@ for what the project does, then this file for how to change it safely.
 - **One action per run.** Each action leaves a valid end state and restarts the unit. The plan (`miatoff-plan.txt`) just
   selects the next action; it never batches unrelated files.
 - **Never touch `Common.js`** in our own patches (it would block TouchTune's own repair/remove).
-- **Pinned hashes live in `aa-touch.sh`.** `SM_TABLE` holds all 64 `sm.conf` variants; if you change an `sm.conf` edit,
+- **Pinned hashes live in `aa-touch.sh`.** `SM_TABLE` holds all 128 `sm.conf` variants (`SM_WCP_TABLE` the 64 of `sm_WCP.conf`); if you change an `sm.conf` edit,
   regenerate it from the Python implementation in the tests (`sm_table()`) and keep both in agreement.
 - **Shell code must run on BusyBox 1.19 ash:** no bashisms, mind `awk`, `$(( ))` and `local`. Functions called inside
   `$(...)` must not print logs to stdout (use `>&2`), or the log text becomes their result.

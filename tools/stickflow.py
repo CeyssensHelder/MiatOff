@@ -42,6 +42,11 @@ COMPONENTS = [
         ("menu", "Hide trimmed items in the menu", "Also hide the sources you stop at boot (DVD/TV, SiriusXM, Pandora, Stitcher, Aha) in the Entertainment menu. Later changes to the boot trim are followed.",
          "Hide them", "Show them again"),
     ]),
+    ("CarPlay (experimental)", [
+        ("wireless", "Wireless CarPlay", "Turn on the unit's own wireless CarPlay (Wi-Fi, iPhone paired over Bluetooth). "
+         "Needs the retrofit USB hub. Experimental: tried in one car.",
+         "Turn on", "Turn off"),
+    ]),
 ]
 ITEMS = {item[0]: item for _, items in COMPONENTS for item in items}
 # The order of the plan file does not follow the screen: the car looks keys up by name.
@@ -111,6 +116,9 @@ def dependency_notes(choices: dict, states: dict = None) -> list:
     if choices.get("aa_touch") == "install" and choices.get("touchtune") != "install" and not installed("touchtune"):
         notes.append("Touch in Android Auto works while driving only together with Touch while driving, which is not "
                      "selected. Without it, touch in Android Auto works when parked.")
+    if choices.get("wireless") == "install":
+        notes.append("Wireless CarPlay needs the retrofit USB hub (the one that came with the CarPlay upgrade). With the "
+                     "original hub the unit does not offer it.")
     if choices.get("menu") == "install":
         stopping = any(choices.get(key) == "install" or (installed(key) and choices.get(key) != "remove") for key in TRIM_KEYS)
         if not stopping:

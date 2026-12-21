@@ -30,6 +30,7 @@ REPORT_NAME = "CHECK-REPORT.txt"
 CFG_ATTRS = "775 1000 1000"          # the SM config, both AAP XMLs, List2Ctrl.js and the tweak images, as aa-touch.sh checks
 OK_ATTRS = (CFG_ATTRS, "775 0 0")    # root-owned is accepted too: other tunes copy files in as root; our publish resets it
 OURS_PRELOAD = "/data_persist/oem-aa-mod/libpatch-blmjciaapa.so"
+DEVMGR_PATH = "/etc/devmgr_config_master.xml"
 
 # Order the report lists components in.
 COMPONENTS = [
@@ -46,6 +47,7 @@ COMPONENTS = [
     ("safety", "Camera safety text"),
     ("sensors", "Parking sensor graphics"),
     ("meters", "Meters"),
+    ("wireless", "Wireless CarPlay (experimental)"),
 ]
 
 TRIM_KEYS = ["trim_dvdtv", "trim_sirius", "trim_pandora", "trim_stitcher", "trim_aha"]  # bits 1, 2, 4, 8, 16
@@ -74,12 +76,14 @@ SM_CONFIGS = {"/jci/sm/sm.conf": "SM_TABLE", "/jci/sm/sm_WCP.conf": "SM_WCP_TABL
 
 
 def sm_variants(pin: dict, table: str = "SM_TABLE") -> dict:
-    """sha256 of the SM config -> (AA touch installed, trim mask: 1 DVD/TV, 2 SiriusXM, 4 Pandora, 8 Stitcher, 16 Aha)."""
+    """sha256 of the SM config -> (AA touch installed, trim mask: 1 DVD/TV, 2 SiriusXM, 4 Pandora, 8 Stitcher, 16 Aha,
+    wireless char: 0 none, w wireless CarPlay)."""
     out = {}
     for line in pin.get(table, "").splitlines():
         parts = line.split()
-        if len(parts) == 2 and len(parts[0]) == 2 and parts[0][1] in TRIM_DIGITS:
-            out[parts[1]] = (parts[0][0] == "1", TRIM_DIGITS.index(parts[0][1]))
+        if (len(parts) == 2 and len(parts[0]) in (2, 3) and parts[0][0] in "01" and parts[0][1] in TRIM_DIGITS
+                and parts[0][2:] in ("", "w")):
+            out[parts[1]] = (parts[0][0] == "1", TRIM_DIGITS.index(parts[0][1]), parts[0][2:] or "0")
     return out
 
 
@@ -266,7 +270,7 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
         for key in TRIM_KEYS:
             comps[key] = {"state": BLOCKED, "detail": f"{sm_name} is not a known version"}
     else:
-        aa_on, mask = variant
+        aa_on, mask, _ = variant
         parts = [aa_on, xml == "patched", ucp == "patched"]
         listing = dump.text("runtime/data_persist-ls.txt")
         if all(parts):
@@ -340,6 +344,29 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
             comps[key] = result(INSTALLED, f"{done} ({color} car)" if color != "white" else done)
         else:
             comps[key] = {"state": PARTIAL, "detail": "some images replaced, some stock: run the stick's CAMERA again"}
+
+    # Wireless CarPlay: the wireless lines in the SM config and both @board@ values of the Device Manager master
+    # set to TRUE; sm_WCP.conf has it from the factory.
+    devmgr = state_of(dump.sha(DEVMGR_PATH), pin.get("DEVMGR_STOCK"), pin.get("DEVMGR_PATCHED"))
+    wl = variant[2] if variant else None
+    native = sm_path.endswith("/sm_WCP.conf")
+    if wl is None or devmgr == UNCHECKED:
+        comps["wireless"] = {"state": UNCHECKED if sm_digest is None or devmgr == UNCHECKED else BLOCKED,
+                             "detail": "needs a FULL dump" if sm_digest is None or devmgr == UNCHECKED
+                             else f"{sm_name} is not a known version"}
+    elif devmgr == "unknown":
+        comps["wireless"] = {"state": BLOCKED, "detail": "devmgr_config_master.xml is an unknown version"}
+    elif native:
+        # Nothing to install or remove: the car refuses both steps on a unit that runs sm_WCP.conf.
+        comps["wireless"] = ({"state": BLOCKED, "detail": "already built in: this unit has wireless CarPlay from the factory"}
+                             if devmgr == "stock" else
+                             {"state": PARTIAL, "detail": "devmgr_config_master.xml edited on a unit that runs sm_WCP.conf"})
+    elif wl == "0" and devmgr == "stock":
+        comps["wireless"] = result(AVAILABLE, "sm.conf and devmgr_config_master.xml are stock")
+    elif wl != "0" and devmgr == "patched":
+        comps["wireless"] = result(INSTALLED, "on")
+    else:
+        comps["wireless"] = {"state": PARTIAL, "detail": "half installed: run the stick's wireless CarPlay step again"}
 
     opera = opera_state(dump, pin)
     gap2 = state_of(dump.sha("/jci/scripts/stage_gap2.sh"), pin.get("GAP2_STOCK"), pin.get("GAP2_PATCHED"))

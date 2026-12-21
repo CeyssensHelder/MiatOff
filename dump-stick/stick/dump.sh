@@ -14,7 +14,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # The USB launch mechanism follows TouchTune (GPL-3.0-or-later).
 
-MO_VERSION=1.5.1
+MO_VERSION=1.6.0
 R="${MO_ROOT:-}"                        # test hook: fixture root; empty on the CMU
 MO_TEST="${MO_TEST:-0}"                 # test hook: 1 = no dialogs
 MO_ACTION="${MO_ACTION:-full}"          # test hook: full | snapshot | cancel
@@ -729,8 +729,8 @@ static_dump() {
     done < "$OUT/.hash-list" > "$OUT/inventory/md5-binaries.txt"
     rm -f "$OUT/.hash-list"
 
-    # Key files for the plan (AA touch, boot, HMI tweaks, TouchTune).
-    grep -E '/(blmjciaapa\.so.*|blmjcicarplay\.so.*|libdevmgr_interface\.so.*|aap_service|aap_system_attributes.*\.xml|sm[^/]*\.conf|Common\.js|systemApp\.js|List2Ctrl\.js|nativegui/images/(SafetyText_[^/]*|HorizontalSensors/[^/]*|VerticalSensors/[^/]*|MiniView/[^/]*)\.png|version\.ini|start_network\.sh|set_.*speed_restriction_config\.sh|jci-dialog|smctl)$' \
+    # Key files for the plan (AA touch, boot, HMI tweaks, TouchTune, wireless CarPlay).
+    grep -E '/(blmjciaapa\.so.*|blmjcicarplay\.so.*|libdevmgr_interface\.so.*|devmgr_config_master\.xml|aap_service|aap_system_attributes.*\.xml|sm[^/]*\.conf|Common\.js|systemApp\.js|List2Ctrl\.js|nativegui/images/(SafetyText_[^/]*|HorizontalSensors/[^/]*|VerticalSensors/[^/]*|MiniView/[^/]*)\.png|version\.ini|start_network\.sh|set_.*speed_restriction_config\.sh|jci-dialog|smctl)$' \
         "$all" > "$OUT/.key-list" 2>/dev/null
     {
         printf 'path\tsize\tmode uid gid\tcksum\tmd5\tsha256\n'

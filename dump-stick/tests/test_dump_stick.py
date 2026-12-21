@@ -64,6 +64,7 @@ def make_fixture(root: Path):
     write(root, "etc/ssh/ssh_host_rsa_key", "PRIVATE\n")
     write(root, "usr/bin/aap_service", b"\x7fELF fake aap")
     write(root, "usr/lib/blmjciaapa.so", b"\x7fELF fake blm")
+    write(root, "etc/devmgr_config_master.xml", b"<params/>\n")
     # /proc and /sys stand-ins
     write(root, "proc/uptime", "123.45 200.00\n")
     write(root, "proc/mounts", "rootfs / rootfs rw 0 0\n/dev/root / relfs ro,noatime 0 0\n")
@@ -375,6 +376,7 @@ def main():
         check(not (files / "etc/ssh/ssh_host_rsa_key").exists(), "private keys never copied")
         keys = (out / "inventory/key-files.tsv").read_text()
         check("/usr/lib/blmjciaapa.so" in keys and "/usr/bin/aap_service" in keys, "AA binaries hashed")
+        check("/etc/devmgr_config_master.xml\t" in keys, "Device Manager master in key-files.tsv (wireless CarPlay)")
         if not DEGRADED:
             md5_blm = hashlib.md5((root / "usr/lib/blmjciaapa.so").read_bytes()).hexdigest()
             check(md5_blm in keys, "blmjciaapa.so md5 is correct")

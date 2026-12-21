@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Print the 64-variant table for a stock SM config (sm.conf or sm_WCP.conf).
+"""Print the variant table for a stock SM config (sm.conf or sm_WCP.conf).
 
 Uses the same Python edits the simulator tests cross-check against the awk in
-aa-touch.sh, so the output can be pasted into SM_TABLE or SM_WCP_TABLE.
+aa-touch.sh, so the output can be pasted into SM_TABLE (128 variants) or
+SM_WCP_TABLE (64: a file named sm_WCP.conf has wireless CarPlay from the factory).
 
     python aa-touch-stick/tests/print_sm_table.py path/to/dump/static/files/jci/sm/sm_WCP.conf
 
@@ -25,7 +26,7 @@ def main(argv: list) -> None:
     if len(argv) != 1:
         raise SystemExit(__doc__)
     stock = Path(argv[0]).read_bytes()
-    table = tests.sm_table(stock)
+    table = tests.sm_table(stock, native=Path(argv[0]).name == "sm_WCP.conf")
     print("\n".join(f"{code} {hashlib.sha256(data).hexdigest()}" for code, data in sorted(table.items())))
 
 

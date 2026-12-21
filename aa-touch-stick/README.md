@@ -209,6 +209,16 @@ the stick's dialog may no longer appear. Therefore:
 - If the dialog fails while Meters or the warning patch is installed, the script tries again after 10 s.
   If that fails too, the same emergency route follows.
 
+## Wireless CarPlay (plan item `wireless`, experimental)
+Turns on the head unit's own wireless CarPlay (Wi-Fi, iPhone paired over Bluetooth) by editing two config files, no
+Mazda binary: `sm.conf` gets the seven wireless service lines of the factory `sm_WCP.conf` and jciUSBMGR waits for
+jciBLMSettings; the two `@board@` flags of `/etc/devmgr_config_master.xml` become `TRUE`. Both files are pinned (the
+128 `sm.conf` variants in `SM_TABLE`, both states of the Device Manager master), staged, verified and renamed into place,
+with the stock Device Manager master kept in `/data_persist/miatoff/aa-touch`. On: the Device Manager master first,
+`sm.conf` last. Off: the other way round, back to byte-exact stock. AA touch and the boot trim keep it as it is. It needs
+the retrofit USB hub; a unit that runs `sm_WCP.conf` has it from the factory and both steps are refused. Only from a plan
+(`wireless=install` / `remove`). Details: [docs/20](../docs/20-wireless-carplay.md).
+
 ## One stick for TouchTune and AA touch
 The stick holds the **unmodified** TouchTune 1.2.1 release in `touchtune/` (byte-identical to
 `vendor/touchtune/TouchTune-1.2.1.zip`, checked against the `.sha256`). TouchTune cannot sit in the root next to
@@ -224,7 +234,7 @@ the stick offers **REMOVE TT** (TouchTune's own REMOVE).
 
 ## Plan from the PC builder (`miatoff-plan.txt`)
 `python miatoff_gui.py` writes your choices to the stick as `miatoff-plan.txt`, one `key=value` per line:
-`touchtune`, `aa_touch`, `meters`, `warning`, `menu`, `trim_dvdtv`, `trim_sirius`, `trim_pandora`, `trim_stitcher` and
+`touchtune`, `aa_touch`, `meters`, `warning`, `menu`, `wireless`, `trim_dvdtv`, `trim_sirius`, `trim_pandora`, `trim_stitcher` and
 `trim_aha` take `install`, `remove` or `keep`. In the car, the dialog first offers the next step that differs from the unit's current state
 (**INSTALL** or **REMOVE**, and **CANCEL**). Removals come first (AA touch before TouchTune), then installs (TouchTune
 before AA touch). All boot trim choices of the plan are one step (one `sm.conf`, one restart), so a stock unit with
@@ -306,6 +316,14 @@ Meters, separately:
 - [ ] The values move (the collector runs after a cold start).
 - [ ] `MIATOFF-RESTORE` tested once (puts Meters back without a dialog).
 
+Wireless CarPlay, separately (experimental until every box is ticked):
+- [ ] A wireless CarPlay session starts and shows on the screen, in a car with the retrofit hub. *(Seen on 11-12-2026 in
+  an EU MX-5 ND1 that still has the original hub, with a separate helper for that hub; not yet with the retrofit hub.)*
+- [ ] An iPhone plugged in by USB while wireless CarPlay runs, Android Auto, USB music, radio/DAB, navigation and
+  Bluetooth calls work as before.
+- [ ] 3 cold starts and 3 normal starts without problems, wireless CarPlay comes back each time.
+- [ ] Turning it off tested once; a new dump afterwards shows the stock `sm.conf` and Device Manager master again.
+
 The dump stick (1.0.1) now also shows the contents of `/data_persist` (before, only the symlink was there). That way you see
 `oem-aa-mod/` and `miatoff/` after the installation, and their absence after removing.
 
@@ -348,6 +366,9 @@ Among other things, the test checks:
   (`sm.conf` is then always exactly the expected variant; another service waiting on `stage_ir` is left
   alone), a power loss during the trim, an error (nothing is left behind), and refusing on a modified
   trimmed `sm.conf`;
+- wireless CarPlay: on and off (byte-exact stock), together with AA touch, the boot trim and the startup warning, a
+  power loss at every write, refusals (an unknown or already edited Device Manager master, a unit that runs
+  `sm_WCP.conf`) and the plan;
 - the handover to the **real** TouchTune 1.2.1 (in its own test mode) from `touchtune/`: step 1, step 2,
   removing AA while keeping TouchTune, then REMOVE TT, and that TouchTune is not offered twice or too early;
 - Meters (only under BusyBox in Docker, because it needs real symlinks): installing (`opera.ini` and
