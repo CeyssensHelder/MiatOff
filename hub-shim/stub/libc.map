@@ -1,0 +1,1 @@
+GLIBC_2.4 { global: open; read; write; close; getpid; _exit; local: *; };

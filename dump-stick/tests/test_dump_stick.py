@@ -64,6 +64,9 @@ def make_fixture(root: Path):
     write(root, "etc/ssh/ssh_host_rsa_key", "PRIVATE\n")
     write(root, "usr/bin/aap_service", b"\x7fELF fake aap")
     write(root, "usr/lib/blmjciaapa.so", b"\x7fELF fake blm")
+    write(root, "jci/lib/libjciusbmgr_client.so", b"\x7fELF fake usb manager client")
+    write(root, "etc/devmgr_config_master.xml", b"<params/>\n")
+    write(root, "tmp/miatoff-hub.log", b"miatoff-hub 431 /jci/bds/bds: scheme 1 -> 4\n")
     # /proc and /sys stand-ins
     write(root, "proc/uptime", "123.45 200.00\n")
     write(root, "proc/mounts", "rootfs / rootfs rw 0 0\n/dev/root / relfs ro,noatime 0 0\n")
@@ -375,6 +378,9 @@ def main():
         check(not (files / "etc/ssh/ssh_host_rsa_key").exists(), "private keys never copied")
         keys = (out / "inventory/key-files.tsv").read_text()
         check("/usr/lib/blmjciaapa.so" in keys and "/usr/bin/aap_service" in keys, "AA binaries hashed")
+        check("/jci/lib/libjciusbmgr_client.so\t" in keys and "/etc/devmgr_config_master.xml\t" in keys,
+              "USB manager library and Device Manager master in key-files.tsv (wireless CarPlay, original hub)")
+        check("scheme 1 -> 4" in (out / "runtime/miatoff-hub.log").read_text(), "the original-hub library's log is kept")
         if not DEGRADED:
             md5_blm = hashlib.md5((root / "usr/lib/blmjciaapa.so").read_bytes()).hexdigest()
             check(md5_blm in keys, "blmjciaapa.so md5 is correct")

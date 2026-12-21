@@ -16,7 +16,9 @@ page from meters/, the collector, the userscript) with a MANIFEST of sha256s
 that aa-touch.sh checks before and after copying. Camera text: the blank safety
 text image from vendor/mzd-aio/ (checked against its SHA256SUMS) goes into
 images/safety/ once per SafetyText image in SAFETY_TABLE of aa-touch.sh; the
-parking sensor images in SENSOR_TABLE go into images/sensors/.
+parking sensor images in SENSOR_TABLE go into images/sensors/. The original-USB-hub
+library (hub-shim/miatoff-hub.so, built by hub-shim/build.sh and checked against
+HUB_SHA256 in aa-touch.sh) goes into hub/.
 
     python tools/kits.py --digests out.json     sha256 of every file on both sticks
 
@@ -47,6 +49,7 @@ VENDOR = ROOT / "vendor" / "oem-aa-mod"
 RELEASE_ZIP = VENDOR / "oem-aa-mod-0.10.0.zip"
 SHIM_MEMBER = "oem-aa-mod-0.10.0/libpatch-blmjciaapa.so"
 TOUCHTUNE_ZIP = ROOT / "vendor" / "touchtune" / "TouchTune-1.2.1.zip"
+HUB_LIBRARY = ROOT / "hub-shim" / "miatoff-hub.so"
 AIO = ROOT / "vendor" / "mzd-aio"
 SAFETY_BLANK = "safety-warning-reverse-camera/SafetyText_UK_English.png"
 
@@ -217,6 +220,14 @@ def release_shim() -> bytes:
     return shim
 
 
+def hub_library() -> bytes:
+    """The original-USB-hub library for wireless CarPlay, as built and pinned."""
+    data = HUB_LIBRARY.read_bytes()
+    if sha256(data) != pinned("HUB_SHA256"):
+        raise StickError("ERROR: hub-shim/miatoff-hub.so does not match HUB_SHA256 in aa-touch.sh (sh hub-shim/build.sh)")
+    return data
+
+
 def touchtune_files() -> dict:
     """Every file of the TouchTune 1.2.1 release, byte-identical, under touchtune/."""
     data = TOUCHTUNE_ZIP.read_bytes()
@@ -354,6 +365,7 @@ def _make_install_kit(custom=None, home=None, car=None, sensor_color=None) -> st
             "miatoff-commander.COPYRIGHT": (INSTALL_STICK / "miatoff-commander.COPYRIGHT").read_bytes(),
             "oem-aa-mod/libpatch-blmjciaapa.so": release_shim(),
             "oem-aa-mod/libpatch.conf": conf,
+            "hub/miatoff-hub.so": hub_library(),
             "LICENSE": (INSTALL_DIR / "LICENSE").read_bytes(),
             "NOTICE": stickkit.lf_bytes(INSTALL_STICK / "NOTICE"),
             **touchtune_files(),
@@ -408,7 +420,7 @@ def bundle_sources() -> list:
         "dump-stick/LICENSE", "dump-stick/stick/MIATOFF.ID", "dump-stick/stick/dump.sh",
         "aa-touch-stick/LICENSE", "aa-touch-stick/stick/AATOUCH.ID", "aa-touch-stick/stick/aa-touch.sh",
         "aa-touch-stick/stick/miatoff-commander", "aa-touch-stick/stick/miatoff-commander.COPYRIGHT",
-        "aa-touch-stick/stick/libpatch.conf", "aa-touch-stick/stick/NOTICE",
+        "aa-touch-stick/stick/libpatch.conf", "aa-touch-stick/stick/NOTICE", "hub-shim/miatoff-hub.so",
         "vendor/oem-aa-mod/oem-aa-mod-0.10.0.zip", "vendor/oem-aa-mod/SHA256SUMS",
         "vendor/touchtune/TouchTune-1.2.1.zip", "vendor/touchtune/TouchTune-1.2.1.zip.sha256",
         "vendor/mzd-aio/LICENSE", "vendor/mzd-aio/README.md", "vendor/mzd-aio/SHA256SUMS",

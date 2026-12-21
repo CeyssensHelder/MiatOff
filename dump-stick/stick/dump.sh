@@ -14,7 +14,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # The USB launch mechanism follows TouchTune (GPL-3.0-or-later).
 
-MO_VERSION=1.5.1
+MO_VERSION=1.6.0
 R="${MO_ROOT:-}"                        # test hook: fixture root; empty on the CMU
 MO_TEST="${MO_TEST:-0}"                 # test hook: 1 = no dialogs
 MO_ACTION="${MO_ACTION:-full}"          # test hook: full | snapshot | cancel
@@ -425,6 +425,8 @@ snapshot() {
     cap "$d/data-ls.txt" ls -lnR "$R/tmp/mnt/data"
     # Trailing slash: /data_persist is a symlink on the CMU; list its content.
     cap "$d/data_persist-ls.txt" ls -lnR "$R/data_persist/"
+    # What the original-USB-hub library did this boot (wireless CarPlay, experimental), when it is on.
+    if [ -f "$R/tmp/miatoff-hub.log" ]; then grab "$d/miatoff-hub.log" /tmp/miatoff-hub.log; fi
     processes_tsv > "$OUT/$d/processes.tsv" 2>>"$OUT/errors.txt"
     ld_preload_report > "$OUT/$d/ld_preload.tsv" 2>>"$OUT/errors.txt"
     usb_devices > "$OUT/$d/usb-devices.tsv" 2>>"$OUT/errors.txt"
@@ -729,8 +731,8 @@ static_dump() {
     done < "$OUT/.hash-list" > "$OUT/inventory/md5-binaries.txt"
     rm -f "$OUT/.hash-list"
 
-    # Key files for the plan (AA touch, boot, HMI tweaks, TouchTune).
-    grep -E '/(blmjciaapa\.so.*|blmjcicarplay\.so.*|libdevmgr_interface\.so.*|aap_service|aap_system_attributes.*\.xml|sm[^/]*\.conf|Common\.js|systemApp\.js|List2Ctrl\.js|nativegui/images/(SafetyText_[^/]*|HorizontalSensors/[^/]*|VerticalSensors/[^/]*|MiniView/[^/]*)\.png|version\.ini|start_network\.sh|set_.*speed_restriction_config\.sh|jci-dialog|smctl)$' \
+    # Key files for the plan (AA touch, boot, HMI tweaks, TouchTune, wireless CarPlay and the original-hub library).
+    grep -E '/(blmjciaapa\.so.*|blmjcicarplay\.so.*|libdevmgr_interface\.so.*|libjciusbmgr_client\.so|devmgr_config_master\.xml|aap_service|aap_system_attributes.*\.xml|sm[^/]*\.conf|Common\.js|systemApp\.js|List2Ctrl\.js|nativegui/images/(SafetyText_[^/]*|HorizontalSensors/[^/]*|VerticalSensors/[^/]*|MiniView/[^/]*)\.png|version\.ini|start_network\.sh|set_.*speed_restriction_config\.sh|jci-dialog|smctl)$' \
         "$all" > "$OUT/.key-list" 2>/dev/null
     {
         printf 'path\tsize\tmode uid gid\tcksum\tmd5\tsha256\n'

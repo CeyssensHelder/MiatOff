@@ -32,6 +32,16 @@
 # originals are kept in /data_persist/miatoff/aa-touch/safety. Parking sensors
 # (menu EXTRA -> MORE -> CAMERA -> SENSORS) do the same with MZD-AIO's
 # semi-transparent parking sensor graphics (originals in .../sensors).
+# Wireless CarPlay (plan item "wireless", experimental) gives sm.conf the
+# service lines of the factory sm_WCP.conf that turn wireless CarPlay on, makes
+# jciUSBMGR wait for jciBLMSettings, and turns on Wi-Fi and out-of-band pairing
+# in /etc/devmgr_config_master.xml (what the unit writes there on its own on the
+# wireless CarPlay board). A unit that runs sm_WCP.conf has it from the factory.
+# Original USB hub (plan item "old_hub", experimental, needs wireless CarPlay)
+# preloads /data_persist/miatoff/hub/miatoff-hub.so into the five services that
+# keep wireless CarPlay off unless the USB hub is the retrofit one; they see hub
+# scheme 4 instead of 1 or 2 (hub-shim/miatoff-hub.c). Activated last by one
+# rename, deactivated first; MIATOFF-RESTORE deactivates it too.
 # The file MIATOFF-RESTORE on the stick takes back Meters, the warning patch
 # and the list delay without a dialog.
 #
@@ -55,7 +65,7 @@
 # 1.2.1 (GPL-3.0-or-later). libpatch-blmjciaapa.so is oem-aa-mod 0.10.0 by
 # Vitaliy Kurokhtin (AGPL-3.0); see NOTICE on this stick.
 
-MO_VERSION=1.8.0
+MO_VERSION=1.9.0
 R="${MO_ROOT:-}"                        # test hook: fixture root; empty on the CMU
 MO_TEST="${MO_TEST:-0}"                 # test hook: 1 = no dialogs, remount, watchdog or reboot
 MO_ACTION="${MO_ACTION:-}"              # test hook: install | disable | enable | remove | cancel
@@ -78,138 +88,333 @@ BLM_SHA256=10e7235bfce075b44c1a8ffc99bbc9b63af85d9262df868ca1874ec36d8d3b71   # 
 AAP_SHA256=a0187afab34eaf0e0fb84db6974162465004ad1227ad7866eeb15ac7672546cd   # /usr/bin/aap_service (md5 964e9af0...)
 # Every sm.conf variant: AA touch (0 1) plus a boot trim char: bit 1 DVD/TV, 2 SiriusXM,
 # 4 Pandora, 8 Stitcher, 16 Aha, counted in 0-9 then a-v (0 = no trim, f = the four
-# groups, v = all five). The 64 files are the stock sm.conf with exactly those edits.
+# groups, v = all five), plus a third char for wireless CarPlay: none (off), w (on) or
+# h (on, with the original-USB-hub library). The 192 files are the stock sm.conf with
+# exactly those edits. Regenerate with tests/print_sm_table.py.
 SM_TABLE='00 fa3484d7c644393ab6cb083990e483201129a207e7755459296dde8ec82a4d84
+00h db8ae286e20d61213db5b6be54bd019aa1456f0c55a9d1e03c5b03daea0218cd
+00w ba97a03518b6f6f60b10025dc423dc3d34001db1af9b7bf2e64358d9b4e4fb51
 01 77e6177f4e11b57f914b64bc825ce0f2c7b2dfa449fdb0bcd9c46106d621d9c9
+01h 1d84cd6e0c76a149bb8b53f5775acf487a7142aecc3baba3b593b35d57fb67bd
+01w 043e175002f6b1b3632266eb93515c3e57d2a9b4e15a776c9b560bd5f07605f3
 02 827f4e146e9497ed19c23abb38e581bf2c743566a9bef58548f9a86bf63ea525
+02h 1d7fc862795abaeb02aa7fbc661a0d17c579289abcad634af91e354e50f96464
+02w e56f335fc32a3918a5ee71e377e68eeaf03b9af978233e9253613b085eea497d
 03 0870851b30bd7b746e93b4d57ff2ac984c57a06f229b554feacf03c7cf3cbb21
+03h ecd3f1eb6226890e7556d2fa5857f67e28385d503c58deff4d3d42cb5524cf63
+03w 3bfdb59b4bd99560a3d8acf9303aff189adb1a20cb447549fa8d1ac0c5439fdb
 04 da4a72936371097950577aadc64fb508540aafe845d223e3087b225a158d06bc
+04h 23a286297f3bf8574e307befa02e0da41e34fed3d7cead02570ed4614a6a4910
+04w 642160ab9fcf0e55e210df3219528ccd86fc2a7815ceb98d8b97f21e0746c304
 05 e94acee8f2009f577f6a3ab565b9fa1cc8cb58a144a46182e4fa36f615d05526
+05h 168458397002ade9ea6de63a1567d6d8bc457f346c532d2083be32aae7744d2b
+05w c2b083f1de75ca92560ea2295c42841ae338a0628767041474f7c21b71df0566
 06 662edcb99e47168e2a9a66f4cc5a223a81d3bf67669d030bd6edb4d7e28fd863
+06h 698e191ff267ad4d461918652606060f29bfd8497bae26f3439c8a8f2c207edb
+06w 4fd85683dbe6a7cdbf446ab775e0de06ce74cdec16e6a4d056d63592bb8f58ee
 07 2371b281056fe4c4ca84ac8fd8311e90f8435919d8959c981e55860802a560eb
+07h a591ca5d981f1a85e00787c2dffe71017bcc58101ad76c7262eef8d802e468dd
+07w c9bc85bcd37658883f52a39a22500ee507751f7b36956b9d2150a448249bc8a4
 08 a6d130087467083cca11f13066daa4bb4d496714a6b00aa2cff9388783a11412
+08h c716e6f7240c4d792601809d868d13b763044e16f38c053977a8f178b69aed63
+08w 64503cc6e77b97520e309917785c3dd223b61b61e738c0556dfb4b188c7421bb
 09 015c8f9563bb4f0f02675ffaaa9f70ac8b81d312c3e304399fb56ba2444f6da0
+09h a1236d99f32ebeedda338ec02c67960473186bf5e20458273d1ce51f86744396
+09w 6160f7bbd1a6332482960396829eb9d36faf6a259e498f14e64fbd6f11b43c22
 0a c77560675f6c3c2aabfbb93220285aa449c3eaf0a32627834a0786588d388957
+0ah 0177d0f5a3167c342e143efbd86d32b09cdbb224649026169c69ec7512a862ea
+0aw 372a18e43960b122ded48d56b8386c6c82ea759406b2b5a243851cb850183270
 0b 13d3ba027f0bbf50d170237b5dc47977bbee2d93ac67ef63a61bf2ffb279a44d
+0bh 4b23b4241c511f3fe48ed81ca1d5309e16b334356974d0745081a93d24039126
+0bw c5680b3ce0b6e51b1aa6b89531735db53f96ef7360f99503fb923b381c75bc18
 0c a5942ec83dc185e911b9aaef1e4efbb9a6ede0190c9a40166e18e858ee854931
+0ch 2ffa9d13aa178381141d2321737d3c7d14c9ec92cdc212246a8556c088ee73f1
+0cw 0a9d9d4aa54da47777d6b126b792f0b49c32edf7f561257700ac47873fa78bad
 0d f9c171a76e73961cba32ea0dfcdbc7f525a4c08623a5632be6db52c4165e36e4
+0dh b880f7bbb5fba0268a0964958f2a23bf03ea0869cfaf222c8b60bd8b9edccd4e
+0dw d291e6b36063f831e1f06f8fbaf03245308b80077c990909e0a4dc8b52556068
 0e 1f37089fe8cdfbcbf3bd573d32760a5b3a51651a820bec510fc07929022056cd
+0eh 22bd55172db02674ec74ad37eca19dbaa90746798a4fcfcaf65d69de6426d7cb
+0ew ca7d8fe7bd7a41bbf7346b047f77e8ce897691a78b8f58e4dcd51803a4f60e78
 0f 88718e401e148bef82797cbda76ba8a33f13d03f59e308f0c487b90cd945d351
+0fh de37a9ff03ccc27fcdeedf28c5cc78530bf086250c37fed754ea52364965b6af
+0fw a2895959138de95ce191eb329475c97db7cf062f33d7412e667c776df8f746ee
 0g d73c3ee3fd46b53007cc207481bdba2982a94000c73a32f4bdecd43fdd8b6b97
+0gh 4094c2071864eb5f70d989d88356e4fa7a47754dc85bbf1cf607385870464f3b
+0gw f7ab6b0662978220320ee139ed0824430a03c70ef75e5dc72d7306823d23c555
 0h e75588b449cef15d286a6873be2931f7ead7ab400ff7137f6a2247c68df58dfa
+0hh 0a6e8c1a0fe45260be248bfff775804ece1c12fc57d9c6349ad30bdb8a30dc25
+0hw 7710bbc48bf6512fa1990c9fdf49ddc399cce1cdd46ed9436f9778e42d4b7ddd
 0i 2c4910ec8f570c8bc8d6e591d5c6d69fad2413425ae6e24ca25c8d7df6a8e3ed
+0ih 1c05362ea0bf6e0c9696933be10b6028a03d36bf7321581e1e6b577d740b8bac
+0iw f51c16175bb5ac15c953464e02abe65807eb15e130c9b951b87a94a7c596b26c
 0j 3c64fbd0d653d0777dac88ac9846794a01d3649fa3bd578173d49c27450e995a
+0jh 473c33ea8936047b54bd53fe51fa21de32c6372f02ab3c956378498cc3cd0e9c
+0jw 2a82026d6a24554625bb72051e06d2d7f9a1ad5e7c7aed6069c8a7ea794e691e
 0k 34652f1dd926ce43a260f0bf6d0bac6dca82d4be268668be4bba904a67b79512
+0kh 639bae199e3442f5d935a1a3c815f5efba969d21b606a14be20ded21185134fb
+0kw a2fef95789f9222ceb3fbd45dfebdb90dfe990c7e2b2d1454cd268cef4cf0cc2
 0l 23cbb3c93db7c4a4f35c85c14da5e30532b5e785a26fb353ebd11d93acba5e1a
+0lh 9efbdb01cf117232fca1c480206dccedb4e11cd6cd8f54b293c2cc472df1c50d
+0lw 2c1a59e852454c23798d49e0665580d998a13f20e077a4e37bd0011f07da19bc
 0m ebedcd0b7d781b549d81bc1b5d7d51a6ea164036419104dd3a47974ec8d2c128
+0mh 2f993321532a0c0c52603fa99f2ed6c974d3a4fdfea162e962cc710cb41e596c
+0mw 29a7c8fefb4387be96e28ecff394611b149564dad30c9be5c17d5746d9a5b3f0
 0n 43fc45d71128dcdccf28861fda5ea7ac09978410eec1904a0e51e7a50b7c404e
+0nh 6b0451b48fa4b319a77f9dde2f4e7ab3a566c4257f8d86342b7f36b8ef0159c9
+0nw 43cc7b7878c5e261903cdd617e7ec579df7c140fc4a44af701e130fe429ca2af
 0o fb07f4e2079dfc37df8b92c1a9489870811f0c772ede6158e007a5a23538557c
+0oh 3259c8cba4051d0ab185c2cf216a2a9e569ec778dc1b45db922d783ca5f5bae8
+0ow 53f459b92b8dade2175b0b1e9b2d2ac86bb668a1a7e7d738baf107f94d144279
 0p fb5e6debadad779d5198ed3d72a8bee9983f651ff99e2fddffdef0dfcc61fa3c
+0ph f45e0dc2089af0aeda020a6332b039efc52a7da6733ab793ce515ed1fb12e283
+0pw 65df06e19d4390249f9fb007f6e275ba5036bd9af7535e153aa5f329e06624ef
 0q 2a1f614d2f3d9dbc479d951bb624382bdb870b0b8b23e5bdc64c98a14e1d44e0
+0qh 98529c4f53dd625169b1d852c9d6aceaf597d1acb311accd7c1487e9dfce0dc9
+0qw 6f99985c5f8949c0292de5b100bbc2bbf0230e384cc8f358e936363bf408c97b
 0r c7f12233592532df233039c7efc782797cea6a99a16d5042dc6bc289018c1cfe
+0rh 27f71676da5b54f2e65fdab3b010717fd6ce84d02732d37ba14e2ccea12e07b6
+0rw 3ef0fe5642f374d848af446a95947d529b1ad3dfad10ad91dafebd2ef940dc78
 0s 48d28d67301de03ce6bd729e07ebf8cff9b9ff0816c08e4f40d64b5daa9f36f8
+0sh acc489437d26ecea6943d4630c8280db4ecb4c62305e8aacdd0b732d2d807abb
+0sw 9ef22c426d42d844169fc23ef8c957ea3e737d5930f868dc608e2c2f9a6dccca
 0t 9cfa9f1f7c94234a45b32aa0445eb2eec1a54b60e1a9b4b1828f55a40f729c0c
+0th 3219ddc7b3031c84888d619fadbba9ad4769a7cd3e6916b8cdee9128fde7816f
+0tw 02994b33d6364fbb7391a63a5ca87ad8f430b07aa3f5f9e1fb9747072bd65f16
 0u a0bb39f642667eda3ba4d090ad2de710ad67a969127eb0f54c75e18e2d44f689
+0uh ecee617ffebd9b916304b6f702c0fc4a84bb5613d115c76789c4574f1d2dc25c
+0uw 3f3248d1b83fda4bf9e684c708282403ee32234a7d4d7f95ef00bebe0f59bc2c
 0v 0e95e5ec5d1fc7d1ac5c46fe710e86bf20207b74ebad7b28e2721b7d69725d16
+0vh 11e21577a4b67f5e1a596e4a42ec876db7d278402c2bc7eefd96e70ce644808f
+0vw 52a7914c42fae3b26f2840dd41418c253dbafe2d18bc0c2076456c5e0de79d66
 10 6050d325b4ea6a98afa4980674652a946b2afef10ec06fe336d3094e23c0d058
+10h 78f918e3d4478ff5339de9f92c635bc6576187a9ad5116a03a3bb3984419cbe1
+10w 243dbe2ef36d361d6f6343614b78d87c074530bda54abb5bcc518c2982f8a30c
 11 cdeecfe837d2573bac110a3f5bc724e3b107c469d4de692e028d45a0c33c5019
+11h 46d5727524c5e0aee2146f0866f89c8ec239bbdc5ba1a7df9c7db192241f040a
+11w 43c09a6f639e599c34306a3106ca9f01bc41a0475240a3a4feb21208522c3784
 12 604ad4600cb4fed8f0764747449111bd60493e654dc3285bbf6dd2b5707c39f3
+12h bd46e443717c4c91b44c167c98c4139d0886032165a3085cff38e4ee107a500a
+12w 6db4ee24db3cdbcea8c78b84d51176a07b42ff2cd6e2fd1785e6536b017c17b6
 13 20626482f6af4d96201c6f06c262bccbd653a637539b63d57ecc30767f325001
+13h 01af84453f732980d804b476f8ddc77862d2957d470bef51d6ec3bcd0b16a166
+13w 5bcd333e9b7b44284a74717f4444ce06e158f2bd70007cf879a1f1581ea89ef1
 14 6524960a35d96ad9d0320be7eb7685df075418d04f172b950c8a28ea5ab750f2
+14h 475ca42483b077dab5ed57c104bcd341323d863390f6f02919eec822041d22b4
+14w 045fef40c94b1eef1f12d8b013e4fc68f6982367fa3107ed41c3b96bc30629f9
 15 37f5ec1cfd84ac0c945a24720289693c29349e293e3b0b5e04094b3e031f46ff
+15h e8b1887868f149704cff73e24f6a146a310f4ce391905ddb0187572f30b0a7af
+15w d08b6ad44226c798605af2441436bf954cea12e7a946c05f9c723c9db04feeaa
 16 7d30995451b6e1715c46f643b11069d69613798d4929099280fb0a62742cc250
+16h f19cb9312d7ddcd6c3ecad07e6b49b514fde30d89dc4b73dbbc65dd3f17074d3
+16w 5e3510b227f35276c856031248117367e3d79549b01d61a1edb95283cfb39311
 17 06358f2424ad5299a16502cd5a62642d307159ff08d67d2f35f7b509ca865827
+17h 11a87d19e128256779dec4d9587b0ab27faf3b0cafdcb69b4d7129fbacacd447
+17w 5de066592099f6d0318a89a94491493bfd100d6d82176c8d3e4fbe3dc5112d10
 18 a278a524ce07c4d948c99f63acc0a6a29bf06e5aeea60d94346028a3d064b37a
+18h eda08a352b770540797377180f7fc28c374fca1f7ad59e74b1482f26073dc670
+18w bd7c3738a0ac5f4a4bdbb6424f3c90a8aab94974f425260be825b3d0df2c2c82
 19 33f7d7e57850610d075365246f8ff8f162bc6a8d6c0cf5d3ba2190f615c0527f
+19h 6c945df1af7c728030136608185aa12910a7e2e6e0e008d7a46be95c6eaea12d
+19w bc2565eabb8028ecc97c8e0257d75631f26eef39bb7c233c7ab2f17cb919828a
 1a e8ef3f03b33a07145d12684d6d66ece5bcb1474a236d37f7c49b5fc7bfe11556
+1ah 17f51169f60477758b452b94b18c910c1291d259990f9eb2c3b31cb1babc2bac
+1aw e072e7fae630c3572ded3e6d70ebc94147d65b4d3b3466096384ddb90b79ce4f
 1b 1c2fbc40e7a9ce02f76155a0637ab4c94890b5fc5a58996654638dd098567636
+1bh 19e8831ee36535cb95e78e6006cabad56c0d8d9efb2a319451b59a45fa01ec6d
+1bw 0015294b2efc044cd8e5e70394ce8c127d9ef6eeeb84db10a68ee26ee9735ae8
 1c 58a87b66b2326f3b99a71fc135d09c588a0baaf5b0637b73d5ed2814de904a1d
+1ch d764eea3157bc8b61913e65df6912dd0cc508ca4991cf14521683774d5d42eea
+1cw 179f3d85662e4208cc970da5374eb967936c5b53e6a35b1036332ba373ac2ee6
 1d 130dc69364b5cb58b6127a420e6d797c4deabb375a8910e08809e4c4d18f495d
+1dh db3280e6ae83f5656174c5dae58081af95ebf088c185ec1df19e0dd428211d36
+1dw 291c0897c84f17ea9adb5b474ca5f826fb8879fa541db247fa93f4030f916d89
 1e 3f56b7058ab0bac913b01dbdaf8274608fff3e653a23a01c7a152604b3a1774b
+1eh be1e5b529fd189fdd757f07e3bb3bf291f209c42da420b677e1b71a1f50c1c8d
+1ew a524b325ef935079cacf619b0b2a8c097b562658662941cad32a961fd2dc799f
 1f a66f8cb758e5ee468902737a196b6e2033909283719ff3d593ebd98539a03909
+1fh 048baff2f4bb0e576019894436b193c5db0cdcd8d5eb57cafb3108f88219b441
+1fw 78b5abe83a84b2f5b9af4e9641a1f0d01ee773543f0b68382b1612b8dcd1fcc0
 1g fd44db25ebf53cd95d445f64109fc93516343d6d908e6af6fffa6c56f3c5dfed
+1gh d6e25ce816ee989cc1c0bfab443c98352be148b7ae6e1b412489db3ba0db045a
+1gw d7cf4cba0ea858d97bc2bac74cad5c3cc0a68ffa8d154c602603c3a9a4818528
 1h cf8cea4b4c27d98c6398e1ddddc1a6769c8c2d46f3d5b2c952e5b8c5fbd8bfa5
+1hh 0749a08c7239d263a7ac33ea1a3f58beed6478152ac3bf0102a4b1b1dc80027d
+1hw bf3dba8bb7fb04ab8adce4a8d2969bbd51d12c2a1cdb68ef3f1065ea669042a2
 1i 4b7b3bd682678d2c08a55efd114dd731bf88927520dfdf9f3c441f331e4dd947
+1ih ca05a2a3e5fdfad86ef31745e36e5f7b56945bb72d5bc0a72357154117e99def
+1iw 685a28c164f02bceb88cb5fcc66fceba2c08dd6ca9888964b2767dddc81e17f6
 1j 71ca12598c2222bcf3be8135d005dfbac87c9affd473ec56fd756ee9435ecb82
+1jh ac88f0cc11f24072cd8f2ced9abda290dbb9f25bcdeb772c9a67af7b01947ec8
+1jw 5721e5a0356cb8d8e09482a91e1bc67ba191cb25948c913b86ac65ce1cf52f6a
 1k 75690c636ee6da8dd51d21160cd0e829c7f4e7d2bf10826cc162d782eb39e58b
+1kh af64813d6053c8d46bfbb07ead664f4754ba8e2c7803baf5d495ab3689da2cca
+1kw a48e73bc30118ed0b9ef7781b0f3c6de52aefa5d0da47b4fdf9512d2c0fe94b1
 1l c3b84c335256384d7bf13340380383f7e77e04911d3183ed196790d8999466a8
+1lh 19f1552f46116c9ad5ab11f41afff1589248fbc130ca7e7afb668461cc74b46e
+1lw f4df0cc3c45133820e75dbc41c3f2c4d73b5eba39a2a54aa317b41241debd3e1
 1m 6d82ffb0c82deba33ffe5a06e398acbe40d98dcf627457d7e5db8dcfe2fdc960
+1mh fda28f7df20cafebd952756e2019ccd88764c74dbd7c007ad3bd2379bacb5de6
+1mw e75d43bc03696204963ad3e054b9e3e5b8759a352b648bda80f984c83fb450ab
 1n 01511bd3d958ce34eb9cd5489199fc615ec5029088281617745fa5f865447e17
+1nh 30c7af7ec01d7589ce6885c998cbf9023b9b2d27fe321c872e0beb4fcdce7f1c
+1nw 258a82343a1cdd34ab1dcbfd9735fae4b05dc8f17a4c9ea5864549c470c88ff9
 1o 30ad0143c4ba18f3ba8623e1bb97cbfaf4e4593520a71219588901051e55deeb
+1oh bf36e3d604d6121dd776c02eb9bcf8acfb89414bce61f1551aff5c0ae9b4ab35
+1ow 7d6a8361bc120813b8045d6831068d8620a9e149bd337e4b70d413e196ee989d
 1p d5d3ab47b99fd2e7e08dd8e137bb69775467324e1fcc42bd466e6ebc1733c517
+1ph 96e3829c11c22a3a2a9af3ffae3aedad8d19df904006fbd6c7c9ede987f46f91
+1pw 27cdbc47851a19b87b60ba798e782853791dff012ffe46aa7304671e6edaf89a
 1q 1f227e8266ed9d67680dfc83036d1bc4b447f72a2e79b11e8e75228117df03ac
+1qh b63bb10970f9b056338dbe54b8316e89e6b21f77d0cb04930e5d074a3845809f
+1qw e931b9b0412560284d1c40d761ccc191985f9a658cd0a6a6c8e8e9ffb0516974
 1r b4d0ff2cbdecb625dbc2e9d5affe09c41ca402bc5a6beb70f194f7ab42f5ca96
+1rh cb64f3ae76a7f1a53105147ea36ae78a3bbdf6813b6df378c3113be25f27bcf9
+1rw 4b431d45252c52bc624abdf3da30fa4400b4bc331b1c5b2bb3a2f23c12857009
 1s ff9c606b1f0c77dbec4ee5af0a167000e55f0136476729b51f6aa6b3cdc1e8ae
+1sh 5cf4d7dfeafc33649066f55b760532d861a42aca63eccd7f8aca2a3368eb775a
+1sw d44680777c00d919bd799537c19ce502303e56de3a12470666cf49131c887a54
 1t 338c77b54492e32be20ff4f0ddfa03a1c4bd1102d58a1093663821082be71c45
+1th d51f5f79070dc0c30dfe08b9ab940ac3f550265e8703f90c3344a8f56e682f48
+1tw fd843f0a7abab67745b422686b579f3cdc9501c524f1fa200d64cdce18ef65c7
 1u 5d0bdb0e0e4ad07d9484fa5983e271bf848abfd65fb22a444aae959a117614ef
-1v 63fdd65e26ceeffb18e7781156320fd6e6f54d2de76c07be90fcccc664f9ed3a'
-# The same 64 variants of sm_WCP.conf, the config the Service Manager runs on a
+1uh 4a502fe41660eb5a34b6000fdea95ef076c2abbec01c0cb6ce854cc1c580a1d2
+1uw 50ec0812a4a2f37a5e4d2a14d55f0cda35aca1fee5c5b83bf98bc314011e59f0
+1v 63fdd65e26ceeffb18e7781156320fd6e6f54d2de76c07be90fcccc664f9ed3a
+1vh 82c03981230b0e174a71282e67d2fa667e94ab6a390cd5a4034a92c882ae3390
+1vw 02afec1e11db5f35c920d1190ee572af3c114b09592749d62691d3affbcb343f'
+# The same variants of sm_WCP.conf, the config the Service Manager runs on a
 # unit with wireless CarPlay (from a dump of an EU ND1 on 74.00.324; jciAAPA there
 # has args="new_hw", see SM_WCP_LINE_STOCK). Only the running config is changed.
+# Wireless CarPlay is its factory state, so the third char is none or h (128 files).
 SM_WCP_TABLE='00 92034449e76689b995fcd369d584f441829a0ee6e8d74c858cd92f4049f7b27d
+00h 147845664ab317b774e0a9ddc617e0869dff7489b69a950a4b59face56d81d61
 01 e5ce622545dba267859d98b37de060b95932e293b7c43289b250a237b9d8df8c
+01h aeaf0b47d0e3c000904437f8a420a4265d42c040cabdcb75cd04d9a27a8a9013
 02 85fb888bb6b1cb24fb90616605dc73c97b7289d9a6b78e508fb58ec19ec7e4f8
+02h 93e197ace7be46ad9a581a5e70ba740a4b17e951f7df01eb56545c6720bbc9eb
 03 040e6cdd55436a13d7ba406938b192a4012135adb3877c81fdff7feee7ff7702
+03h 045485522a40e5c59f727754cd2d84e3b795a0bfe33e1605e57481cca2009e3d
 04 ed4562f9389b4ec6bab5d0cf6abbe9404de9382ebd3631005ff4b018bd08b481
+04h 86fc452fafd0f2a8fbdf173060b90831607e65bd98723fe4d901fdcca48850a6
 05 beb8e5ac60cba8b77497e67a39df9680326b1afeac45734809b38b9ada90b763
+05h 757041897fed3ad8f4203b377e200529c57d2da57007ca5fc03b658b54a571a3
 06 c941759505c67a408d53813e23b6b1ad1a488aa41c15f06f0d2113eb980d84df
+06h c1bb439642166bba8393f38ed9551900e052d46edba9232bb249c8011ad6d0ef
 07 a757d706626fc74bf3c76427a98425a8c6e60a45d3fbe5c25acae4394cb17ecc
+07h eecde06bec09f76e5f342846dee16ab52bea8ce0ecb55911feb8c747173e4a2a
 08 aeed1574404cc57b6229a9140d2677ef5d02ca439608b0b6e7033f1795ae0bda
+08h 0bf7077c784b82107a3448f43df3a6ce822fb7f053f375bcff62636406c1019e
 09 968b9decd8f050a708ef2acc762890a6edc923b2432e778589a89d11d158263d
+09h 23fc557691d98d02ac39e68cf05062218395b7af4f64e5be4d73b86fd1a8b667
 0a 85dc435ac398fd0af552e0035b68c7656d881f4ce155f40fae9f9e847650b88c
+0ah a538ec91aa3603d9aeb450b4ed8cbdf3df2916fccefd8144d54f43d30f7cd59c
 0b 5150d3cd2191f35ed1b86b26d5a5be88677ea16e87d1c6966dd70db4597d4718
+0bh 8986db59876c3c93173a86936db168f110897ef8d8d7af49f06648a4741be0db
 0c dc36ce411067da4427fb5d865ad6b819075ecfed585e5e003df4292c80ede2a7
+0ch cda7365770381a77d029a665ded3fb82a16d4b0ae4d64e57b9e60dd53b04872b
 0d 7fe0cbb995673622dcce0c5a3ca26f55c158894066cc29ff1dbe9fba51ab7d2b
+0dh 23edb90175c404fd5b529bf2f8023b1bc6f055d8d0af6dda908d78590e5d73e4
 0e d1d0f60f918dc4e284f5931880eadc8edc1bdbd231d2ad5b3a9f92f49c530536
+0eh d192ba629d9ebd5050a906ec1ea17573a655fa72d151d2b1af89dbb1e7db22fa
 0f 57ad723df04c8bdf989f2cb8374d781da7d994ba7bcc66e7a7bbfc008b581cc9
+0fh 9c0c39cd53de1f48f5f027f4dfe061493997d732f22768af7f2fddbb3f1b83d4
 0g 002a0eaf8ff8a41df394c2b4135b2e1cd7c8c610bddc58e0dffe2c3f71f740e6
+0gh cae908d08e3e5cb76d519ad970ea95b3c113169f0cd044e9cf306eaab79fcccd
 0h 5854641b79949f5c46d9c5d4596774594434dbb1b20beb75364b6f0678a6f31c
+0hh f71c38723de716b81c4d100f8671409e0bf6096f32bee4056d758543c8333dd4
 0i 39908e721d439936cc7b78ad90ba5254a4367af5e0a161763b6a8b66637904cd
+0ih 430d06619c718e3e5213eb4d77181386a360b3aeb60b57993f72d82404fd0ef7
 0j 850416a79faa8b4205b3631d86805c22042ce0c55660354672d9703be0b0f330
+0jh 646e706ab5a06b631c21a5917a2c8b1542adada589a433993694749d2e429538
 0k c0d1ab6be6334ed43ac19d4438ee045634844c8e3fa370029121af6a478628e9
+0kh 5f0df014ccaa62e6bae315f769d7f2d5439b9325c591c704ddfa90133c400ce8
 0l 704cca02ea18988835230b12a60c16a3ba0bdf78d9d8b1eb7bd7f8310a623b0c
+0lh 3bb3b78925850294d608608c3405ad90ba28408ef1915572708aa631f2a7da6b
 0m ed4451e14df537b1a67ccbd41c31f516e2f0f6125ced55e9d27103cb3e49e976
+0mh c035f7a4d424e772535dcd9a2ab861de096f5c6a5233e9ab7a39219173f6b570
 0n 4736c9474f27841be518ad7f53221b62dc0ef49f54c72779d01f4a75b7faad3d
+0nh fcf2b6cea2261461c4c739d16b870c5bb674e39c62661bd1b8811f5b576069bb
 0o 61b1cb0602d3ae29ec4a0b265653ca4a7ba2955c550a9c5aad649f8c255c038f
+0oh b69dcdf94302b2aac1cbaeb04bffe5c0f97b3345db382bf56f7204b5efa53407
 0p d0e88d0f6158ee5ea2feefc0d3b1702b4331c97e2fb0f92581fabdc1722edb39
+0ph 19acd68575a6309684001dbad0dd9b435bc1a065ae0528514dd3e11510fe01a4
 0q 44081fac72236ce765ff037bff0eaef62f300d061f6de106a83bae45e2dda1ca
+0qh 283696b6bf99d783d90433fed340ed01daacae00ddf803874297fe81af019238
 0r f681d1482fc209f6920d428469ce5d125c14e53a84fb26f334350727049ba89c
+0rh 7eca6d6842cf914de68780fc4c01f20728c65e3a043d573019f9ac83393bcdc3
 0s 0779462c19c0bafdc7ce73a09c8062c03b1eb9d1467bef8904cfd6f6139767c1
+0sh d6d33a00ed1aa3af72320d146de8c7496e2e13c2503a4dbaaa26bb7ad33101de
 0t e08a7ef40f42b4bdd2451df7ef665f904b2a50421e8680a3b1a9de49debf9042
+0th 4b0529467427c8ddfc0b7f2482c2b27a2b037884ad6beefd0178875c9edc0012
 0u 27db2f6c384a933dd4a64eb66edd6ea1555e67297ca079d5f0d19d8084caec9f
+0uh 7eb30255b140c34578d0a9b39cedbce20c384e5a67503e8d709188b2920a3699
 0v 75b517c7bf5f5dc9991d802741ae2e513b86c0a2c11f573d92e64eff6a6a008d
+0vh d9e2d698ecbd832c466c0d46932951e25ef455c736d2efa640cc8dbe85cdc552
 10 d6d2a0ee0970befa239990d802a614792ac537eaac9b9f315a42dbaa3b07f2ed
+10h 02b42faadd378f4e4c55f196bd7940a00e007efec6028e8fd5f3c028d8ae78c7
 11 6abcf9d3be47cad829d663533210daab4f433dabddc122defa5abfaf20d01482
+11h 543a6004733478582ea0ab550d112570221a87127c50e70a8a663df8296e0ba7
 12 35c2b0f26c70ced9bfee3b00200cb02baf5168d3c2b31b91d0babe5821c79091
+12h 60d57da04aa92500e856e08696e2eb5b1b0e36673ad933cc7292633ea07168ab
 13 78f333e4fdf9452fb424f2d64fcd84aca2b9799c8aa4dd0471c662b1d0e32b04
+13h 5f8ca6b3a28047a957f058517fd7bd054ed2f84f1693ad0d5fbdb74304a13304
 14 79194fba0613aa1d5e067101b34b58eca7560eaeeb09d359c6f8d2f23da79bf9
+14h ea05cebbd46a28fbb66dce294d093a3324d7de4e00bbd0c65db58b0b1356304c
 15 1f0b6c13bcbb1028ae1238743e21c0bdb4541b7a01db352b67bcdb0278c361ec
+15h c9eb190fe240dcbedd168f99d181f6ea62f9c6c22923978941f47424f99fca73
 16 9942f818b7cdec23e88435cc637ad80174bf6fda5a3acfca7b2f550ab609514a
+16h 1dd1fafd0d21f1e8a21b5eb44c897defe96a30b870093bd356c61039f96b0bce
 17 b7411bd6511c3b797c7120bd90a59656cabbf3a860a130d80b5d4fb7fca6b145
+17h ed7daa62e46f0e41ccf6d37cb7d91cbe4dcfcb3c5e1dc2cfe8dbea557617afd7
 18 0e2658937784ae3a26a1ffd08261218f84501cee52f1873ad6ca51c69e89848b
+18h 02bca6d7961ca363dfb53852f3dcadc810945708ad128c65423e47161f858870
 19 db5af2db1299c77df3ac6df3b9286795d4f547a5c23c16ed374045f7b7f65cc6
+19h 076ebb69096c07a91e71123b39a63a6d2130c212e1a04f768e4ebf7d0a82b6a6
 1a 68c4536eb3c6fc7f76b5fb3aa927f599034ffb11fb54d47ce5e763e24b87ff54
+1ah c2be8ea1592c24b6c98a1fd63d2853516719450162133668e65123ca826598da
 1b 0cbd574b693edc3db97c71e4923c8a905e3d04115bb8728899a84462e5663268
+1bh d25415e6f3d6b28b0e02ba5381f4ce02509d7255ffae63c6bd6cb714c6cdb2b1
 1c 1d972ab2357c7bbd19a5faa65feb5bc4378df67c70e15efaf782e9453e551643
+1ch 5ecc6ffc306aefa41da587a4397d07c14b61d228c6b2fe44768db35d7f2b0d5e
 1d 73d5cb2f0bacc4d7fc09aa0272d86cbaa1d7dbf1a6989b9783373d1b5670cf57
+1dh cd2797bd24f7e282ef397bce27d961dbf08860489d9cbc1aa583b8158e625b1b
 1e d79bf2faba7f8142db8a52b4f51b73b360eb1c856721b28fe437f91948dc63f7
+1eh 3df50a4132ab79e2c0b98ca4c7821d9657dad3d78707ccda3a25a5fc789b5ea5
 1f 5a30263fc4e416e4584c3a11f63559f5d714bc1419a96b9187fa62aa222e03f4
+1fh 85444904a3c0718b04b983fef8cdb90393ae8f1f1315f2e5db7fa73061446338
 1g 573f273289722f266e87e18f42eda357d7757e5f289c57870e68652cff477953
+1gh 4c4746c50d4f904fa89770db02b182257a4f5936b01edcc86ca32ea6a112ab45
 1h 3b31979ccb30ab77bebecff93a55f6146dd60eb17eb20d4e313fe68b53b803c6
+1hh 2d3e16d1d8cc9c5430a79bec0761f8ab14e79943b239ea6aaf7b2a01d2091e3b
 1i 36bc701e174da3bdd93058545e417ffe76f42b1fde9aceb2c8883666e1cd8044
+1ih 7079f3675da801e171a78524d2cdaf6dad56caeeefdc6785d2c49721a3ee4359
 1j 478faf49c48e107a8e9d5abd857e15ff19600cf5633f88c5be95e0b432a7651c
+1jh f2ff7a252ac6ca46722856cbf16fb056ed0c080e815e9e5d2e191792a5c1c671
 1k ee6da32e495322111c4de938144ba4b4cbad36cbea2567e83888aef55024706f
+1kh 4efdefc578dbca8e8fc20d46b64bd65daaed4700c65390629f6c91e10a26f6a4
 1l 2f74db8e019f6408d8a4c8995cb118c6f90a04d61070195a01fe4346d7a7b3de
+1lh 2ae11973496d09eb9e95078d8eb79ef2f55f48a4b4ab0bf4f9b39b927ab98442
 1m b6019ba863d65cc55d77079ad3707f1c960d9762ead1f1c318f9143f1cb8d2c9
+1mh c44fd9366a79ab9df25484aa5afed2d4931f208968f01378c209fa95f3be4682
 1n ebe625cb33253d75bb30262a3bf6af40637760dddc97c0ab53b4f7ce8882227d
+1nh 3c5635e9720283ba73672a05a6c209e11740ee4b61139bda06b206bbac53ff40
 1o ef190c967894a66f7a450ef9e05547ced417bb2e5e551b70dd11984fb7f2f665
+1oh 2821114e9071e799d12dd5828a17c69d8c889c7ff03d1efb0df290d9bce1b41b
 1p 7623db9bad9d6c75398d3af417989a8a032f8a42de2e5c2af7640d832ff2bf95
+1ph 400460e4790f2dbe569e79bf5ed7f461a550562f974daec3a5acb8eeb998444b
 1q 47ef555c4a844e908663a0caa97aceb401d77b52c4ffa40f853bf18b4d82d987
+1qh 78d21a63cb96ae72e255003f7ab41c9e3ecfd5c628a406393ca6eef7d388a76a
 1r 80a63f37a3b5a303c520b76e2dc9d2e05cb6b421f471dfa3be042f919ba3d3d6
+1rh f8bb4ad0448a17f9cc4d82c41ec7425519e4de14d2e6f20422c680bf74fd0db3
 1s 567aaa55cf864f7fb9335baf221134ac927623fd8e71213889dda4ea5fb09ca4
+1sh b531786851e715990584d49b5e7bf7e5509c8f2a352998657419a0982a79ad4b
 1t 98e03e6cc28f87cdb2eae16f460a913acb0de87ba99b9b66a9f34e91ff8ba471
+1th 9c4e7e03a949b65b81e3886980bf7fa7eb507606abe9e7e0410f22b0264d36d3
 1u bd1003b199c4f6c64c5b193ca7a6f9cc2309e936a306ecee08c2d97b431e4217
-1v 7275555523766dc6921d2d20ef3b025f6e7e0a6175ff77c1221e57558ad0cff4'
+1uh 599a431dedd5e78cfa9fd7693d6e8c92823123f98c41dfbaad9cc5581a2c51a4
+1v 7275555523766dc6921d2d20ef3b025f6e7e0a6175ff77c1221e57558ad0cff4
+1vh b9b214abf8795a5a2a29ad78071cfb07f54a892031ef65ee2f12b1f546b23a37'
 XML_STOCK=bc852037615dcb4e4eb24ab6f30a2e6f817fe00a22a2f767478b25f75b036812
 XML_PATCHED=8cfd05c4466e7ce71930d9437acf8a3c7bae1cb883a5dcdd11d50c4ca757e57f
 UCP_STOCK=6a59ae58b903af4a943dfc2cd94560128b2d42f3d097c8c82d43b5d899c17063
@@ -527,6 +732,39 @@ autoscrollTier2Timeout :                5000,|autoscrollTier2Timeout :          
 autoscrollTier1Interval :               500,|autoscrollTier1Interval :               200,
 autoscrollTier2Interval :               1000,|autoscrollTier2Interval :               300,'
 
+# Wireless CarPlay (plan item "wireless"): sm.conf gets these service lines of the factory
+# sm_WCP.conf ("sm.conf line|sm_WCP.conf line", exact), and jciUSBMGR waits for jciBLMSettings
+# (WCP_DEP_LINE, its first child; after Mazda Open Connect: without it Bluetooth auto-connect
+# fails on some boots). Not taken over: jciAAPA args="new_hw", jciLDS GPS=UBLOX and its
+# stage_navi dependency, jcinavi args="wcp" and the emmc_mount dependency (hardware of the
+# wireless CarPlay board: u-blox GPS, eMMC navigation), start_wifi args (the script ignores them).
+WCP_LINES='        <service type="jci_service" name="jciMMUI" path="/jci/mmui/svcjcimmui.so" autorun="yes" reset_board="yes" retry_count="0" args="mouse=filtered-mouse0, keyboard=filtered-keyboard0, display=filtered-touchscreen0">|        <service type="jci_service" name="jciMMUI" path="/jci/mmui/svcjcimmui.so" autorun="yes" reset_board="yes" retry_count="0" args="mouse=filtered-mouse0, keyboard=filtered-keyboard0, display=filtered-touchscreen0, wcp">
+        <service type="process" name="start_network" path="/jci/scripts/start_network.sh" autorun="yes" reset_board="no" retry_count="0" args="UCP" ready_flag="/var/run/start_network_ready" exit_allowed="yes" started_after_exit_allowed="yes" >|        <service type="process" name="start_network" path="/jci/scripts/start_network.sh" autorun="yes" reset_board="no" retry_count="0" args="" ready_flag="/var/run/start_network_ready" exit_allowed="yes" started_after_exit_allowed="yes" >
+        <service type="jci_service" name="jciUSBMGR" path="/jci/usbmgr/svcjciusbmgr.so" autorun="yes" retry_count="0" reset_board="yes" ping_timeout="90000">|        <service type="jci_service" name="jciUSBMGR" path="/jci/usbmgr/svcjciusbmgr.so" autorun="yes" retry_count="0" reset_board="yes" ping_timeout="90000" args="wcp">
+        <service type="jci_service" name="jciCARPLAY" path="/jci/carplay/blmjcicarplay.so" autorun="yes" reset_board="yes" retry_count="0" ping_timeout="90000" save_at_shutdown="yes" save_blocking="no" save_timeout="90000" stop_timeout="40000">|        <service type="jci_service" name="jciCARPLAY" path="/jci/carplay/blmjcicarplay.so" autorun="yes" reset_board="yes" retry_count="0" args="wcp" ping_timeout="90000" save_at_shutdown="yes" save_blocking="no" save_timeout="90000" stop_timeout="40000">
+        <service type="process" name="bds" path="/jci/bds/bds" autorun="yes" reset_board="yes" retry_count="30" args="-interface dbus" ready_flag="/tmp/bds_ready_flag">|        <service type="process" name="bds" path="/jci/bds/bds" autorun="yes" reset_board="yes" retry_count="30" args="-interface dbus -wcp" ready_flag="/tmp/bds_ready_flag">
+        <service type="jci_service" name="jciBCA" path="/jci/bca/svcjcibca.so" autorun="yes" retry_count="6" save_blocking="no" reset_board="yes" save_at_shutdown="yes" save_timeout="30000">|        <service type="jci_service" name="jciBCA" path="/jci/bca/svcjcibca.so" autorun="yes" retry_count="6" args="wcp" save_blocking="no" reset_board="yes" save_at_shutdown="yes" save_timeout="30000">
+        <service type="jci_service" name="blm_nms_svc" path="/jci/nms/blm_nms.so" autorun="yes" retry_count="6" reset_board="yes" save_at_shutdown="yes" save_blocking="no" save_timeout="3500" >|        <service type="jci_service" name="blm_nms_svc" path="/jci/nms/blm_nms.so" autorun="yes" retry_count="6" reset_board="yes" args="wcp" save_at_shutdown="yes" save_blocking="no" save_timeout="3500" >'
+WCP_USBMGR_LINE='        <service type="jci_service" name="jciUSBMGR" path="/jci/usbmgr/svcjciusbmgr.so" autorun="yes" retry_count="0" reset_board="yes" ping_timeout="90000" args="wcp">'
+WCP_DEP_LINE='            <dependency type="service" value="jciBLMSettings"/>'
+# libjcimod_eem.so writes /tmp/devmgr_config_edit.xml from this master at every boot; @board@
+# becomes TRUE only on the wireless CarPlay board. With wireless CarPlay these two are TRUE.
+DEVMGR_STOCK=54edd9874f89fd7fa497f9a07f1bdb4af4e0ce1f0805f030f827568ff10c99d2   # /etc/devmgr_config_master.xml
+DEVMGR_PATCHED=254f56ad11973c3bb3d4edad9826b18ec4bea291f3f17e6807c476a89dd6c605
+DEVMGR_LINES='<config><name>bWifiSupport</name><value>@board@</value></config>|<config><name>bWifiSupport</name><value>TRUE</value></config>
+<config><name>bOOBSupport</name><value>@board@</value></config>|<config><name>bOOBSupport</name><value>TRUE</value></config>'
+# Original USB hub (plan item "old_hub"): HUB_ENV_LINE right after each of these service lines,
+# as they are with wireless CarPlay on (jciMMUI, devicemanager, jciCARPLAY, bds, jciBCA).
+HUB_LINES='        <service type="jci_service" name="jciMMUI" path="/jci/mmui/svcjcimmui.so" autorun="yes" reset_board="yes" retry_count="0" args="mouse=filtered-mouse0, keyboard=filtered-keyboard0, display=filtered-touchscreen0, wcp">
+        <service type="jci_service" name="devicemanager" path="/jci/devicemanager/libdevicemanager.so" autorun="yes" reset_board="yes" retry_count="0" args="/tmp/devmgr_config_edit.xml">
+        <service type="jci_service" name="jciCARPLAY" path="/jci/carplay/blmjcicarplay.so" autorun="yes" reset_board="yes" retry_count="0" args="wcp" ping_timeout="90000" save_at_shutdown="yes" save_blocking="no" save_timeout="90000" stop_timeout="40000">
+        <service type="process" name="bds" path="/jci/bds/bds" autorun="yes" reset_board="yes" retry_count="30" args="-interface dbus -wcp" ready_flag="/tmp/bds_ready_flag">
+        <service type="jci_service" name="jciBCA" path="/jci/bca/svcjcibca.so" autorun="yes" retry_count="6" args="wcp" save_blocking="no" reset_board="yes" save_at_shutdown="yes" save_timeout="30000">'
+HUB_ENV_LINE='            <environ_var env_name="LD_PRELOAD" env_value="/data_persist/miatoff/hub/miatoff-hub.so"/>'
+HUB_SHA256=0eb57b57a8b85ffd8a191500efd42686a91bc2f03b46e198a43e7f544e00416e   # hub/miatoff-hub.so (hub-shim/build.sh)
+HUB_MODE=644
+USBCLIENT_SHA256=4cba0d3f1dc8ef2723e50bcfb1d78c34f2b5bf590973d6f261da938fb1d6e6f2   # /jci/lib/libjciusbmgr_client.so: the library's calls
+
 # Tests replace the hashes above with those of their fixture files.
 if [ "$MO_TEST" = 1 ] && [ -n "${MO_TEST_OVERRIDES:-}" ]; then
     . "$MO_TEST_OVERRIDES" || exit 1
@@ -556,6 +794,8 @@ SM="$R/jci/sm/${SM_NAME:-sm.conf}"
 # The config that is not running. A backup or edits of it mean the unit switched
 # configs since MiatOff changed it: refused (see backup_state, describe_state).
 case "$SM_NAME" in sm_WCP.conf) SM_OTHER=sm.conf ;; *) SM_OTHER=sm_WCP.conf ;; esac
+WL_NATIVE=0                             # 1: wireless CarPlay is the factory config (sm_WCP.conf)
+[ "$SM_NAME" = sm_WCP.conf ] && WL_NATIVE=1
 SM_STOCK=$(printf '%s\n' "$SM_TABLE" | awk '$1 == "00" { print $2 }')
 SM_PATCHED=$(printf '%s\n' "$SM_TABLE" | awk '$1 == "10" { print $2 }')   # + AA touch
 XML="$R/etc/aap_system_attributes.xml"
@@ -592,6 +832,13 @@ MANIFEST="$STICK_MAPP/MANIFEST"
 RESTORE="$USB/MIATOFF-RESTORE"               # emergency: revert the HMI changes without a dialog
 PLAN="$USB/miatoff-plan.txt"                 # optional: the parts chosen in the PC builder
 TT_SCRIPT="$USB/touchtune/install-patches.sh"   # unmodified TouchTune 1.2.1 release
+DEVMGR="$R/etc/devmgr_config_master.xml"     # Device Manager config master (wireless CarPlay)
+USBCLIENT="$R/jci/lib/libjciusbmgr_client.so"
+HUB_DIR="$R/data_persist/miatoff/hub"        # the original-USB-hub library
+HUB_SO="$HUB_DIR/miatoff-hub.so"             # the path in HUB_ENV_LINE
+HUB_OFF="$HUB_SO.off"
+HUB_NEW="$HUB_DIR/.miatoff-hub.so.new"
+STICK_HUB="$USB/hub/miatoff-hub.so"
 WATCHDOG="$R/sys/class/gpio/Watchdog Disable/value"
 LOG="$USB/miatoff-aa-touch.log"
 REPORT="$USB/aa-touch-state.txt"
@@ -764,7 +1011,7 @@ sm_conf_active() { [ -n "$SM_NAME" ]; }
 cfg_path() {
     case "$1" in
         sm) echo "$SM" ;; xml) echo "$XML" ;; ucp) echo "$UCP" ;; sys) echo "$SYSAPP" ;; list) echo "$LIST2" ;;
-        opera) echo "$OPERA_INI" ;; gap2) echo "$GAP2" ;;
+        opera) echo "$OPERA_INI" ;; gap2) echo "$GAP2" ;; devmgr) echo "$DEVMGR" ;;
     esac
 }
 cfg_sha() {    # cfg_sha <key> <stock|patched>
@@ -776,6 +1023,7 @@ cfg_sha() {    # cfg_sha <key> <stock|patched>
         list:stock) echo "$LIST_STOCK" ;; list:patched) echo "$LIST_PATCHED" ;;
         opera:stock) echo "$OPERA_STOCK" ;; opera:legacy) echo "$OPERA_LEGACY" ;;   # opera:patched: opera_flags_ok
         gap2:stock) echo "$GAP2_STOCK" ;; gap2:patched) echo "$GAP2_PATCHED" ;;
+        devmgr:stock) echo "$DEVMGR_STOCK" ;; devmgr:patched) echo "$DEVMGR_PATCHED" ;;
     esac
 }
 cfg_backup() {  # cfg_backup <key>: where the stock copy is kept
@@ -784,6 +1032,7 @@ cfg_backup() {  # cfg_backup <key>: where the stock copy is kept
         list) echo "$STATE_DIR/List2Ctrl.js.stock" ;;
         opera) echo "$STATE_DIR/opera.ini.stock" ;;
         gap2) echo "$STATE_DIR/stage_gap2.sh.stock" ;;
+        devmgr) echo "$STATE_DIR/devmgr_config_master.xml.stock" ;;
         *) local live; live=$(cfg_path "$1"); echo "$BACKUP/${live##*/}" ;;
     esac
 }
@@ -794,14 +1043,18 @@ attrs_ok() { [ "$CHECK_ATTRS" = 0 ] || [ "$(attrs_of "$1")" = "$CFG_MODE $CFG_OW
 # replaces the file with a fresh CFG_MODE CFG_OWNER one, so the end state is clean. Staged and read-back files use attrs_ok.
 attrs_live_ok() { [ "$CHECK_ATTRS" = 0 ] || [ "$(attrs_of "$1")" = "$CFG_MODE $CFG_OWNER" ] || [ "$(attrs_of "$1")" = "$CFG_MODE 0:0" ]; }
 
-# sm_variant <file>: two chars, AA touch (0 1) and the boot trim char (see
-# SM_TABLE); empty when the file is none of the 64 known sm.conf files.
+# sm_variant <file>: three chars, AA touch (0 1), the boot trim char and wireless CarPlay
+# (0 off, w on, h on with the original-USB-hub library; see SM_TABLE, whose codes leave out
+# a 0 there); empty when the file is none of the known files.
 sm_variant() {
     local d
     is_file "$1" || return 0
     d=$(sha256_of "$1") || return 0
-    printf '%s\n' "$SM_TABLE" | awk -v d="$d" '$2 == d { print $1; exit }'
+    printf '%s\n' "$SM_TABLE" | awk -v d="$d" '$2 == d { c = $1; if (length(c) == 2) c = c "0"; print c; exit }'
 }
+sm_aa() { echo "${1%??}"; }                             # the parts of a variant code
+sm_trim() { local t="${1#?}"; echo "${t%?}"; }
+sm_wl() { echo "${1#??}"; }
 
 # Boot trim helpers. A trim char is a 5-bit mask: 1 DVD/TV, 2 SiriusXM, 4 Pandora,
 # 8 Stitcher, 16 Aha.
@@ -862,8 +1115,8 @@ file_state() {
     fi
     if [ "$1" = sm ]; then
         case "$(sm_variant "$2")" in
-            0?) s=stock ;;
-            1?) s=patched ;;
+            0??) s=stock ;;
+            1??) s=patched ;;
             *) echo unknown; return 0 ;;
         esac
     else
@@ -972,16 +1225,52 @@ aha_transform() {   # aha_transform <src> <dst> <install|remove>
         END { exit (n == 1 && deps == count && !bad) ? 0 : 1 }' "$1" > "$2"
 }
 
+wcp_transform() {   # wcp_transform <src> <dst> <install|remove>: the WCP_LINES, and jciUSBMGR's first dependency
+    awk -v mode="$3" -v lines="$WCP_LINES" -v usb="$WCP_USBMGR_LINE" -v dep="$WCP_DEP_LINE" '
+        BEGIN {
+            n = split(lines, l, "\n")
+            for (i = 1; i <= n; i++) {
+                split(l[i], p, "|")
+                if (mode == "install") map[p[1]] = p[2]
+                else map[p[2]] = p[1]
+            }
+        }
+        skip { skip = 0; if ($0 == dep) { deps++; next } bad = 1 }
+        ($0 in map) {
+            print map[$0]; done[$0]++
+            if (mode == "install" && map[$0] == usb) { print dep; deps++ }
+            if (mode == "remove" && $0 == usb) skip = 1
+            next
+        }
+        { print }
+        END { for (k in map) if (done[k] != 1) exit 1; exit (deps == 1 && !skip && !bad) ? 0 : 1 }' "$1" > "$2"
+}
+
+hub_transform() {   # hub_transform <src> <dst> <install|remove>: HUB_ENV_LINE right after each of the HUB_LINES
+    awk -v mode="$3" -v lines="$HUB_LINES" -v env="$HUB_ENV_LINE" '
+        BEGIN { n = split(lines, l, "\n"); for (i = 1; i <= n; i++) want[l[i]] = 1 }
+        skip { skip = 0; if ($0 == env) { gone++; next } bad = 1 }
+        ($0 in want) { print; done[$0]++; if (mode == "install") print env; else skip = 1; next }
+        $0 == env { bad = 1 }
+        { print }
+        END { for (k in want) if (done[k] != 1) exit 1; exit (!skip && !bad && (mode == "install" || gone == n)) ? 0 : 1 }' "$1" > "$2"
+}
+
 # sm_build <src> <from> <dst> <to>: turn sm.conf variant <from> into <to>
-# (two digits, see sm_variant): first undo every change in <from>, then apply
-# those in <to>. Intermediate steps stay in /tmp (RAM).
+# (three chars, see sm_variant): first undo every change in <from>, then apply
+# those in <to>. Intermediate steps stay in /tmp (RAM). The edits touch
+# different lines, so their order does not change the result.
 sm_step() {         # sm_step <transform> <install|remove>: on sm_build's $a, via $b
     "$1" "$a" "$b" "$2" && mv -f "$b" "$a"
 }
 
 sm_build() {
-    local a="$MO_GUARD/sm.a" b="$MO_GUARD/sm.b" from_aa="${2%?}" from_trim="${2#?}" to_aa="${4%?}" to_trim="${4#?}" g bit
+    local a="$MO_GUARD/sm.a" b="$MO_GUARD/sm.b" from_aa to_aa from_trim to_trim from_wl to_wl g bit
+    from_aa=$(sm_aa "$2"); from_trim=$(sm_trim "$2"); from_wl=$(sm_wl "$2")
+    to_aa=$(sm_aa "$4"); to_trim=$(sm_trim "$4"); to_wl=$(sm_wl "$4")
     cp "$1" "$a" || return 1
+    if [ "$from_wl" = h ] && [ "$to_wl" != h ]; then sm_step hub_transform remove || return 1; fi
+    if [ "$from_wl" != 0 ] && [ "$to_wl" = 0 ] && [ "$WL_NATIVE" = 0 ]; then sm_step wcp_transform remove || return 1; fi
     if [ "$from_aa" != "$to_aa" ]; then
         if [ "$to_aa" = 1 ]; then sm_step sm_transform install || return 1; else sm_step sm_transform remove || return 1; fi
     fi
@@ -999,6 +1288,8 @@ sm_build() {
             else sm_trim_step "$g" install || return 1; fi
         fi
     done
+    if [ "$from_wl" = 0 ] && [ "$to_wl" != 0 ] && [ "$WL_NATIVE" = 0 ]; then sm_step wcp_transform install || return 1; fi
+    if [ "$from_wl" != h ] && [ "$to_wl" = h ]; then sm_step hub_transform install || return 1; fi
     cp "$a" "$3" || return 1
     rm -f "$a"
 }
@@ -1071,13 +1362,18 @@ sys_build() {
 }
 
 delay_transform() { # delay_transform <src> <dst> <install|remove>: the four timings, nothing else
-    awk -v mode="$3" -v lines="$DELAY_LINES" '
+    lines_transform "$1" "$2" "$3" "$DELAY_LINES" "        "
+}
+
+# lines_transform <src> <dst> <install|remove> <"old|new" lines> [indent]: each line once, nothing else.
+lines_transform() {
+    awk -v mode="$3" -v lines="$4" -v indent="$5" '
         BEGIN {
             n = split(lines, l, "\n")
             for (i = 1; i <= n; i++) {
                 split(l[i], p, "|")
-                if (mode == "install") map["        " p[1]] = "        " p[2]
-                else map["        " p[2]] = "        " p[1]
+                if (mode == "install") map[indent p[1]] = indent p[2]
+                else map[indent p[2]] = indent p[1]
             }
         }
         ($0 in map) { print map[$0]; done[$0]++; next }
@@ -1121,6 +1417,7 @@ cfg_transform() {   # cfg_transform <key> <src> <dst> <install|remove>
         list) delay_transform "$2" "$3" "$4" ;;
         opera) opera_transform "$2" "$3" "$4" ;;
         gap2) gap2_transform "$2" "$3" "$4" ;;
+        devmgr) lines_transform "$2" "$3" "$4" "$DEVMGR_LINES" ;;
         *) return 1 ;;
     esac
 }
@@ -1135,7 +1432,7 @@ make_stock() {
     if is_file "$bak" && content_is "$key" "$bak" stock; then
         cp "$bak" "$dst" || return 1
     elif [ "$key" = sm ] && [ -n "$(sm_variant "$live")" ]; then
-        sm_build "$live" "$(sm_variant "$live")" "$dst" 00 || return 1
+        sm_build "$live" "$(sm_variant "$live")" "$dst" 000 || return 1
     elif [ "$key" = sys ] && [ -n "$(sys_variant "$live")" ]; then
         sys_build "$live" "$(sys_variant "$live")" "$dst" 00 || return 1
     elif content_is "$key" "$live" stock; then
@@ -1151,16 +1448,17 @@ make_stock() {
     content_is "$key" "$dst" stock || { log "ERROR: rebuilt stock ${live#"$R"} does not match its hash"; return 1; }
 }
 
-# publish_sm <aa 0|1> <trim char>: sm.conf as that variant. Staged beside the target, verified by hash, renamed atomically.
+# publish_sm <aa 0|1> <trim char> <wireless 0|w|h>: sm.conf as that variant. Staged beside the target, verified by
+# hash, renamed atomically.
 publish_sm() {
-    local want="$1$2" new="${SM%/*}/.${SM##*/}.miatoff.new" tmp="${SM%/*}/.${SM##*/}.miatoff.tmp"
+    local want="$1$2$3" new="${SM%/*}/.${SM##*/}.miatoff.new" tmp="${SM%/*}/.${SM##*/}.miatoff.tmp"
     if [ "$(sm_variant "$SM")" = "$want" ] && attrs_ok "$SM"; then
         log "${SM#"$R"} already variant $want"
         return 0
     fi
     fault stage-sm || return 1
     make_stock sm "$tmp" || return 1
-    sm_build "$tmp" 00 "$new" "$want" || { log "ERROR: cannot build ${SM##*/} variant $want"; return 1; }
+    sm_build "$tmp" 000 "$new" "$want" || { log "ERROR: cannot build ${SM##*/} variant $want"; return 1; }
     rm -f "$tmp"
     chmod "$CFG_MODE" "$new" || return 1
     chown "$CFG_OWNER" "$new" 2>/dev/null || [ "$CHECK_ATTRS" = 0 ] || return 1
@@ -1170,7 +1468,7 @@ publish_sm() {
     mv -f "$new" "$SM" || return 1
     fsync_path "${SM%/*}" || return 1
     [ "$(sm_variant "$SM")" = "$want" ] && attrs_ok "$SM" || { log "ERROR: ${SM##*/} failed read-back"; return 1; }
-    log "published ${SM##*/} variant $want (AA touch $1, boot trim $2:$(trim_list "$2")) ($(sha256_of "$SM"))"
+    log "published ${SM##*/} variant $want (AA touch $1, boot trim $2:$(trim_list "$2"), wireless CarPlay $3) ($(sha256_of "$SM"))"
 }
 
 # publish_sys <code>: systemApp.js as that code (see sys_variant). Staged beside the target,
@@ -1197,7 +1495,7 @@ publish_sys() {
 }
 
 # publish_cfg <key> <stock|patched>: stage beside the target, verify, rename.
-# For sm.conf only the AA-touch part changes; the boot trim stays as it is. For
+# For sm.conf only the AA-touch part changes; the boot trim and wireless CarPlay stay as they are. For
 # systemApp.js (sys) only the Disclaimer edit changes; the menu line stays as it is.
 publish_cfg() {
     local key="$1" want="$2" live new tmp v
@@ -1210,7 +1508,7 @@ publish_cfg() {
     if [ "$key" = sm ]; then
         v=$(sm_variant "$SM")
         [ -n "$v" ] || { log "ERROR: ${SM##*/} is not a known variant"; return 1; }
-        if [ "$want" = patched ]; then publish_sm 1 "${v#?}"; else publish_sm 0 "${v#?}"; fi
+        if [ "$want" = patched ]; then publish_sm 1 "$(sm_trim "$v")" "$(sm_wl "$v")"; else publish_sm 0 "$(sm_trim "$v")" "$(sm_wl "$v")"; fi
         return
     fi
     live=$(cfg_path "$key")
@@ -1262,7 +1560,7 @@ meters_leftovers() {
 
 rootfs_leftovers() {
     meters_leftovers
-    cfg_leftovers sm xml ucp sys list
+    cfg_leftovers sm xml ucp sys list devmgr
     image_leftovers
 }
 
@@ -1353,6 +1651,52 @@ purge_mod_dir() {
     fi
 }
 
+# The original-USB-hub library: absent | on | off | unknown (like the AA shim).
+hub_state() {
+    local on=0 off=0 e
+    if [ -d "$HUB_DIR" ]; then
+        for e in "$HUB_DIR"/* "$HUB_DIR"/.[!.]* "$HUB_DIR"/..?*; do
+            exists "$e" || continue
+            case "$e" in "$HUB_SO"|"$HUB_OFF"|"$HUB_NEW") ;; *) echo unknown; return 0 ;; esac
+        done
+    elif exists "$HUB_DIR"; then
+        echo unknown; return 0
+    fi
+    if exists "$HUB_SO"; then
+        is_file "$HUB_SO" && [ "$(sha256_of "$HUB_SO")" = "$HUB_SHA256" ] || { echo unknown; return 0; }
+        on=1
+    fi
+    if exists "$HUB_OFF"; then
+        is_file "$HUB_OFF" && [ "$(sha256_of "$HUB_OFF")" = "$HUB_SHA256" ] || { echo unknown; return 0; }
+        off=1
+    fi
+    case "$on$off" in 00) echo absent ;; 10) echo on ;; 01) echo off ;; *) echo unknown ;; esac
+}
+
+stage_hub_off() {
+    if [ ! -d "$HUB_DIR" ]; then
+        mkdir -p "$HUB_DIR" || return 1
+        fsync_path "${HUB_DIR%/*}" || return 1
+    fi
+    fault stage-hub || return 1
+    case "$(hub_state)" in
+        off) ;;
+        on) shim_rename "$HUB_SO" "$HUB_OFF" || return 1 ;;
+        absent) copy_verified "$STICK_HUB" "$HUB_NEW" "$HUB_OFF" "$HUB_SHA256" "$HUB_MODE" || return 1 ;;
+        *) log "ERROR: original-hub library state $(hub_state)"; return 1 ;;
+    esac
+    log "staged the inactive original-hub library in ${HUB_DIR#"$R"}"
+}
+
+purge_hub_dir() {
+    rm -f "$HUB_SO" "$HUB_OFF" "$HUB_NEW" || return 1
+    if [ -d "$HUB_DIR" ]; then
+        rmdir "$HUB_DIR" || { log "ERROR: ${HUB_DIR#"$R"} holds other files"; return 1; }
+        rmdir "${HUB_DIR%/*}" 2>/dev/null || true
+        fsync_path "$R/data_persist/" || return 1
+    fi
+}
+
 # ---------------------------------------------------------------- backup
 
 backup_state() {    # absent | valid | invalid
@@ -1407,7 +1751,7 @@ remove_state_dir() {
         rm -f "$BACKUP/$SM_OTHER" || return 1
         rmdir "$BACKUP" || return 1
     fi
-    for key in sys list opera gap2; do
+    for key in sys list opera gap2 devmgr; do
         live=$(cfg_backup "$key")
         rm -f "$live" "$live.new" || return 1
     done
@@ -1423,9 +1767,11 @@ remove_state_dir() {
 # ---------------------------------------------------------------- state
 
 S_SM= S_XML= S_UCP= S_SHIM= S_CONF= S_BACKUP= S_TT= S_TRIM= S_DISC= S_MENU= S_DELAY= S_SAFETY= S_SENSORS= S_METERS= FOREIGN= LEFTOVERS= STATE=
+S_WL= S_DEVMGR= S_HUB= S_WIRELESS= S_OLDHUB=
 # refresh_state: sets the S_* component states and STATE (AA touch), which is
 # one of stock | installed | disabled | partial | unknown, S_TRIM (boot trim char, see SM_TABLE;
-# unknown), S_DISC (startup warning), S_MENU (the menu code: 0 = Entertainment sources not hidden, w = on with
+# unknown), S_WIRELESS (wireless CarPlay: off | on | native | partial | unknown; native = the unit runs sm_WCP.conf),
+# S_OLDHUB (original-USB-hub library: off | on | partial | unknown), S_DISC (startup warning), S_MENU (the menu code: 0 = Entertainment sources not hidden, w = on with
 # nothing hidden, else the trim char of the groups hidden; unknown) and S_DELAY (list delay): stock | patched |
 # unknown, S_SAFETY (camera text) and S_SENSORS (parking sensors): stock | patched | partial | unknown. Runs in the main shell.
 refresh_state() {
@@ -1437,8 +1783,10 @@ refresh_state() {
     S_SENSORS=$(image_set_state sensors)
     S_METERS=$(meters_state)
     S_TRIM=$(sm_variant "$SM")
-    S_TRIM=${S_TRIM#?}
-    S_TRIM=${S_TRIM:-unknown}
+    if [ -n "$S_TRIM" ]; then S_WL=$(sm_wl "$S_TRIM"); S_TRIM=$(sm_trim "$S_TRIM"); else S_WL=unknown S_TRIM=unknown; fi
+    S_DEVMGR=$(file_state devmgr "$DEVMGR")
+    S_HUB=$(hub_state)
+    wireless_state
     S_XML=$(file_state xml "$XML")
     S_UCP=$(file_state ucp "$UCP")
     S_SHIM=$(shim_state)
@@ -1468,6 +1816,32 @@ refresh_state() {
     fi
 }
 
+# wireless_state: S_WIRELESS and S_OLDHUB from S_WL, S_DEVMGR and S_HUB.
+wireless_state() {
+    if [ "$S_WL" = unknown ] || [ "$S_DEVMGR" = unknown ]; then
+        S_WIRELESS=unknown
+    elif [ -n "$(cfg_leftovers devmgr)" ]; then
+        S_WIRELESS=partial
+    elif [ "$WL_NATIVE" = 1 ]; then
+        if [ "$S_DEVMGR" = stock ]; then S_WIRELESS=native; else S_WIRELESS=partial; fi
+    elif [ "$S_WL:$S_DEVMGR" = 0:stock ]; then
+        S_WIRELESS=off
+    elif [ "$S_WL" != 0 ] && [ "$S_DEVMGR" = patched ]; then
+        S_WIRELESS=on
+    else
+        S_WIRELESS=partial
+    fi
+    if [ "$S_WL" = unknown ] || [ "$S_HUB" = unknown ]; then
+        S_OLDHUB=unknown
+    elif [ "$S_WL:$S_HUB" = h:on ]; then
+        S_OLDHUB=on
+    elif [ "$S_WL" != h ] && [ "$S_HUB" = absent ] && ! exists "$HUB_DIR"; then
+        S_OLDHUB=off                    # a staged copy or an empty folder left by a cut run: partial
+    else
+        S_OLDHUB=partial
+    fi
+}
+
 aa_files_stock() {
     [ "$S_SM $S_XML $S_UCP $S_SHIM $S_CONF" = "stock stock stock absent absent" ] && ! exists "$MOD_DIR"
 }
@@ -1475,7 +1849,8 @@ aa_files_stock() {
 # A feature that is on, half done or unknown: its backup in STATE_DIR must stay.
 other_features_on() {
     [ "$S_TRIM" != 0 ] || [ "$S_DISC" != stock ] || [ "$S_MENU" != 0 ] || [ "$S_METERS" != off ] || [ "$S_DELAY" != stock ] || \
-        [ "$S_SAFETY" != stock ] || [ "$S_SENSORS" != stock ]
+        [ "$S_SAFETY" != stock ] || [ "$S_SENSORS" != stock ] || \
+        { [ "$S_WIRELESS" != off ] && [ "$S_WIRELESS" != native ]; } || [ "$S_OLDHUB" != off ]
 }
 
 report_state() {
@@ -1502,6 +1877,10 @@ describe_state() {
     printf 'list delay:   %s (patched = shorter)\n' "$S_DELAY"
     printf 'camera text:  %s (patched = blank safety text)\n' "$S_SAFETY"
     printf 'sensors:      %s (patched = semi-transparent parking sensors%s)\n' "$S_SENSORS" "$(sensor_car_note)"
+    printf 'wireless:     %s (sm config %s, devmgr_config_master.xml %s; native = the unit runs sm_WCP.conf)\n' "$S_WIRELESS" \
+        "$(case "$S_WL" in 0) echo stock ;; w|h) echo wireless ;; *) echo unknown ;; esac)" "$S_DEVMGR"
+    printf 'old hub:      %s (library %s, sm config %s)\n' "$S_OLDHUB" "$S_HUB" \
+        "$(case "$S_WL" in h) echo preloads ;; unknown) echo unknown ;; *) echo 'no preload' ;; esac)"
     printf 'meters:       %s (app %s, userscripts %s, opera.ini %s, fps.js %s%s)\n' "$S_METERS" "$(area_state app)" \
         "$(userjs_state)" "$(file_state opera "$OPERA_INI")" "$(fps_state)" "$(exists "$MJS_LEGACY" && echo ', 1.0 folder present')"
     f=$(userjs_consumers)
@@ -1516,7 +1895,8 @@ describe_state() {
     [ -z "$LEFTOVERS" ] || printf 'leftovers:    %s\n' $LEFTOVERS
     f=$(meters_leftovers)
     [ -z "$f" ] || printf 'meters left:  %s\n' $f
-    for f in "$SM" "$XML" "$UCP" "$BLM" "$AAP" "$SHIM" "$SHIM_OFF" "$CONF" "$COMMON" "$SYSAPP" "$LIST2" "$OPERA_INI" "$GAP2" "$FPS" "$FPS_OFF"; do
+    for f in "$SM" "$XML" "$UCP" "$BLM" "$AAP" "$SHIM" "$SHIM_OFF" "$CONF" "$COMMON" "$SYSAPP" "$LIST2" "$OPERA_INI" "$GAP2" "$FPS" "$FPS_OFF" \
+        "$DEVMGR" "$USBCLIENT" "$HUB_SO" "$HUB_OFF"; do
         exists "$f" || continue
         printf '  %s  %s  %s\n' "$(sha256_of "$f" || echo -)" "$(attrs_of "$f")" "${f#"$R"}"
     done
@@ -1622,7 +2002,7 @@ do_remove() {
     purge_mod_dir || return 1
     # The boot trim and the warning patch are independent; their backups stay while they are on.
     refresh_state
-    if [ "$(sm_variant "$SM")" = 00 ] && ! other_features_on; then
+    if [ "$(sm_variant "$SM")" = 000 ] && ! other_features_on; then
         remove_state_dir || return 1
     fi
     refresh_state
@@ -1643,7 +2023,7 @@ do_trim() {         # do_trim <boot trim char: see SM_TABLE>
         ensure_backup || return 1
     fi
     root_rw || return 1
-    if ! publish_sm "${v%?}" "$1"; then
+    if ! publish_sm "$(sm_aa "$v")" "$1" "$(sm_wl "$v")"; then
         # sm.conf is unchanged (the rename is the only write); clean up.
         remove_rootfs_leftovers
         root_ro
@@ -2022,6 +2402,9 @@ revert_hmi() {
     { [ "$S_MENU" != 0 ] && [ "$S_MENU" != unknown ]; } && { do_menu 0 || ok=1; }
     refresh_state
     [ "$S_DELAY" = patched ] && { do_delay stock || ok=1; }
+    if [ "$(hub_state)" = on ]; then      # it is loaded by the HMI: off by one rename on /data_persist
+        shim_rename "$HUB_SO" "$HUB_OFF" || ok=1
+    fi
     return $ok
 }
 
@@ -2418,6 +2801,107 @@ do_trim_on() { do_trim f; }
 do_trim_aha() { do_trim v; }
 do_trim_off() { do_trim 0; }
 
+# ---------------------------------------------------------------- wireless CarPlay
+# Two files: devmgr_config_master.xml (Wi-Fi and out-of-band pairing offered) and sm.conf (the
+# wireless CarPlay arguments). On: the Device Manager file first, sm.conf last. Off: sm.conf
+# first. Either file alone is a unit that boots as before (each is a factory value of the
+# wireless CarPlay board). The original-hub library goes first (do_hub_off).
+
+do_wireless() {     # do_wireless <on | off>
+    local v
+    v=$(sm_variant "$SM")
+    [ -n "$v" ] || { log "ERROR: ${SM##*/} is not a known variant"; return 1; }
+    [ "$WL_NATIVE" = 0 ] || [ "$1" = off ] || { log "ERROR: wireless CarPlay is the factory config of this unit"; return 1; }
+    [ "$(sm_wl "$v")" != h ] || { log "ERROR: the original-hub library is on; it goes first"; return 1; }
+    if [ "$1" = on ]; then
+        ensure_backup || return 1
+        ensure_file_backup devmgr || return 1
+        root_rw || return 1
+        publish_cfg devmgr patched && publish_sm "$(sm_aa "$v")" "$(sm_trim "$v")" w || { wireless_failed; return 1; }
+    else
+        root_rw || return 1
+        if [ "$WL_NATIVE" = 0 ]; then
+            publish_sm "$(sm_aa "$v")" "$(sm_trim "$v")" 0 || { wireless_failed; return 1; }
+        fi
+        publish_cfg devmgr stock || { wireless_failed; return 1; }
+        remove_rootfs_leftovers || return 1
+    fi
+    root_ro || return 1
+    refresh_state
+    if [ "$S_DEVMGR" = stock ]; then
+        rm -f "$(cfg_backup devmgr)" "$(cfg_backup devmgr).new" || return 1
+        if aa_files_stock && ! other_features_on; then
+            remove_state_dir || return 1     # nothing of MiatOff is left on the unit
+        fi
+        refresh_state
+    fi
+    case "$1:$S_WIRELESS" in on:on|off:off|off:native) return 0 ;; esac
+    log "ERROR: after wireless CarPlay $1: wireless CarPlay $S_WIRELESS"
+    return 1
+}
+
+wireless_failed() { # the rename is each file's only write: clean up what was staged
+    remove_rootfs_leftovers
+    root_ro
+    refresh_state
+}
+
+do_wireless_on() { do_wireless on; }
+do_wireless_off() { do_wireless off; }
+
+# Original USB hub: the library is staged inactive, sm.conf gets the preloads (to a missing
+# file, which glibc ignores), and one rename on /data_persist turns it on. Off: that rename
+# back first. The five services have reset_board="yes"; see hub-shim/miatoff-hub.c for why the
+# library cannot take them down.
+do_hub_on() {
+    local v d
+    d=$(sha256_of "$USBCLIENT") && [ "$d" = "$USBCLIENT_SHA256" ] || \
+        { log "ERROR: /jci/lib/libjciusbmgr_client.so is not the analysed build (${d:-unreadable})"; return 1; }
+    [ "$(sha256_of "$STICK_HUB")" = "$HUB_SHA256" ] || { log "ERROR: hub/miatoff-hub.so on the stick is missing or damaged"; return 1; }
+    v=$(sm_variant "$SM")
+    [ -n "$v" ] || { log "ERROR: ${SM##*/} is not a known variant"; return 1; }
+    [ "$S_WIRELESS" = on ] || [ "$S_WIRELESS" = native ] || { log "ERROR: the original-hub library needs wireless CarPlay on"; return 1; }
+    ensure_backup || return 1
+    stage_hub_off || return 1               # inactive: nothing loads it yet
+    root_rw || return 1
+    if ! publish_sm "$(sm_aa "$v")" "$(sm_trim "$v")" h; then
+        wireless_failed
+        return 1
+    fi
+    root_ro || return 1
+    fault activate-hub || return 1
+    shim_rename "$HUB_OFF" "$HUB_SO" || return 1   # the one step that turns it on
+    refresh_state
+    [ "$S_OLDHUB" = on ] || { log "ERROR: after the original-hub install: $S_OLDHUB"; return 1; }
+}
+
+do_hub_off() {
+    local v
+    if [ "$(hub_state)" = on ]; then
+        shim_rename "$HUB_SO" "$HUB_OFF" || return 1   # first: no service loads it any more
+    fi
+    v=$(sm_variant "$SM")
+    [ -n "$v" ] || { log "ERROR: ${SM##*/} is not a known variant"; return 1; }
+    if [ "$(sm_wl "$v")" = h ]; then
+        root_rw || return 1
+        if [ "$WL_NATIVE" = 1 ]; then
+            publish_sm "$(sm_aa "$v")" "$(sm_trim "$v")" 0 || { wireless_failed; return 1; }
+        else
+            publish_sm "$(sm_aa "$v")" "$(sm_trim "$v")" w || { wireless_failed; return 1; }
+        fi
+        root_ro || return 1
+    fi
+    purge_hub_dir || return 1
+    refresh_state
+    if aa_files_stock && ! other_features_on; then
+        remove_state_dir || return 1
+        refresh_state
+    fi
+    [ "$S_OLDHUB" = off ] || { log "ERROR: after the original-hub removal: $S_OLDHUB"; return 1; }
+}
+
+wireless_label() { case "$S_WIRELESS" in native) echo "on (factory)" ;; partial) echo incomplete ;; *) echo "$S_WIRELESS" ;; esac; }
+
 # trim_<group>_<on|off>: one group of the boot trim.
 trim_group_char() { # trim_group_char <action>: the trim char after the action
     local rest="${1#trim_}" g dir bit n
@@ -2471,8 +2955,8 @@ do_enable() {
 
 # ---------------------------------------------------------------- plan
 # miatoff-plan.txt holds the end state chosen in the PC builder, one key=value per
-# line: touchtune, aa_touch, meters, warning, menu, delay, safety, sensors, trim_dvdtv, trim_sirius, trim_pandora,
-# trim_stitcher, trim_aha = install | remove | keep. Every run offers the next step that
+# line: touchtune, aa_touch, meters, warning, menu, delay, safety, sensors, wireless, old_hub, trim_dvdtv, trim_sirius,
+# trim_pandora, trim_stitcher, trim_aha = install | remove | keep. Keys a plan does not name are keep. Every run offers the next step that
 # differs from the unit's current state, so the plan is followed one confirmed
 # step (and one restart) at a time. An invalid plan is ignored.
 
@@ -2481,7 +2965,8 @@ plan_valid() {
     awk '
         /^[ \t\r]*(#|$)/ { next }
         { gsub(/[ \t\r]/, ""); split($0, kv, "="); k = kv[1]; v = kv[2]
-          if (k == "touchtune" || k == "aa_touch" || k == "meters" || k == "warning" || k == "menu" || k == "delay" || k == "safety" || k == "sensors")
+          if (k == "touchtune" || k == "aa_touch" || k == "meters" || k == "warning" || k == "menu" || k == "delay" || k == "safety" || k == "sensors" || \
+              k == "wireless" || k == "old_hub")
               ok = (v == "install" || v == "remove" || v == "keep")
           else if (k == "trim_dvdtv" || k == "trim_sirius" || k == "trim_pandora" || k == "trim_stitcher" || k == "trim_aha")
               ok = (v == "install" || v == "remove" || v == "keep")
@@ -2530,12 +3015,15 @@ do_trim_plan() {
 }
 
 # plan_candidates <state>: the plan's steps in a safe order, removals first
-# (AA touch before TouchTune), then installs (TouchTune before AA touch).
+# (AA touch before TouchTune, the original-hub library before wireless CarPlay), then
+# installs (TouchTune before AA touch, wireless CarPlay before the original-hub library).
 plan_candidates() {
     local aa tt me wa g v
     aa=$(plan_get aa_touch); tt=$(plan_get touchtune); me=$(plan_get meters)
     wa=$(plan_get warning)
     [ "$aa" = remove ] && echo remove
+    [ "$(plan_get old_hub)" = remove ] && echo hub_off
+    [ "$(plan_get wireless)" = remove ] && echo wireless_off
     [ "$(plan_get delay)" = remove ] && echo delay_off
     [ "$(plan_get safety)" = remove ] && echo safety_off
     [ "$(plan_get sensors)" = remove ] && echo sensors_off
@@ -2550,6 +3038,8 @@ plan_candidates() {
     [ "$(plan_get delay)" = install ] && echo delay_on
     [ "$(plan_get safety)" = install ] && echo safety_on
     [ "$(plan_get sensors)" = install ] && echo sensors_on
+    [ "$(plan_get wireless)" = install ] && echo wireless_on
+    [ "$(plan_get old_hub)" = install ] && echo hub_on
     [ "$tt" = install ] && is_file "$TT_SCRIPT" && echo tt_install
     if [ "$aa" = install ]; then
         case "$1" in disabled) echo enable ;; *) echo install ;; esac
@@ -2609,6 +3099,10 @@ plan_text() {
         sensors_off) echo "stock parking sensors" ;;
         meters_on) echo "install Meters" ;;
         meters_off) echo "remove Meters" ;;
+        wireless_on) echo "turn wireless CarPlay on" ;;
+        wireless_off) echo "turn wireless CarPlay off" ;;
+        hub_on) echo "wireless CarPlay with the original USB hub" ;;
+        hub_off) echo "remove the original-USB-hub library" ;;
         *) echo "$1" ;;
     esac
 }
@@ -2644,6 +3138,19 @@ plan_blockers() {   # plan_blockers <state>: why a wanted step cannot run now, o
     if [ "$(plan_get meters)" != keep ] && [ "$S_METERS" = unknown ]; then
         echo "opera.ini, stage_gap2.sh or fps.js is not a known version (Meters)."
     fi
+    case "$(plan_get wireless):$S_WIRELESS" in
+        install:unknown|remove:unknown) echo "${SM##*/} or devmgr_config_master.xml is not a known version (wireless CarPlay)." ;;
+        remove:native) echo "Wireless CarPlay is built into this unit and stays on." ;;
+        remove:*) [ "$S_OLDHUB" = off ] || [ "$(plan_get old_hub)" = remove ] || \
+            echo "Wireless CarPlay stays on while the original-USB-hub library is on." ;;
+    esac
+    case "$(plan_get old_hub):$S_OLDHUB" in
+        install:unknown|remove:unknown) echo "${SM##*/} or /data_persist/miatoff/hub is not a known version (original USB hub)." ;;
+        install:off|install:partial)
+            [ "$(sha256_of "$USBCLIENT" 2>/dev/null)" = "$USBCLIENT_SHA256" ] || echo "The car's USB manager library is not the analysed version (original USB hub)."
+            [ "$(sha256_of "$STICK_HUB" 2>/dev/null)" = "$HUB_SHA256" ] || echo "The original-USB-hub library is not on this stick."
+            case "$S_WIRELESS" in on|native) ;; *) [ "$(plan_get wireless)" = install ] || echo "The original-USB-hub library needs wireless CarPlay." ;; esac ;;
+    esac
     if [ "$S_TRIM" = unknown ]; then
         for g in dvdtv sirius pandora stitcher aha; do
             case "$(plan_get "trim_$g")" in install|remove) echo "${SM##*/} is not a known version (boot trim)."; break ;; esac
@@ -2670,7 +3177,7 @@ EOF
 plan_button() {     # plan_button <action>: INSTALL for steps that add something, REMOVE for those that undo it
     case "$1" in
         trim_plan) [ -n "$(plan_trim_diff on)" ] && echo INSTALL || echo REMOVE ;;
-        remove|tt_remove|meters_off|disc_on|menu_off|delay_off|safety_off|sensors_off|trim_off|trim_*_off) echo REMOVE ;;
+        remove|tt_remove|meters_off|disc_on|menu_off|delay_off|safety_off|sensors_off|wireless_off|hub_off|trim_off|trim_*_off) echo REMOVE ;;
         *) echo INSTALL ;;
     esac
 }
@@ -2702,7 +3209,7 @@ choose_action() {   # choose_action <state>: prints the action
     # Main menu: Android Auto touch or the extras. An unfinished AA run is
     # handled first.
     if [ "$1" != partial ]; then
-        a=$(ask "ANDROID AUTO" EXTRA CANCEL "MiatOff\n\nAndroid Auto touch: $1\nBoot trim: $(trim_name "$S_TRIM")\nStartup warning: $(disc_label)\nMeters: $(meters_label)\n\nChoose a component.") || return 1
+        a=$(ask "ANDROID AUTO" EXTRA CANCEL "MiatOff\n\nAndroid Auto touch: $1\nBoot trim: $(trim_name "$S_TRIM")\nStartup warning: $(disc_label)\nMeters: $(meters_label)\nWireless CarPlay: $(wireless_label)\n\nChoose a component.") || return 1
         case "$a" in
             0) ;;
             1) choose_extra; return ;;
@@ -2915,6 +3422,14 @@ action_allowed() {  # action_allowed <state> <action>
         stock:sensors_off|installed:sensors_off|disabled:sensors_off) [ "$S_SENSORS" = patched ] || [ "$S_SENSORS" = partial ]; return ;;
         stock:meters_on|installed:meters_on|disabled:meters_on) [ "$S_METERS" = off ] || [ "$S_METERS" = partial ]; return ;;
         stock:meters_off|installed:meters_off|disabled:meters_off) [ "$S_METERS" = on ] || [ "$S_METERS" = partial ]; return ;;
+        stock:wireless_on|installed:wireless_on|disabled:wireless_on)
+            [ "$WL_NATIVE" = 0 ] && { [ "$S_WIRELESS" = off ] || [ "$S_WIRELESS" = partial ]; } && [ "$S_WL" != h ]; return ;;
+        stock:wireless_off|installed:wireless_off|disabled:wireless_off)
+            { [ "$S_WIRELESS" = on ] || [ "$S_WIRELESS" = partial ]; } && [ "$S_WL" != h ] && [ "$S_HUB" = absent ]; return ;;
+        stock:hub_on|installed:hub_on|disabled:hub_on)
+            { [ "$S_OLDHUB" = off ] || [ "$S_OLDHUB" = partial ]; } && { [ "$S_WIRELESS" = on ] || [ "$S_WIRELESS" = native ]; } && \
+                [ "$(sha256_of "$USBCLIENT" 2>/dev/null)" = "$USBCLIENT_SHA256" ] && [ "$(sha256_of "$STICK_HUB" 2>/dev/null)" = "$HUB_SHA256" ]; return ;;
+        stock:hub_off|installed:hub_off|disabled:hub_off) [ "$S_OLDHUB" = on ] || [ "$S_OLDHUB" = partial ]; return ;;
     esac
     return 1
 }
@@ -3018,12 +3533,13 @@ fi
 report_state
 
 # Emergency route for a broken HMI (where a dialog may not show): take back
-# Meters, the startup-warning patch and the list delay, then restart. Triggered by the file
+# Meters, the startup-warning patch and the list delay, turn the original-hub
+# library off (it is loaded by the HMI), then restart. Triggered by the file
 # MIATOFF-RESTORE on the stick, or by two failed dialogs while one is on.
 hmi_emergency() {
-    log "EMERGENCY ($1): reverting the HMI changes (Meters, startup warning, hidden menu entries, list delay)"
-    if [ "$S_METERS" = off ] && [ "$S_DISC" != patched ] && [ "$S_MENU" = 0 ] && [ "$S_DELAY" != patched ]; then
-        log "nothing to revert: Meters off, the startup warning and list delay stock; no restart"
+    log "EMERGENCY ($1): reverting the HMI changes (Meters, startup warning, hidden menu entries, list delay) and turning the original-hub library off"
+    if [ "$S_METERS" = off ] && [ "$S_DISC" != patched ] && [ "$S_MENU" = 0 ] && [ "$S_DELAY" != patched ] && [ "$S_HUB" != on ]; then
+        log "nothing to revert: Meters off, the startup warning and list delay stock, no original-hub library; no restart"
         exit 0
     fi
     if revert_hmi; then log "HMI changes reverted"; else log "ERROR: HMI revert incomplete"; fi
@@ -3062,7 +3578,7 @@ if [ "$MO_TEST" != 1 ] || [ "$COMMANDER_TEST_DIALOGS" = 1 ]; then
 fi
 if ! ACTION=$(choose_action "$STATE"); then
     usb_present || { log "USB removed during the prompt; nothing done"; exit 0; }
-    if [ "$S_METERS" = off ] && [ "$S_DISC" != patched ] && [ "$S_MENU" = 0 ] && [ "$S_DELAY" != patched ]; then
+    if [ "$S_METERS" = off ] && [ "$S_DISC" != patched ] && [ "$S_MENU" = 0 ] && [ "$S_DELAY" != patched ] && [ "$S_HUB" != on ]; then
         log "ERROR: dialog failed; nothing done"
         exit 1
     fi
@@ -3148,6 +3664,10 @@ case "$ACTION" in
     sensors_off) done_text="The parking sensor graphics are back to stock." ;;
     meters_on) done_text="Meters is under Applications.\nThe collector starts at every boot." ;;
     meters_off) done_text="Meters has been removed." ;;
+    wireless_on) done_text="Wireless CarPlay is on (experimental).\nPair the iPhone over Bluetooth." ;;
+    wireless_off) done_text="Wireless CarPlay is off again." ;;
+    hub_on) done_text="Wireless CarPlay works with the\noriginal USB hub (experimental)." ;;
+    hub_off) done_text="The original-USB-hub library\nhas been removed." ;;
 esac
 log "done: $ACTION, state $STATE; requesting SafeReboot"
 # Wording only: with a plan that still has a step for the new state, the USB stays in.

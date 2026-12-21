@@ -45,6 +45,8 @@ FILES = {
     "wcp_stock": b"wcp stock", "wcp_aa_trim": b"wcp aa trim", "wcp_other": b"other wcp",
     "blm": b"blm", "aap": b"aap",
     "list_stock": b"list stock", "list_patched": b"list patched",
+    "devmgr_stock": b"devmgr stock", "devmgr_patched": b"devmgr patched", "usbclient": b"usb manager client",
+    "sm_wireless": b"sm wireless", "sm_all": b"sm aa trim aha wireless hub", "wcp_hub": b"wcp hub",
 }
 SAFETY = {f"SafetyText_{i}.png": b"stock image %d" % i for i in range(3)}
 BLANK = b"blank image"
@@ -58,15 +60,17 @@ for pin_name, key in (("COMMON_STOCK", "common_stock"), ("COMMON_PATCHED", "comm
                       ("OPERA_STOCK", "opera_stock"), ("OPERA_LEGACY", "opera_legacy"),
                       ("GAP2_STOCK", "gap2_stock"), ("GAP2_PATCHED", "gap2_patched"),
                       ("SM_STOCK", "sm_stock"), ("SM_PATCHED", "sm_patched"),
-                      ("LIST_STOCK", "list_stock"), ("LIST_PATCHED", "list_patched")):
+                      ("LIST_STOCK", "list_stock"), ("LIST_PATCHED", "list_patched"),
+                      ("DEVMGR_STOCK", "devmgr_stock"), ("DEVMGR_PATCHED", "devmgr_patched"),
+                      ("USBCLIENT_SHA256", "usbclient")):
     PIN[pin_name] = sha(FILES[key])
 # 0f = the four groups, 0v = all five, 05 = DVD/TV + Pandora only
 PIN["SM_TABLE"] = "\n".join(f"{code} {sha(FILES[key])}" for code, key in (
     ("00", "sm_stock"), ("10", "sm_patched"), ("0f", "sm_trim"), ("1f", "sm_aa_trim"),
-    ("0v", "sm_trim_aha"), ("1v", "sm_aa_trim_aha"), ("05", "sm_custom")))
+    ("0v", "sm_trim_aha"), ("1v", "sm_aa_trim_aha"), ("05", "sm_custom"), ("00w", "sm_wireless"), ("1vh", "sm_all")))
 # sm_WCP.conf (wireless CarPlay): its own table
 PIN["SM_WCP_TABLE"] = "\n".join(f"{code} {sha(FILES[key])}" for code, key in (
-    ("00", "wcp_stock"), ("1f", "wcp_aa_trim")))
+    ("00", "wcp_stock"), ("1f", "wcp_aa_trim"), ("00h", "wcp_hub")))
 
 # systemApp.js: <warning 0|1><menu code>; 08 = Stitcher hidden in the Entertainment menu
 PIN["SYS_TABLE"] = "\n".join(f"{code} {sha(FILES[key])}" for code, key in (
@@ -77,12 +81,14 @@ PIN["SENSOR_TABLE"] = "\n".join(f"{name} {sha(data)} {sha(SENSOR_NEW[name])}" fo
 PATHS = {"/jci/gui/common/js/Common.js": "common", "/jci/gui/apps/system/js/systemApp.js": "sys",
          "/etc/aap_system_attributes.xml": "xml", "/etc/aap_system_attributes_UCP.xml": "ucp",
          "/jci/opera/opera_home/opera.ini": "opera", "/jci/scripts/stage_gap2.sh": "gap2", "/jci/sm/sm.conf": "sm",
-         "/jci/sm/sm_WCP.conf": "wcp", "/jci/gui/common/controls/List2/js/List2Ctrl.js": "list"}
+         "/jci/sm/sm_WCP.conf": "wcp", "/jci/gui/common/controls/List2/js/List2Ctrl.js": "list",
+         "/etc/devmgr_config_master.xml": "devmgr"}
+HUB_LS = "/data_persist/miatoff/hub:\n-rw-r--r--    1 0        0            4100 Jan  1 00:00 miatoff-hub.so\n"
 
 
 def make_dump(base: Path, name="001-full-up10s", mode="full", state="stock", sm="sm_stock", wcp="wcp_stock", fw="74.00.324",
               active="/jci/sm/sm.conf", persist="rw", tools="md5=md5sum sha256=openssl", preload="", images=None, sensors=None,
-              **override) -> Path:
+              persist_ls="", usbclient=FILES["usbclient"], **override) -> Path:
     d = base / name
     (d / "runtime").mkdir(parents=True)
     (d / "SUMMARY.txt").write_text(f"MiatOff dump 1.3.0\nmode:             {mode}\nfirmware:         {fw}\n"
@@ -90,7 +96,7 @@ def make_dump(base: Path, name="001-full-up10s", mode="full", state="stock", sm=
     (d / "runtime/ps.txt").write_text(f"  252 cmu  0:02 {{[SM]MainThread}} /jci/sm/sm -f {active} -e /tmp/e\n")
     (d / "runtime/proc-mounts.txt").write_text(f"/dev/x /tmp/mnt/data_persist relfs {persist},noatime 0 0\n")
     (d / "runtime/ld_preload.tsv").write_text(preload)
-    (d / "runtime/data_persist-ls.txt").write_text("")
+    (d / "runtime/data_persist-ls.txt").write_text(persist_ls)
     if mode != "full":
         return d
     rows = ["path\tsize\tmode uid gid\tcksum\tmd5\tsha256"]
@@ -110,7 +116,10 @@ def make_dump(base: Path, name="001-full-up10s", mode="full", state="stock", sm=
         target = d / "static/files/jci/nativegui/images" / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-    for unit_path, content in (("/jci/aapa/blmjciaapa.so", FILES["blm"]), ("/usr/bin/aap_service", FILES["aap"])):
+    for unit_path, content in (("/jci/aapa/blmjciaapa.so", FILES["blm"]), ("/usr/bin/aap_service", FILES["aap"]),
+                               ("/jci/lib/libjciusbmgr_client.so", usbclient)):
+        if content is None:
+            continue
         rows.append(f"{unit_path}\t1\t755 1000 1000\t1:1\tx\t{sha(override.get(unit_path, content))}")
     (d / "inventory").mkdir()
     (d / "inventory/key-files.tsv").write_text("\n".join(rows) + "\n")
@@ -132,7 +141,7 @@ def main():
         check(v["overall"] == "supported" and all(s == "available" for s in states(v).values()),
               "stock unit: supported, everything available")
 
-        v = verdict(make_dump(base / "b", state="patched", sm="sm_aa_trim_aha"))
+        v = verdict(make_dump(base / "b", state="patched", sm="sm_all", persist_ls=HUB_LS))
         check(set(states(v).values()) == {"installed"} and v["overall"] == "supported",
               "everything installed is recognised")
         check(states(v)["trim_aha"] == "installed" and states(v)["trim_stitcher"] == "installed", "all five trims are installed at level v")
@@ -177,8 +186,13 @@ def main():
         # Wireless CarPlay: the Service Manager runs sm_WCP.conf, so that file decides.
         wcp = "/jci/sm/sm_WCP.conf"
         v = verdict(make_dump(base / "wcp", active=wcp))
-        check(v["overall"] == "supported" and set(states(v).values()) == {"available"},
-              "sm_WCP.conf active and stock: supported, everything available")
+        check(v["overall"] == "supported" and states(v).pop("wireless") == "blocked"
+              and set(s for k, s in states(v).items() if k != "wireless") == {"available"}
+              and "built in" in v["components"]["wireless"]["detail"],
+              "sm_WCP.conf active and stock: supported, everything available, wireless CarPlay already built in")
+        v = verdict(make_dump(base / "wcp-hub", active=wcp, wcp="wcp_hub", persist_ls=HUB_LS))
+        check(states(v)["old_hub"] == "installed" and states(v)["aa_touch"] == "available",
+              "sm_WCP.conf with the original-hub library: installed")
         v = verdict(make_dump(base / "wcp2", active=wcp, state="patched", wcp="wcp_aa_trim"))
         check(states(v)["aa_touch"] == "installed" and states(v)["trim_stitcher"] == "installed"
               and states(v)["trim_aha"] == "available", "sm_WCP.conf variant 1f: AA touch and four trims installed")
@@ -226,9 +240,35 @@ def main():
         v = verdict(make_dump(base / "list", **{"list": b"other"}))
         check(states(v)["delay"] == "blocked" and states(v)["warning"] == "available", "an unknown List2Ctrl.js blocks only the delay")
 
-        v = verdict(make_dump(base / "ours", preload="3492\tL_jciAAPA\tLD_PRELOAD=" + cd.OURS_PRELOAD + "\n",
-                              state="patched", sm="sm_aa_trim"))
-        check(v["overall"] == "supported", "our own LD_PRELOAD is not foreign")
+        v = verdict(make_dump(base / "ours", preload="3492\tL_jciAAPA\tLD_PRELOAD=" + cd.OURS_PRELOAD[0] + "\n"
+                              + "".join(f"{pid}\tL_{name}\tLD_PRELOAD={cd.OURS_PRELOAD[1]}\n" for pid, name in
+                                        ((410, "jciMMUI"), (412, "devicemanager"), (430, "jciCARPLAY"), (431, "bds"), (440, "jciBCA"))),
+                              state="patched", sm="sm_all", persist_ls=HUB_LS))
+        check(v["overall"] == "supported", "our own LD_PRELOADs (AA touch shim, original-hub library) are not foreign")
+
+        # Wireless CarPlay and the original-hub library
+        v = verdict(make_dump(base / "wl1", sm="sm_wireless", devmgr=FILES["devmgr_patched"]))
+        check(states(v)["wireless"] == "installed" and states(v)["old_hub"] == "available"
+              and states(v)["aa_touch"] == "available" and states(v)["trim_dvdtv"] == "available",
+              "wireless CarPlay on (00w + patched Device Manager master): installed, the rest stock")
+        v = verdict(make_dump(base / "wl2", sm="sm_wireless"))
+        check(states(v)["wireless"] == "partial", "wireless lines without the Device Manager edit: partial")
+        v = verdict(make_dump(base / "wl3", devmgr=FILES["devmgr_patched"]))
+        check(states(v)["wireless"] == "partial", "Device Manager edit without the wireless lines: partial")
+        v = verdict(make_dump(base / "wl4", devmgr=b"other devmgr"))
+        check(states(v)["wireless"] == "blocked" and states(v)["aa_touch"] == "available",
+              "an unknown Device Manager master blocks only wireless CarPlay")
+        v = verdict(make_dump(base / "wl5", sm="sm_wireless", devmgr=FILES["devmgr_patched"], usbclient=b"other build"))
+        check(states(v)["old_hub"] == "blocked" and states(v)["wireless"] == "installed",
+              "an unknown USB manager library blocks only the original-hub library")
+        v = verdict(make_dump(base / "wl6", usbclient=None))
+        check(states(v)["old_hub"] == "not checked" and v["overall"] == "incomplete" and "1.6.0" in
+              v["components"]["old_hub"]["detail"], "a dump without the USB manager library hash (before 1.6.0) is incomplete")
+        v = verdict(make_dump(base / "wl7", sm="sm_all", devmgr=FILES["devmgr_patched"],
+                              persist_ls=HUB_LS.replace("miatoff-hub.so", "miatoff-hub.so.off")))
+        check(states(v)["old_hub"] == "partial", "the hub library renamed off (MIATOFF-RESTORE): partial")
+        v = verdict(make_dump(base / "wl8", sm="sm_wireless", devmgr=FILES["devmgr_patched"], persist_ls=HUB_LS))
+        check(states(v)["old_hub"] == "partial", "the hub library active without the preloads: partial")
 
         v = verdict(make_dump(base / "snap", mode="snapshot"))
         check(v["overall"] == "incomplete" and set(states(v).values()) == {"not checked"},
