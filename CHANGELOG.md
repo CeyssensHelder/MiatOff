@@ -20,6 +20,14 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
   Mazda file is changed. A changed choice shows a note until a Meters stick carries it. *Not tested by us:* anything in
   a car; it was tested in Chromium against the unit's own `StatusBarCtrl.js` and in the installer simulator.
 
+### Fixed
+
+- **Clock instrument showing another time than the head unit**
+  ([report](https://github.com/CeyssensHelder/MiatOff/pull/68#issuecomment-7870848438)): the clock on custom Meters pages
+  used the browser's clock, which can differ from the time on Mazda's status bar. It now shows the status bar's time and
+  date, and uses the browser's clock only for the seconds in between, or when Mazda has sent no time. Update Meters
+  (REPAIR) with a new install stick to get it. *Not tested by us:* in a car.
+
 ## v1.0.5-rc.1
 
 Pre-release: a clock and stopwatch instrument for Meters, a no-caption choice for bigger instruments, car outline colours
