@@ -581,7 +581,7 @@ esac
 
     car.extra["COMMANDER_PROFILES"] = f"'cmu150_EU {sha(dialog.read_bytes())} 0003:0000:0000:0000 + 01 012'"
     profile = car.extra["COMMANDER_PROFILES"]
-    car.extra["COMMANDER_PROFILES"] = profile.replace("cmu150_EU", "cmu150_NA")
+    car.extra["COMMANDER_PROFILES"] = profile.replace("cmu150_EU", "cmu150_XX")
     r = car.run("")
     check(r.returncode == 0 and not calls.exists() and car.digest() == before,
           "the same dialog hash on an unqualified firmware flavor stays on touch")
