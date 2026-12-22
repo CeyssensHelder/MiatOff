@@ -56,6 +56,27 @@ MZD-AIO's 20 `HorizontalSensors` arc images are much smaller than the v74 ones (
 were made for an older layout; 7 of its images are identical to stock. **Built (04-11-2026)** with the 44 that fit
 (20 `VerticalSensors`, 24 `MiniView`; `SENSOR_TABLE`). Which view the MX-5 uses is not known yet; not tested in the car.
 
+## Status bar date
+Issue [#57](https://github.com/CeyssensHelder/MiatOff/issues/57) asked for the day and month next to the status-bar
+clock, as MZD-AIO offered.
+
+### On this unit (74.00.324, dumps 001 and 003, read with the owner's permission for this feature only)
+- The status bar is `StatusBarCtrl` (`/jci/gui/common/controls/StatusBar/js/StatusBarCtrl.js`, sha256
+  `bd9e4e3d…22873a7`, the same in both dumps), made once by `Common.addControls` and refreshed (`_refresh`) on a
+  language change. The clock is one `div.StatusBarCtrlClock`: `right: 12px`, `top: 1px`, 114 × 62 px, 40 px
+  Tipperary Semibold, right-aligned (`StatusBarCtrl.css`, sha256 `97466fd1…e6e8a91`). The status icons sit left of
+  it in two 29 px rows ending at x = 685, the screen title runs from x = 117 to 537.
+- MMUI sends the time through `Common.updateSbClock(ms)` → `statusBar.updateClock(ms)`, which writes `HH:MM`
+  (or `h:MM` in 12-hour mode, without AM/PM) as the clock's text. Until the first message an internal one-minute
+  timer (`_updateClock`, from `new Date()`) does the same. In the Android Auto and CarPlay contexts both write an
+  empty clock.
+- **Built (14-12-2026):** a userscript (`meters/js/miatoff-statusbar-date.js`, installed with Meters) wraps
+  `updateClock` and `_updateClock` when the control registers. After Mazda's code wrote the time, it shows that time
+  at 34 px with the date at 20 px below it, both inside the 114 × 62 clock box, so nothing else on the bar moves.
+  The date is taken from the same time value. No Mazda file is changed; without the userscript the bar is stock.
+  Tested in Chromium against the real `StatusBarCtrl.js` and CSS from the dump (`statusdate-car.spec.mjs`); not
+  tested in a car.
+
 ## Related small tweaks (from AIO and similar tools)
 - Camera warning text removed
 - List wrapping / menu loops ("Improved List Loop")

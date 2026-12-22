@@ -8,6 +8,18 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ## Unreleased
 
+### New
+
+- **Date under the status-bar clock** ([#57](https://github.com/CeyssensHelder/MiatOff/issues/57)): under **Choose
+  tweaks > Interface > Meters**, *Date under the status bar clock* puts the day and month under the time on Mazda's own
+  status bar, as `30/11`, `Mo 30/11`, `11/30` or `Mo 11/30` (default: off). The time is drawn a little smaller (34 px
+  instead of 40 px) so both lines fit in the clock's own place; the icons and the screen title do not move. The date
+  comes from the same value as the time, and it is hidden where Mazda hides the clock (Android Auto, CarPlay). It goes
+  on the car with Meters, as a userscript beside the Meters and Home menu ones (`userjs/miatoff-statusbar-date.js`),
+  so Meters *Install*/*Update* (REPAIR) puts it on, changes it or takes it off, and removing Meters removes it. No
+  Mazda file is changed. A changed choice shows a note until a Meters stick carries it. *Not tested by us:* anything in
+  a car; it was tested in Chromium against the unit's own `StatusBarCtrl.js` and in the installer simulator.
+
 ## v1.0.5-rc.1
 
 Pre-release: a clock and stopwatch instrument for Meters, a no-caption choice for bigger instruments, car outline colours

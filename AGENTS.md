@@ -20,6 +20,7 @@ for what the project does, then this file for how to change it safely.
 | `collector/`, `meters/`, `meters-app/` | Live vehicle data and the Meters gauges. |
 | `dev/` | Synthetic drive → unchanged collector → real Meters UI; loopback-only preview ([dev/README.md](dev/README.md)). |
 | `meters/designer/`, `tools/meters_designer.py`, `tools/meters_library.py` | Meters Designer: page editor and the builder's Custom pages library ([docs/15](docs/15-meters-designer.md)). |
+| `meters/js/miatoff-statusbar-date.js`, `tools/status_date.py` | Status bar date: a userscript that wraps Mazda's `StatusBarCtrl` clock; travels in the Meters payload like the Home menu ([docs/05](docs/05-ui-tweaks.md#status-bar-date)). |
 | `meters/js/miatoff-home.js`, `tools/home_menu.py` | Home menu: the car's userscript that wraps Mazda's `MainMenuCtrl`, and the design validation, built-in menus and car files. It travels in the Meters payload; never edit Mazda's Home files ([docs/17](docs/17-unified-designer.md#home-menu-in-the-car)). |
 | `meters/js/custom.js` | The car's ES5 port of the designer renderer for the CUSTOM group; pages come from the generated `custom-pages.js`. Keep it in step with `renderer.mjs` (a parity test checks). |
 | `packaging/` | PyInstaller recipe and the check that a packaged app matches the source. |
@@ -53,6 +54,7 @@ python tools/tests/test_check_dump.py
 python tools/tests/test_stickkit.py                                                  # Linux only (fixture paths contain ':')
 python tools/tests/test_drives.py
 python tools/tests/test_home_menu.py                                                  # Home menu designs, car files, library
+python tools/tests/test_status_date.py                                                # status bar date formats and payload
 python tools/tests/test_stickflow.py
 python tools/tests/test_stickwriter.py
 python tools/tests/test_stickdoctor.py                                                 # the stick doctor; every installer ERROR needs plain words
