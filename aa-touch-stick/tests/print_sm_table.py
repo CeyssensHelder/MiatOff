@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Print the 64-variant table for a stock SM config (sm.conf or sm_WCP.conf).
+"""Print the 128-variant table for a stock SM config (sm.conf or sm_WCP.conf).
 
 Uses the same Python edits the simulator tests cross-check against the awk in
 aa-touch.sh, so the output can be pasted into SM_TABLE or SM_WCP_TABLE.

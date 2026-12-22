@@ -40,6 +40,7 @@ COMPONENTS = [
     ("trim_pandora", "Stop Pandora at boot"),
     ("trim_stitcher", "Stop Stitcher at boot"),
     ("trim_aha", "Stop Aha at boot"),
+    ("gracenote", "Stop Gracenote at boot"),
     ("warning", "Startup warning"),
     ("menu", "Hide trimmed sources in the Entertainment menu"),
     ("delay", "Shorter list delay"),
@@ -49,6 +50,7 @@ COMPONENTS = [
 ]
 
 TRIM_KEYS = ["trim_dvdtv", "trim_sirius", "trim_pandora", "trim_stitcher", "trim_aha"]  # bits 1, 2, 4, 8, 16
+SM_KEYS = [*TRIM_KEYS, "gracenote"]  # the parts of the SM config besides AA touch: bits 1, 2, 4, 8, 16, 32
 TRIM_DIGITS = "0123456789abcdefghijklmnopqrstuv"
 
 # State words used in the report and by the GUI.
@@ -74,12 +76,14 @@ SM_CONFIGS = {"/jci/sm/sm.conf": "SM_TABLE", "/jci/sm/sm_WCP.conf": "SM_WCP_TABL
 
 
 def sm_variants(pin: dict, table: str = "SM_TABLE") -> dict:
-    """sha256 of the SM config -> (AA touch installed, trim mask: 1 DVD/TV, 2 SiriusXM, 4 Pandora, 8 Stitcher, 16 Aha)."""
+    """sha256 of the SM config -> (AA touch installed, mask: the boot trim 1 DVD/TV, 2 SiriusXM, 4 Pandora,
+    8 Stitcher, 16 Aha, and 32 Gracenote off). The code's first char is AA touch + 2 for Gracenote off."""
     out = {}
     for line in pin.get(table, "").splitlines():
         parts = line.split()
-        if len(parts) == 2 and len(parts[0]) == 2 and parts[0][1] in TRIM_DIGITS:
-            out[parts[1]] = (parts[0][0] == "1", TRIM_DIGITS.index(parts[0][1]))
+        if len(parts) == 2 and len(parts[0]) == 2 and parts[0][0] in "0123" and parts[0][1] in TRIM_DIGITS:
+            first = int(parts[0][0])
+            out[parts[1]] = (first % 2 == 1, TRIM_DIGITS.index(parts[0][1]) | (32 if first >= 2 else 0))
     return out
 
 
@@ -259,11 +263,11 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
     ucp = state_of(dump.sha("/etc/aap_system_attributes_UCP.xml"), pin.get("UCP_STOCK"), pin.get("UCP_PATCHED"))
     if sm_digest is None or UNCHECKED in (xml, ucp):
         comps["aa_touch"] = {"state": UNCHECKED, "detail": "needs a FULL dump"}
-        for key in TRIM_KEYS:
+        for key in SM_KEYS:
             comps[key] = {"state": UNCHECKED, "detail": "needs a FULL dump"}
     elif variant is None or "unknown" in (xml, ucp):
         comps["aa_touch"] = {"state": BLOCKED, "detail": f"{sm_name} or an AAP XML is not a known version"}
-        for key in TRIM_KEYS:
+        for key in SM_KEYS:
             comps[key] = {"state": BLOCKED, "detail": f"{sm_name} is not a known version"}
     else:
         aa_on, mask = variant
@@ -276,10 +280,10 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
             comps["aa_touch"] = result(AVAILABLE, "all three files are stock")
         else:
             comps["aa_touch"] = {"state": PARTIAL, "detail": "some files patched, some stock: run the stick's REMOVE/FINISH"}
-        for bit, key in zip((1, 2, 4, 8, 16), TRIM_KEYS):
+        for bit, key in zip((1, 2, 4, 8, 16, 32), SM_KEYS):
             on = bool(mask & bit)
             comps[key] = result(INSTALLED if on else AVAILABLE, "off at boot" if on else "starts as usual")
-    for key in ("aa_touch", *TRIM_KEYS):
+    for key in ("aa_touch", *SM_KEYS):
         if comps[key]["state"] in (AVAILABLE, INSTALLED, PARTIAL):
             for path in (sm_path, "/etc/aap_system_attributes.xml", "/etc/aap_system_attributes_UCP.xml"):
                 attrs = dump.attrs(path)

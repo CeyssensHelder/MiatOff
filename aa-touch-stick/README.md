@@ -74,9 +74,10 @@ each of those services goes from `autorun="yes"` to `autorun="no"`; nothing else
   also waited on that, so the order stays the same (about 1 s earlier). These are the only four references to
   `blm_ira_aha` in the text files of the dump (the binaries were not searched). Without that decoupling
   those phases would never start.
-- The trim is made of five independent groups: DVD/TV, SiriusXM, Pandora, Stitcher and Aha. `sm.conf` therefore has 64
-  exact variants (AA touch off/on × 32 combinations of the groups), all pinned by sha256 in `SM_TABLE` and checked in the
-  tests against an independent Python implementation. The in-car TRIM menu offers the three common levels (off, the four
+- The trim is made of five independent groups: DVD/TV, SiriusXM, Pandora, Stitcher and Aha. With Gracenote (below)
+  `sm.conf` therefore has 128 exact variants (AA touch off/on × Gracenote on/off × 32 combinations of the groups), all
+  pinned by sha256 in `SM_TABLE` and checked in the tests against an independent Python implementation
+  (`tests/print_sm_table.py` makes the table from a stock file). The in-car TRIM menu offers the three common levels (off, the four
   groups, all five); single groups are chosen in the PC builder's plan. Every action only changes its own part:
   installing or removing AA leaves the trim, and vice versa. A trim change is one atomic `mv`; an aborted run leaves
   `sm.conf` unchanged and REMOVE cleans up the rest.
@@ -96,6 +97,37 @@ each of those services goes from `autorun="yes"` to `autorun="no"`; nothing else
   (`StatusMenuVisible`). The same file holds the startup-warning edit; the two are independent and `SYS_TABLE` pins all
   66 combinations (`tests/print_sys_table.py` makes it). An unknown `systemApp.js` does not block the trim, the menu is
   then left alone. `MIATOFF-RESTORE` shows the entries again. Tested on a 2017 Mazda6 (74.00.324EU, `systemApp.js` variant `1v`).
+
+## Gracenote off (builder item, experimental)
+Asked for in [#61](https://github.com/CeyssensHelder/MiatOff/issues/61): Gracenote, the music database built into the
+unit, sometimes shows wrong track names or cover art over the tags and art in the files. Firmware 74.00.324 has no
+setting for it (the "album art" choice in some Mazda manuals is not in this firmware's screens). So the builder item
+**Gracenote**, plan key `gracenote` (`install` = off at boot, `remove` = on again, `keep`), stops the service, in the
+`sm.conf` the Service Manager runs, with three line edits:
+
+| Line | Stock | Gracenote off |
+|---|---|---|
+| `gracenote_server` | `autorun="yes"` | `autorun="no"` |
+| `jciBTMUSIC` (Bluetooth audio) | `reset_board="yes"` | `reset_board="no"` |
+| its wait line | `value="gracenote_server"` | `value="stage_usb"` |
+
+- `jciBTMUSIC` is the only service that waits for `gracenote_server` (the only reference in `sm.conf` and
+  `sm_WCP.conf`). It waits for `stage_usb` instead, which `gracenote_server` itself waited for, so the start order stays.
+- `reset_board="no"` on `jciBTMUSIC` is a safety net: if Bluetooth audio cannot live without the server, the unit loses
+  Bluetooth audio after its six retries instead of restarting over and over. That is the same choice the AA-touch edit
+  makes for `jciAAPA`.
+- The database (`/resources/gracenotedb/`, read-only), the server and its config are not touched.
+- The actions are `gracenote_off` and `gracenote_on`; each is one atomic `mv` of `sm.conf`, like a trim step, and
+  leaves AA touch and the boot trim as they are. Turning it on again gives the stock lines back byte for byte.
+- While it is off, the main menu shows *Gracenote: off* and **EXTRA → TRIM** offers **GRACENOTE → RESTORE**. Turning it
+  off is only possible with a plan from the PC builder. A stick with a plan shows no menu: use one without
+  `miatoff-plan.txt`.
+- An empty file `MIATOFF-RESTORE` on the stick also turns it on again, [without a dialog](#emergency-route-miatoff-restore).
+- **Not tried in a car yet.** Unknown: whether USB audio (`jciUSBM`, which has `reset_board="yes"` and does not wait for
+  Gracenote at boot) copes with the server being absent when it looks up a track, and whether it then shows the tags
+  from the files. **After turning it off, test:** USB music with tags and embedded cover art, Bluetooth audio, and a
+  few restarts. If the unit restarts on its own while a music stick is in, pull that stick out, then run a stick with
+  the file `MIATOFF-RESTORE`, or with `gracenote=remove` in its plan (builder: Gracenote → *Start again*).
 
 ## Startup warning (menu EXTRA → WARNING)
 Removes the warning ("disclaimer") at startup, like MZD-AIO's "No More Disclaimer". Details and how the
@@ -204,10 +236,10 @@ is in [meters-app/README.md](../meters-app/README.md), the research in [docs/13]
 Meters, the warning patch and the list delay change the Mazda menu itself (Opera). If something goes wrong there,
 the stick's dialog may no longer appear. Therefore:
 - Put an **empty file `MIATOFF-RESTORE`** in the root of the stick. The script then puts Meters, the
-  warning patch and the list delay back to stock **without a dialog** and restarts the unit. AA touch, TouchTune and the trim stay in place.
+  warning patch, the list delay and Gracenote back to stock **without a dialog** and restarts the unit. AA touch, TouchTune and the trim stay in place.
   If there is nothing to restore, it does nothing (no restart). Remove the file afterwards.
 - If the dialog fails while Meters or the warning patch is installed, the script tries again after 10 s.
-  If that fails too, the same emergency route follows.
+  If that fails too, the same emergency route follows, except that Gracenote stays as it is.
 
 ## One stick for TouchTune and AA touch
 The stick holds the **unmodified** TouchTune 1.2.1 release in `touchtune/` (byte-identical to
@@ -224,8 +256,8 @@ the stick offers **REMOVE TT** (TouchTune's own REMOVE).
 
 ## Plan from the PC builder (`miatoff-plan.txt`)
 `python miatoff_gui.py` writes your choices to the stick as `miatoff-plan.txt`, one `key=value` per line:
-`touchtune`, `aa_touch`, `meters`, `warning`, `menu`, `trim_dvdtv`, `trim_sirius`, `trim_pandora`, `trim_stitcher` and
-`trim_aha` take `install`, `remove` or `keep`. In the car, the dialog first offers the next step that differs from the unit's current state
+`touchtune`, `aa_touch`, `meters`, `warning`, `menu`, `delay`, `safety`, `sensors`, `gracenote`, `trim_dvdtv`,
+`trim_sirius`, `trim_pandora`, `trim_stitcher` and `trim_aha` take `install`, `remove` or `keep`. In the car, the dialog first offers the next step that differs from the unit's current state
 (**INSTALL** or **REMOVE**, and **CANCEL**). Removals come first (AA touch before TouchTune), then installs (TouchTune
 before AA touch). All boot trim choices of the plan are one step (one `sm.conf`, one restart), so a stock unit with
 everything chosen takes five steps: TouchTune, boot trim, startup warning, Meters, touch in Android Auto. Each step is confirmed and restarts the unit; leave the stick in for the next one. A stick with a
@@ -311,7 +343,8 @@ The dump stick (1.0.1) now also shows the contents of `/data_persist` (before, o
 
 ## Recovery ladder if something doesn't work
 0. The Mazda menu acts strangely after Meters or the warning patch: an empty file **`MIATOFF-RESTORE`** on the
-   stick (see [Emergency route](#emergency-route-miatoff-restore)).
+   stick (see [Emergency route](#emergency-route-miatoff-restore)). The same file helps if the unit misbehaves with
+   Gracenote off.
 1. **DISABLE** with this stick (only a rename on `/data_persist`).
 2. **REMOVE** with this stick (everything back byte-exact).
 3. The unit comes up, but the state is "unknown": send `aa-touch-state.txt` and the log; force nothing.

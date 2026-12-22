@@ -8,6 +8,16 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ## Unreleased
 
+### New
+
+- **Gracenote off** ([#61](https://github.com/CeyssensHelder/MiatOff/issues/61)): a builder item (plan key `gracenote`)
+  that stops `gracenote_server`, the music database behind track names and cover art, from starting at boot, so the
+  unit can only use the tags and art in the music files. `jciBTMUSIC`, the one service that waits for it, waits for
+  `stage_usb` instead and no longer restarts the unit if it fails. One `sm.conf` step with its own
+  undo: from the builder, the car's menu (EXTRA → TRIM, shown while it is off) or an empty file `MIATOFF-RESTORE` on
+  the stick. `SM_TABLE` and `SM_WCP_TABLE` now pin 128 variants. **Not tested in a car yet**: whether USB and Bluetooth audio then show the tags
+  from the files, and whether USB audio copes without the server, are open.
+
 ## v1.0.5-rc.1
 
 Pre-release: a clock and stopwatch instrument for Meters, a no-caption choice for bigger instruments, car outline colours

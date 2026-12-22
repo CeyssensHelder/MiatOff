@@ -29,6 +29,9 @@ COMPONENTS = [
         ("trim_stitcher", "Stitcher", "Stop Stitcher from starting at boot.", "Stop at boot", "Start again"),
         ("trim_aha", "Aha", "Stop Aha from starting at boot. Three boot stages are re-pointed so voice and calls still start.",
          "Stop at boot", "Start again"),
+        ("gracenote", "Gracenote", "Stop the Gracenote music database from starting at boot, so track names and cover art "
+         "come from your music files. Bluetooth audio waits for USB start-up instead. Not yet tried in a car.",
+         "Stop at boot", "Start again"),
         ("warning", "Startup warning", "Skip the warning screen at startup.", "Skip it", "Show it again"),
     ]),
     ("Interface", [
