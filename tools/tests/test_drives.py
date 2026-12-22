@@ -129,7 +129,24 @@ def test_stick_error_is_not_system_exit():
           "StickError can be caught in a worker thread")
 
 
+def test_write_zip_has_no_long_names():
+    import tempfile
+    import zipfile
+    kit = kits.dump_kit()
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp) / "kit.zip"
+        stickkit.write_zip(kit, target)
+        with zipfile.ZipFile(target) as archive:
+            names = archive.namelist()
+            check(max(map(len, names)) < 40, "no file in a kit ZIP has a name Windows cannot extract")
+            check(archive.read("miatoff-launcher-name.txt").decode() == kit.launcher_name()
+                  and archive.read("miatoff-launcher.dat") == stickkit.launcher_bytes()
+                  and "FINISH-STICK.bat" in names and "FINISH-STICK.ps1" in names,
+                  "the kit ZIP carries the launcher as data and the helper that creates it")
+
+
 def main():
+    test_write_zip_has_no_long_names()
     test_rules()
     test_windows_parsing()
     test_mac_parsing()

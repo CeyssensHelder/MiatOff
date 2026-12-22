@@ -19,6 +19,7 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
   so Meters *Install*/*Update* (REPAIR) puts it on, changes it or takes it off, and removing Meters removes it. No
   Mazda file is changed. A changed choice shows a note until a Meters stick carries it. *Not tested by us:* anything in
   a car; it was tested in Chromium against the unit's own `StatusBarCtrl.js` and in the installer simulator.
+- **Commander knob on the US firmware (`cmu150_NA`, [#62](https://github.com/CeyssensHelder/MiatOff/issues/62)):** the check and install prompts answer to the knob there too, with the EU mapping. A touch-free check stick on a 2017 Mazda3 (US) reported the same stock `jci-dialog` and `Virtual Keyboard` as the EU unit. **Not tested in a car:** the knob mapping itself has not been tried on a US unit.
 
 ### Fixed
 
