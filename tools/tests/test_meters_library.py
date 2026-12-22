@@ -716,11 +716,12 @@ class GuiTests(unittest.TestCase):
         app.drive.current(0)
 
     def run_action(self, gui, app, action, builder):
-        def kit(custom=None, home=None, car=None, sensor_color=None):
+        def kit(custom=None, home=None, car=None, sensor_color=None, date=None):
             builder.custom = custom
             builder.home = home
             builder.car = car
             builder.sensor_color = sensor_color
+            builder.date = date
             return builder
         def job(_label, work, done):  # the same work and result delivery, on this thread
             done(*gui.stickflow.run_captured(work))
@@ -820,6 +821,66 @@ class GuiTests(unittest.TestCase):
         self.run_action(gui, app, "build", builder)
         self.assertIsNone(app.sensor_car.built())
         self.assertEqual(app.sensor_note_label.winfo_manager(), "")
+
+    def test_status_date_picker_persists_and_travels_with_meters(self):
+        gui, app = self.make_app()
+        verdict = {"components": {key: {"state": "available", "detail": ""} for key in gui.KEYS}}
+        verdict["components"]["meters"] = {"state": "installed", "detail": ""}
+        app.apply_verdict(verdict)
+        self.assertEqual(app.status_date.get(), "off")
+        self.assertEqual(app.status_date.built(), "off")
+        app.tabs.select(app.choose_tab)
+        app.date_pick.current(app._date_keys.index("wdm"))
+        app._status_date_picked()
+        self.assertEqual(app.status_date.get(), "wdm")
+        self.assertEqual(app.date_note_label.winfo_manager(), "pack")  # the car has no date yet: Meters must update
+        app.vars["meters"].set("install")
+        app._choices_changed()
+        self.assertEqual(app.date_note_label.winfo_manager(), "")
+        app._refresh_review()
+        self.assertIn("Status bar date: Mo 30/11", [w.cget("text") for w in app.review_lines.winfo_children()])
+        self.pick_stick(app)
+        builder = Mock()
+        builder.verify.return_value = []
+        ask, _info, error, _warn = self.run_action(gui, app, "build", builder)
+        error.assert_not_called()
+        self.assertEqual(builder.date, "wdm")
+        self.assertIn("Status bar date: Mo 30/11", ask.call_args[0][1])
+        self.assertEqual(app.status_date.built(), "wdm")
+        # Another stick with Meters left as-is carries the date the car has, even after the choice changed, so the
+        # car does not see its Meters as outdated; the note says how to bring the new one.
+        app.vars["meters"].set("keep")
+        app.vars["delay"].set("install")
+        app.date_pick.current(app._date_keys.index("dm"))
+        app._status_date_picked()
+        self.assertEqual(app.date_note_label.winfo_manager(), "pack")
+        self.run_action(gui, app, "build", builder)
+        self.assertEqual(builder.date, "wdm")
+        _ask, _info, error, _warn = self.run_action(gui, app, "verify", builder)
+        error.assert_not_called()
+        self.assertEqual(builder.date, "wdm")
+        # Removing Meters takes the date off the car too.
+        app.vars["delay"].set("keep")
+        app.vars["meters"].set("remove")
+        self.run_action(gui, app, "build", builder)
+        self.assertEqual(app.status_date.built(), "off")
+
+    def test_status_date_store(self):
+        library = ml.PageLibrary(self.path / "pages.sqlite3")  # the builder's library, which holds library_meta
+        store = ml.StatusDate(library)
+        self.assertEqual((store.get(), store.built()), ("off", "off"))
+        self.assertEqual(store.set("md"), "md")
+        self.assertEqual(store.get(), "md")
+        self.assertEqual(store.set(None), "off")
+        with self.assertRaises(ValueError):
+            store.set("yyyy")
+        store.mark_built("wmd")
+        self.assertEqual(store.built(), "wmd")
+        store.mark_built(None)
+        self.assertEqual(store.built(), "off")
+        with library.connect() as db:  # a value from a newer builder is read as off, never passed on
+            db.execute("INSERT OR REPLACE INTO library_meta VALUES ('status-date', 'later')")
+        self.assertEqual(store.get(), "off")
 
     def test_broken_library_blocks_a_meters_build_but_not_another_stick(self):
         gui, app = self.make_app()

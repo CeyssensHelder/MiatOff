@@ -31,6 +31,7 @@ import check_dump  # noqa: E402
 import kits  # noqa: E402
 import meters_library  # noqa: E402
 import sensor_car  # noqa: E402
+import status_date  # noqa: E402
 import stickdoctor  # noqa: E402
 import stickkit  # noqa: E402
 import stickui  # noqa: E402
@@ -301,6 +302,7 @@ class App(tk.Tk):
             self._refresh_review()
         self._refresh_car()
         self._refresh_sensor_car()
+        self._refresh_status_date()
         self._update_chrome()
 
     def _update_chrome(self):
@@ -698,6 +700,8 @@ class App(tk.Tk):
             self.car_line_label.pack(fill="x")
             self._sound_row(text)
             self.car_note_label = WrapLabel(text, text="", bg=CARD, fg=WARN, font=SMALL, wraplength=300)
+            self._status_date_row(text)
+            self.date_note_label = WrapLabel(text, text="", bg=CARD, fg=WARN, font=SMALL, wraplength=300)
         if key == "sensors":
             self._sensor_color_row(text)
             self.sensor_note_label = WrapLabel(text, text="", bg=CARD, fg=WARN, font=SMALL, wraplength=300)
@@ -757,6 +761,29 @@ class App(tk.Tk):
         except Exception as error:  # surfaced to the user, never silent
             messagebox.showerror("MiatOff", f"The shift sound choice could not be saved: {error}")
         self._refresh_car()
+
+    def _status_date_row(self, parent):
+        """The date under the status-bar clock, saved at once in the Meters library (StatusDate) and carried in the
+        Meters payload as a userscript."""
+        tk.Label(parent, text=stickflow.STATUS_DATE_LABEL, bg=CARD, fg=MUTED, font=SMALL, anchor="w").pack(fill="x", pady=(6, 0))
+        self._date_keys = [key for key, _ in stickflow.STATUS_DATES]
+        self.date_pick = ttk.Combobox(parent, state="readonly", width=30,
+                                      values=[label for _, label in stickflow.STATUS_DATES])
+        self.date_pick.current(0)
+        self.date_pick.pack(anchor="w")
+        self.date_pick.bind("<<ComboboxSelected>>", lambda _e: self._status_date_picked())
+
+    def _status_date_picked(self):
+        if not hasattr(self, "status_date"):
+            return
+        at = self.date_pick.current()
+        if not (0 <= at < len(self._date_keys)):
+            return
+        try:
+            self.status_date.set(self._date_keys[at])
+        except Exception as error:  # surfaced to the user, never silent
+            messagebox.showerror("MiatOff", f"The status bar date could not be saved: {error}")
+        self._choices_changed()
 
     def _home_row(self, parent):
         """Custom menu: a choice of this builder only (the plan has no key for it). The menu travels in the Meters
@@ -880,6 +907,17 @@ class App(tk.Tk):
             tk.Label(self.review_lines, text=f"Parking sensor car outline: {sensor_car.COLOR_LABELS[color]}",
                      bg=CARD, fg=INK, font=BODY, anchor="w").grid(row=at, column=1, sticky="w", pady=3)
             at += 1
+        if choices.get("meters") == "install":
+            try:
+                date = self.status_date_selection(choices)
+            except Exception:  # the build itself reports this properly
+                date = None
+            if date and date != status_date.OFF:
+                tk.Label(self.review_lines, text="Clock", bg=CARD, fg=MUTED, font=SMALL_BOLD, anchor="w").grid(
+                    row=at, column=0, sticky="w", padx=(0, 18), pady=3)
+                tk.Label(self.review_lines, text=stickflow.status_date_line(date), bg=CARD, fg=INK, font=BODY,
+                         anchor="w").grid(row=at, column=1, sticky="w", pady=3)
+                at += 1
         line = self._home_line()
         if line:
             tk.Label(self.review_lines, text=line[0], bg=CARD, fg=MUTED, font=SMALL_BOLD, anchor="w").grid(
@@ -904,6 +942,7 @@ class App(tk.Tk):
         self.meters_library = meters_library.PageLibrary()
         self.car_profile = meters_library.CarProfile(self.meters_library)
         self.sensor_car = meters_library.SensorCar(self.meters_library)
+        self.status_date = meters_library.StatusDate(self.meters_library)
         self.custom_vars, self.custom_rows = {}, {}
         self._library_signature = None
         self._removed_signature = None
@@ -961,6 +1000,7 @@ class App(tk.Tk):
         self.refresh_custom_meters()
         self._refresh_car()
         self._refresh_sensor_car()
+        self._refresh_status_date()
         self.after(1000, self._poll_custom_meters)
 
     def _build_menu_tab(self):
@@ -1177,6 +1217,38 @@ class App(tk.Tk):
                 raise
             return sensor_car.DEFAULT_COLOR
 
+    def status_date_selection(self, choices: dict):
+        """The status bar date in the Meters payload. Meters Install: the chosen format. Otherwise: the format the
+        last Meters stick carried, so the payload on the stick still matches a Meters already on the car."""
+        if self.checking():
+            return None
+        try:
+            if choices.get("meters") == "install":
+                return self.status_date.get()
+            return self.status_date.built()
+        except Exception:
+            if choices.get("meters") == "install":
+                raise
+            return None
+
+    def _refresh_status_date(self):
+        """The status bar date picker and its update note under Meters."""
+        if not hasattr(self, "status_date") or not hasattr(self, "date_pick"):
+            return
+        try:
+            key, built = self.status_date.get(), self.status_date.built()
+        except Exception:  # a broken library does not block unrelated tweaks
+            return
+        if key in self._date_keys and self.date_pick.current() != self._date_keys.index(key):
+            self.date_pick.current(self._date_keys.index(key))
+        note = stickflow.status_date_update_note(key, built, self.vars["meters"].get())
+        if note:
+            self.date_note_label.configure(text=note)
+            if not self.date_note_label.winfo_manager():
+                self.date_note_label.pack(fill="x", pady=(4, 0))
+        elif self.date_note_label.winfo_manager():
+            self.date_note_label.pack_forget()
+
     def _refresh_sensor_car(self):
         """The car colour picker and update note under Parking sensor graphics."""
         if not hasattr(self, "sensor_car") or not hasattr(self, "sensor_pick"):
@@ -1321,6 +1393,7 @@ class App(tk.Tk):
         self.refresh_custom_meters()
         self._refresh_car()
         self._refresh_sensor_car()
+        self._refresh_status_date()
         self.after(1000, self._poll_custom_meters)
 
     def _custom_meter_toggled(self, key):
@@ -1372,9 +1445,10 @@ class App(tk.Tk):
             return None
         return Path(info.root)
 
-    def kit(self, custom=None, home=None, car=None, sensor_color=None):
-        """The kit of the current page. Only the install stick takes custom pages, a Home menu, a car profile and a sensor colour."""
-        return kits.dump_kit() if self.checking() else kits.install_kit(custom, home, car, sensor_color)
+    def kit(self, custom=None, home=None, car=None, sensor_color=None, date=None):
+        """The kit of the current page. Only the install stick takes custom pages, a Home menu, a car profile, a sensor
+        colour and a status bar date."""
+        return kits.dump_kit() if self.checking() else kits.install_kit(custom, home, car, sensor_color, date)
 
     def run(self, action: str):
         if self.current() in ("prepare", *SECTIONS):  # these pages build no stick
@@ -1428,6 +1502,12 @@ class App(tk.Tk):
             summary += "\n" + stickflow.sound_line((car or {}).get("shiftSound"))
         # The car on the stick, remembered once it is written (so a changed car setup is noticed).
         self._car_mark = (car,) if not checking and choices.get("meters") == "install" else None
+        date = self.status_date_selection(choices)
+        if not checking and choices.get("meters") == "install":
+            summary += "\n" + stickflow.status_date_line(date)
+        # Remembered once written: Install carries the chosen date; Remove takes it off the car with Meters.
+        self._date_mark = ((date,) if not checking and choices.get("meters") == "install" else
+                           (None,) if not checking and choices.get("meters") == "remove" else None)
         sensor_color = self.sensor_color_selection(choices)
         if not checking and choices.get("sensors") == "install":
             summary += "\n" + stickflow.sensor_color_line(sensor_color)
@@ -1435,7 +1515,7 @@ class App(tk.Tk):
             (sensor_color,) if not checking and choices.get("sensors") == "install" else
             (None,) if not checking and choices.get("sensors") == "remove" else None
         )
-        kit = self.kit(custom, home, car, sensor_color)
+        kit = self.kit(custom, home, car, sensor_color, date)
         previous = stickwriter.replaces(target, kit.id_name)
         if previous:
             summary += (f"\n\nThis USB stick holds the MiatOff {previous} files. They will be replaced; "
@@ -1481,6 +1561,13 @@ class App(tk.Tk):
                     self.notice = ("!  USB ready, but the car setup on it could not be remembered: " + str(mark_error), WARN)
                 self._car_mark = None
                 self._refresh_car()
+            if getattr(self, "_date_mark", None) is not None:
+                try:
+                    self.status_date.mark_built(self._date_mark[0])
+                except Exception as mark_error:  # the stick is fine; only the update note may be wrong
+                    self.notice = ("!  USB ready, but the status bar date on it could not be remembered: " + str(mark_error), WARN)
+                self._date_mark = None
+                self._refresh_status_date()
             if getattr(self, "_sensor_mark", None) is not None:
                 try:
                     self.sensor_car.mark_built(self._sensor_mark[0])
@@ -1494,7 +1581,8 @@ class App(tk.Tk):
     def _start_verify(self, target):
         choices = self.choices()
         custom, note = self.custom_selection(choices)
-        kit = self.kit(custom, self.home_selection(), self.car_selection(), self.sensor_color_selection(choices))
+        kit = self.kit(custom, self.home_selection(), self.car_selection(), self.sensor_color_selection(choices),
+                       self.status_date_selection(choices))
         self.start_job("Comparing the USB stick with this version of MiatOff…", lambda: kit.verify(target),
                        lambda problems, error: self._stick_verified(problems, error, note))
 

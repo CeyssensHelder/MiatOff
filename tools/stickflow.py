@@ -12,6 +12,7 @@ import sys
 import threading
 
 import sensor_car
+import status_date
 import stickkit
 
 # (category, [(key, title, description, install label, remove label)])
@@ -220,6 +221,24 @@ def sensor_color_update_note(color: str, built, sensors: str):
         return None
     return ("Your car colour changed since the last stick. Set Parking sensor graphics to Install (Update) to put "
             "the new colour on the car.")
+
+
+# The date under the status-bar clock (status_date.FORMATS), carried in the Meters payload.
+STATUS_DATES = status_date.FORMATS
+STATUS_DATE_LABEL = "Date under the status bar clock:"
+
+
+def status_date_line(key: str) -> str:
+    """The status bar date line on Review and in the build prompt."""
+    return status_date.line(key)
+
+
+def status_date_update_note(key: str, built: str, meters: str):
+    """Why Meters needs an update on the car for a changed status bar date to arrive; None otherwise."""
+    if status_date.require(key) == status_date.require(built) or meters == "install":
+        return None
+    return ("The status bar date changed since the last Meters stick. Set Meters to Install (Update) and press "
+            "REPAIR in the car to put it on the car.")
 
 
 def blocker(page: str, drive, have_check: bool, override: bool, changed: bool, home=None):

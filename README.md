@@ -31,6 +31,7 @@ Mazda6, CX-3, CX-5, CX-8, CX-9) and the Fiat / Abarth 124 Spider, for selected m
 | **Meters** | Gauges under *Applications*: speed, rpm, G-meter, lap timer, fed by the car's own data. No OBD adapter needed. |
 | **Meters Designer** | Design your own Meters pages on the PC. Up to eight show in the car under *Applications → Meters → CUSTOM*. |
 | **Home menu** | Your own Home screen: up to twelve shortcuts with your pictures, positions, knob order and destinations (also Meters, FM, DAB, Bluetooth, Android Auto, CarPlay). Installed with Meters; Mazda's files stay unchanged. |
+| **Status bar date** | The day and month under the clock in Mazda's status bar (`30/11`, `Mo 30/11`, `11/30` or `Mo 11/30`). Chosen under Meters and installed with it; Mazda's files stay unchanged. |
 
 You choose per tweak: **Install**, **Remove** or **Leave as-is**. The tool never changes anything you did not pick.
 

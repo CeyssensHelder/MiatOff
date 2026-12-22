@@ -74,6 +74,15 @@ def test_review_text():
           and "Parking sensor graphics" in stickflow.sensor_color_update_note("red", "white", "keep"),
           "sensor colour update note appears only when the colour changed after a build and sensors is Leave as-is")
     check(stickflow.change_lines({}) == [], "no choices give an empty review")
+    check(stickflow.status_date_line("wdm") == "Status bar date: Mo 30/11"
+          and stickflow.status_date_line(None) == "Status bar date: off", "status bar date line shows an example")
+    check(stickflow.status_date_update_note("off", "off", "keep") is None
+          and stickflow.status_date_update_note("dm", "dm", "keep") is None
+          and stickflow.status_date_update_note("dm", "off", "install") is None
+          and stickflow.status_date_update_note(None, "off", "keep") is None
+          and "REPAIR" in stickflow.status_date_update_note("dm", "off", "keep")
+          and "REPAIR" in stickflow.status_date_update_note("off", "wdm", "remove"),
+          "status bar date update note appears only when the date differs from the last Meters stick and Meters is not Install")
 
 
 def test_dependencies():
