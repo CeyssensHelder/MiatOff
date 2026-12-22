@@ -195,8 +195,9 @@ def test_commander(tmp: Path):
         check(shell_value(dump_sh, name) and shell_value(dump_sh, name) == shell_value(aa_sh, name),
               f"dump.sh {name} is the same as in aa-touch.sh")
     rows = {r.split()[0]: r.split() for r in shell_value(aa_sh, "COMMANDER_PROFILES").splitlines()}
-    check({"cmu150_EU", "cmu150_ADR"} <= set(rows) and rows["cmu150_ADR"][1:] == rows["cmu150_EU"][1:],
-          "the Asian cmu150_ADR flavor has the EU knob profile")
+    check({"cmu150_EU", "cmu150_ADR", "cmu150_NA"} <= set(rows)
+          and all(rows[f][1:] == rows["cmu150_EU"][1:] for f in ("cmu150_ADR", "cmu150_NA")),
+          "the Asian cmu150_ADR and US cmu150_NA flavors have the EU knob profile")
     check(sha(payload.get("miatoff-commander", b"")) == shell_value(aa_sh, "COMMANDER_SHA256")
           and "miatoff-commander.COPYRIGHT" in payload, "check stick carries the pinned Commander helper")
     if DEGRADED:
