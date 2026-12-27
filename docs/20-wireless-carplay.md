@@ -16,8 +16,18 @@ It does not change any Mazda program or library: it edits two configuration file
 ## Which hub
 
 The unit asks the USB manager which hub is fitted (`USBMGR_USBGetHubScheme`, and the `USBMGR_USBHubScheme_enable`
-signal). The answer is a number: 1 = DesayMY14, 2 = DesayMY15, 3 = Clarion, 4 = retrofit. The CarPlay, Bluetooth and HMI
-code offers wireless CarPlay only with scheme 4 (as read in the firmware). The MFi authentication chip is on the CMU board
+signal). The answer is a number, which the USB manager works out from a fixed table of hub USB IDs (vendor, product,
+device class and USB bus; not `bcdDevice`):
+
+| Scheme | Name in the firmware | Hubs in the table |
+|---|---|---|
+| 1 | Desay MY14 | `0424:2640` on bus 2 (any other `0424` hub on bus 2 too) |
+| 2 | Desay MY15 | `0424:4501` on bus 1 |
+| 4 | Clarion MY15 | `0508:b000` or `0508:b001` on bus 2; `0424:4504`, `0508:b000` or `0508:b002` on bus 1 |
+
+There is no scheme 3. The CarPlay, Bluetooth and HMI code offers wireless CarPlay only with scheme 4 (as read in the
+firmware). The CarPlay retrofit hub is expected to be one of the scheme 4
+hubs, but its USB IDs were not checked here. The MFi authentication chip is on the CMU board
 (`/dev/i2css`), not in the hub, so the hub itself is not needed for wireless CarPlay: only its number. With the original
 hub this item alone is not enough; the unit keeps wireless CarPlay off.
 
