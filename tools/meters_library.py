@@ -24,6 +24,7 @@ import sensor_car
 LEGACY_DB = Path(__file__).resolve().parents[1] / ".miatoff" / "custom-meters.sqlite3"
 DB_NAME = "custom-meters.sqlite3"
 SELECTION_NAME = "miatoff-custom-meters.json"
+LAYOUT_EXTENSION = ".miatmeters"
 MAX_DOCUMENT = 8 * 1024 * 1024
 # Keep in step with `fonts` in meters/designer/v3/model.mjs.
 FONTS = ["Arial", "MO Chakra", "MO Mono", "MO Condensed", "MO Sport"]
@@ -526,6 +527,21 @@ def split_pages(project):
     return result
 
 
+def read_layout(path):
+    """Read an online editor layout or a v3 full project backup, not a USB payload."""
+    with Path(path).open("rb") as source:
+        raw = source.read(MAX_DOCUMENT + 1)
+    require(len(raw) <= MAX_DOCUMENT, "Layout exceeds 8 MiB")
+    try:
+        project = json.loads(raw.decode("utf-8"))
+        require(isinstance(project, dict) and project.get("kind") == "MetersSetup" and project.get("version") == 3,
+                "Choose a version 3 Meters layout (.miatmeters or project JSON)")
+        # Components are for editing only. The builder imports just the pages and their assets.
+        return split_pages({**project, "library": []})
+    except (KeyError, TypeError, AttributeError, RecursionError, OverflowError) as error:
+        raise ValueError("Invalid Meters layout") from error
+
+
 class RemovalNotConfirmed(Exception):
     """A sync would retire pages the caller has not confirmed. Nothing was written."""
 
@@ -643,6 +659,48 @@ class PageLibrary(Library):
                 self._put(db, setup, include)
                 changed = True
         return {"group": "Custom", "pages": len(snapshots), "changed": changed, "removed": len(removed)}
+
+    def import_layout(self, path):
+        """Add validated, unselected pages without retiring or replacing anything."""
+        snapshots = read_layout(path)
+        added = 0
+        with self.connect() as db:
+            if not db.in_transaction:
+                db.execute("BEGIN IMMEDIATE")
+            existing = {row["id"]: row["sha256"] for row in db.execute("SELECT id,sha256 FROM custom_pages")}
+            for setup in snapshots:
+                theme = setup["themes"][0]
+                key = theme["id"]
+                digest = hashlib.sha256(encode(setup)).hexdigest()
+                if existing.get(key) == digest:
+                    continue
+                if key in existing:
+                    # Keep the current page. Give the incoming version a stable copy ID.
+                    key = f"screen-{digest[:32]}"
+                    theme["id"] = setup["initialTheme"] = key
+                    theme["pages"][0]["id"] = f"page-import-{digest[:32]}"
+                    validate_setup(setup)
+                    digest = hashlib.sha256(encode(setup)).hexdigest()
+                    if existing.get(key) == digest:
+                        continue
+                    require(key not in existing, "An imported page conflicts with an existing copy")
+                require(len(existing) < 128, "Library is full (128 pages). No pages were imported.")
+                self._put(db, setup, 0)
+                existing[key] = digest
+                added += 1
+        return {"added": added, "unchanged": len(snapshots) - added}
+
+    def remove_page(self, key, digest):
+        """Remove the reviewed version from the active list, with a recoverable copy."""
+        with self.connect() as db:
+            if not db.in_transaction:
+                db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT * FROM custom_pages WHERE id=?", (key,)).fetchone()
+            require(row is not None and row["sha256"] == digest, "This page changed. Refresh the list and try again.")
+            db.execute("INSERT OR IGNORE INTO retired_pages VALUES (?,?,?,?,?)",
+                       (key, digest, row["document"], row["selected"], _now()))
+            db.execute("DELETE FROM custom_pages WHERE id=?", (key,))
+        return row["name"]
 
     def retired_signature(self):
         """Cheap change marker for polling; does not parse any document."""

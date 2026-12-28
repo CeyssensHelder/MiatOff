@@ -2,6 +2,7 @@ import * as P from "./presentation.mjs";
 import { Inspector } from "./inspector.mjs";
 import { Workspace } from "./workspace.mjs";
 import * as E from "./exports.mjs";
+import { layoutDocument, layoutFilename, createLayoutLink, fetchSharedLayout } from "./layout-share.mjs";
 import { allPages, addPage, pageFromStarter, pageSnapshot } from "./pages.mjs";
 import {
   builderSnapshot,
@@ -198,7 +199,7 @@ async function flushSave(checkpoint = null) {
         status(
           dirty
             ? "Newer edits waiting to save"
-            : "Saved " + new Date().toLocaleTimeString(),
+            : savedLabel(),
         );
         channel.postMessage({ revision: persistence.revision, session });
       } catch (e) {
@@ -368,6 +369,9 @@ async function showRecovery(message, original, isConflict = false) {
   });
   await revisions(box);
 }
+function savedLabel(savedAt = Date.now()) {
+  return "Saved " + (document.body.dataset.online ? "in this browser · " : "") + new Date(savedAt).toLocaleTimeString();
+}
 async function boot() {
   try {
     const loaded = await persistence.load();
@@ -379,7 +383,7 @@ async function boot() {
     if (!loaded || loaded.legacy || loaded.raw.version < 3) await flushSave();
     else
       status(
-        "Saved " + new Date(loaded.savedAt ?? Date.now()).toLocaleTimeString(),
+        savedLabel(loaded.savedAt),
       );
   } catch (e) {
     recovery = true;
@@ -1427,6 +1431,82 @@ async function importDocument() {
     $("file").value = "";
   }
 }
+function currentLayout() {
+  const doc = layoutDocument(store.project);
+  doc.initialTheme = theme().id;
+  doc.initialPage = theme().pages.findIndex((p) => p.id === page().id);
+  return doc;
+}
+function downloadLayout(doc) {
+  // Compact JSON keeps downloads within the same 8 MiB limit as the editor.
+  download(JSON.stringify(doc), layoutFilename);
+}
+function layoutActions() {
+  const link = $("layout-share-url"), create = $("layout-share-create"),
+    copy = $("layout-share-copy"), feedback = $("layout-share-status");
+  $("layout-download").onclick = () => {
+    try { downloadLayout(currentLayout()); }
+    catch (e) { status("Layout download failed: " + e.message, true); }
+  };
+  $("layout-share").onclick = () => {
+    $("export-dialog").close();
+    ui.openDialog("layout-share-dialog");
+  };
+  create.onclick = async () => {
+    create.disabled = true;
+    link.hidden = copy.hidden = true;
+    feedback.textContent = "Creating link…";
+    try {
+      link.value = await createLayoutLink(currentLayout());
+      link.hidden = copy.hidden = false;
+      feedback.textContent = "Link ready. Copy it to share this snapshot.";
+    } catch (e) {
+      feedback.textContent = "Could not share layout: " + e.message;
+    } finally { create.disabled = false; }
+  };
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(link.value);
+      feedback.textContent = "Link copied.";
+    } catch {
+      link.focus(); link.select();
+      feedback.textContent = "Copy the selected link.";
+    }
+  };
+}
+async function showSharedLayout(id) {
+  const dialog = $("layout-incoming-dialog"), feedback = $("layout-incoming-status"),
+    load = $("layout-incoming-open"), save = $("layout-incoming-download");
+  ui.openDialog(dialog.id);
+  feedback.textContent = "Loading shared layout…";
+  dialog.addEventListener("close", () => {
+    const url = new URL(location.href);
+    url.searchParams.delete("share");
+    history.replaceState(null, "", url);
+  }, { once: true });
+  try {
+    const raw = await fetchSharedLayout(id);
+    const next = M.validate(await decodeAssets(M.migrate(raw)));
+    const count = allPages(next).length;
+    feedback.textContent = `This snapshot contains ${count} ${count === 1 ? "page" : "pages"}. Your draft is unchanged.`;
+    save.disabled = false;
+    save.onclick = () => downloadLayout(raw);
+    load.disabled = recovery || conflict;
+    load.onclick = () => {
+      if (recovery || conflict) {
+        feedback.textContent = "Resolve the draft conflict or recovery before opening this layout.";
+        return;
+      }
+      command("Open shared layout", () => {
+        store.project = next;
+        store.view = { themeId: next.initialTheme,
+          pageId: next.themes.find((t) => t.id === next.initialTheme).pages[next.initialPage].id,
+          selection: [] };
+      });
+      dialog.close();
+    };
+  } catch (e) { feedback.textContent = "Could not open shared layout: " + e.message; }
+}
 function clonePageIds(t) {
   t = M.clone(t);
   t.id = M.id("theme");
@@ -2052,6 +2132,7 @@ vehicleControls();
 // The builder keeps the designer's car for the built-in Meters styles. Without a builder server
 // (the designer opened on its own) there is nothing to send to, so failures stay quiet.
 async function shareCar() {
+  if (document.body.dataset.online) return false;
   try {
     await sendCarProfile(
       M.clone(store.project.vehicle),
@@ -2075,6 +2156,7 @@ carSetup = new CarSetup({
 $("car-setup-open").onclick = () => carSetup.open();
 $("vehicle-choose-car").onclick = () => carSetup.open();
 actions();
+if (document.body.dataset.online) layoutActions();
 pointerActions();
 ui.init();
 update();
@@ -2132,7 +2214,9 @@ export async function setDesignerActive(active) {
   } else {
     lastFrame = 0;
     invalidate();
-    maybeFirstRun();
+    const sharedId = document.body.dataset.online && new URLSearchParams(location.search).get("share");
+    if (sharedId) void showSharedLayout(sharedId);
+    else maybeFirstRun();
   }
 }
 // The first time the Meters designer is shown, ask for the car. Tests opt in with &setup=1.

@@ -6,6 +6,7 @@ miatoff-dumps/
 .claude/
 .worktrees/
 .miatoff/
+.miatoff-web/
 designer-server*.log
 
 # Built USB sticks and Python cruft

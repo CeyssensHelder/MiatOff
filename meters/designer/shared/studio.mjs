@@ -6,6 +6,17 @@ const $ = (id) => document.getElementById(id),
   tabs = [$("mode-meters"), $("mode-home")],
   homeActions = document.querySelector(".home-actions");
 let meters, home, active, metersCaption;
+const params = new URLSearchParams(location.search);
+const hosted = params.get("online") === "1" || params.get("storage") === "server";
+if (hosted) document.body.dataset.online = "true";
+if (hosted) {
+  // Home storage and the desktop bridge are not part of the hosted milestone.
+  for (const id of ["mode-home", "send-builder", "send-builder-phone"])
+    $(id).hidden = true;
+  $("collection-caption").textContent = "Saved in this browser · simulated data";
+  for (const id of ["layout-download", "layout-share", "layout-import-guide"])
+    $(id).hidden = false;
+}
 function showError(text) {
   $("notice").hidden = false;
   $("status").textContent = text;
@@ -128,7 +139,7 @@ addEventListener("keydown", (e) => {
   }
 });
 await switchMode(
-  new URLSearchParams(location.search).get("mode") === "home"
+  !hosted && new URLSearchParams(location.search).get("mode") === "home"
     ? "home"
     : "meters",
 );

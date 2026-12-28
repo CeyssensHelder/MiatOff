@@ -833,6 +833,11 @@ dialog label > select {
   padding: 14px;
   background: #1b2635;
 }
+#layout-import-guide {
+  justify-self: start;
+  color: #9ee7d8;
+  padding: 4px 8px;
+}
 .menu-list > button small {
   display: block;
   color: var(--muted);

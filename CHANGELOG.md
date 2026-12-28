@@ -10,6 +10,13 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 - **Commander knob on the US firmware (`cmu150_NA`, [#62](https://github.com/CeyssensHelder/MiatOff/issues/62)):** the check and install prompts answer to the knob there too, with the EU mapping. A touch-free check stick on a 2017 Mazda3 (US) reported the same stock `jci-dialog` and `Virtual Keyboard` as the EU unit. **Not tested in a car:** the knob mapping itself has not been tried on a US unit.
 
+- **Experimental online Meters Designer:** Docker Compose serves the editor with browser-local drafts, no accounts,
+  portable `.miatmeters` JSON downloads and opt-in snapshot links that expire after 30 days. The development service
+  binds to localhost only. See [web/README.md](web/README.md).
+- **Desktop Meters layout import:** import a layout or full v3 project backup without replacing existing pages or their
+  selection. Remove a page to take it out of the USB selection, or restore it from Removed pages. Build the USB stick
+  on the desktop as before. The car installer and renderer are unchanged; no new car tests.
+
 ## v1.0.5-rc.1
 
 Pre-release: a clock and stopwatch instrument for Meters, a no-caption choice for bigger instruments, car outline colours
