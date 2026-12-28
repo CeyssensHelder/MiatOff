@@ -2,6 +2,7 @@
 from copy import deepcopy
 from functools import partial
 import hashlib
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 from pathlib import Path
 import subprocess
@@ -368,6 +369,57 @@ class PageLibraryTests(unittest.TestCase):
             library.import_layout(path)
         self.assertEqual(library.list(), rows)
 
+    def test_import_layout_from_share_link_and_direct_file_url(self):
+        library = ml.PageLibrary(self.library.path)
+        data = ml.encode(self.setup)
+        share_id = "abcdef01-abcd-1234-abcd-abcdef012345"
+        requested = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                requested.append(self.path)
+                if self.path == "/moved":
+                    self.send_response(302)
+                    self.send_header("Location", "/layout.miatmeters")
+                    self.end_headers()
+                    return
+                if self.path not in ("/api/shares/" + share_id, "/layout.miatmeters", "/html", "/large"):
+                    self.send_response(404)
+                    self.end_headers()
+                    return
+                body = b"<!doctype html>" if self.path == "/html" else data
+                self.send_response(200)
+                self.send_header("Content-Length", str(ml.MAX_DOCUMENT + 1 if self.path == "/large" else len(body)))
+                self.end_headers()
+                if self.path != "/large":
+                    self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+            thread = threading.Thread(target=server.serve_forever)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}"
+            try:
+                self.assertEqual(library.import_layout_url(base + "/s/" + share_id), {"added": 2, "unchanged": 0})
+                self.assertEqual(requested[0], "/api/shares/" + share_id)
+                self.assertEqual(library.import_layout_url(base + "/designer/index.html?online=1&share=" + share_id),
+                                 {"added": 0, "unchanged": 2})
+                self.assertEqual(library.import_layout_url(base + "/moved"), {"added": 0, "unchanged": 2})
+                self.assertIn("/layout.miatmeters", requested)
+                before = library.list()
+                for suffix, error in (("/missing", "expired"), ("/html", "JSON"), ("/large", "8 MiB")):
+                    with self.subTest(suffix=suffix), self.assertRaisesRegex(ValueError, error):
+                        library.import_layout_url(base + suffix)
+                self.assertEqual(library.list(), before)
+            finally:
+                server.shutdown()
+                thread.join(timeout=5)
+        for url in ("file:///tmp/layout.miatmeters", "http://example.com/layout", "https://secret@example.com/layout"):
+            with self.subTest(url=url), self.assertRaises(ValueError):
+                library.import_layout_url(url)
+
     def test_remove_imported_page_deselects_and_archives_exact_reviewed_version(self):
         library = ml.PageLibrary(self.library.path)
         path = self.library.path.with_name("layout.miatmeters")
@@ -660,6 +712,18 @@ class GuiTests(unittest.TestCase):
             app.custom_rows[first["id"]][2].invoke()
         self.assertEqual(list(app.custom_rows), [second["id"]])
         self.assertEqual(app.meters_library.list_retired()[0]["id"], first["id"])
+
+    def test_url_import_starts_a_background_job(self):
+        gui, app = self.make_app()
+        url = "https://designer.example/layout.miatmeters"
+        with patch.object(gui.simpledialog, "askstring", return_value=url), patch.object(app, "start_job") as job, \
+             patch.object(app.meters_library, "import_layout_url", return_value={"added": 2, "unchanged": 0}) as load:
+            app.import_custom_layout_url()
+            load.assert_not_called()
+            _, work, done = job.call_args.args
+            done(work(), None)
+            load.assert_called_once_with(url)
+            self.assertIn("Imported 2 new pages", app.custom_status.cget("text"))
 
     def test_designer_tab_hints_that_meters_must_be_set_to_install(self):
         import miatoff_gui as gui

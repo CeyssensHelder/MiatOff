@@ -39,7 +39,8 @@ not delete browser drafts.
 ## Desktop installation workflow
 
 1. Open **Design your Meters → Import layout…** in MiatOff.
-2. Select the `.miatmeters` file or a v3 project JSON backup.
+2. Select the `.miatmeters` file or a v3 project JSON backup. To skip the download, choose
+   **Import from URL…** and paste a Meters share link or a direct HTTPS layout URL.
 3. Tick up to eight imported pages.
 4. Use the existing car check and USB preparation workflow.
 

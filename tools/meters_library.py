@@ -17,6 +17,10 @@ import sqlite3
 import struct
 import sys
 import tempfile
+from time import monotonic
+from urllib.error import HTTPError, URLError
+from urllib.parse import parse_qs, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 import home_menu
 import sensor_car
@@ -530,16 +534,84 @@ def split_pages(project):
 def read_layout(path):
     """Read an online editor layout or a v3 full project backup, not a USB payload."""
     with Path(path).open("rb") as source:
-        raw = source.read(MAX_DOCUMENT + 1)
+        return parse_layout(source.read(MAX_DOCUMENT + 1))
+
+
+def parse_layout(raw):
     require(len(raw) <= MAX_DOCUMENT, "Layout exceeds 8 MiB")
     try:
         project = json.loads(raw.decode("utf-8"))
+    except (UnicodeError, json.JSONDecodeError, RecursionError) as error:
+        raise ValueError("The response or file is not a valid Meters layout JSON document") from error
+    try:
         require(isinstance(project, dict) and project.get("kind") == "MetersSetup" and project.get("version") == 3,
                 "Choose a version 3 Meters layout (.miatmeters or project JSON)")
         # Components are for editing only. The builder imports just the pages and their assets.
         return split_pages({**project, "library": []})
     except (KeyError, TypeError, AttributeError, RecursionError, OverflowError) as error:
         raise ValueError("Invalid Meters layout") from error
+
+
+LAYOUT_SHARE_ID = r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
+
+
+def layout_url(url, *, allow_local=True):
+    url = url.strip()
+    require(0 < len(url) <= 4096 and not any(ch.isspace() or ord(ch) < 32 for ch in url), "Enter a layout URL")
+    parts = urlsplit(url)
+    require(parts.hostname and parts.username is None and parts.password is None,
+            "Enter a layout URL without credentials")
+    require(parts.scheme == "https" or (allow_local and parts.scheme == "http" and parts.hostname in ("localhost", "127.0.0.1")),
+            "Use an HTTPS layout URL or the local Designer address")
+    return parts
+
+
+class LayoutRedirects(HTTPRedirectHandler):
+    max_redirections = 5
+
+    def __init__(self, *, allow_local):
+        self.allow_local = allow_local
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        target = layout_url(newurl, allow_local=self.allow_local and urlsplit(req.full_url).scheme == "http")
+        return super().redirect_request(req, fp, code, msg, headers, target._replace(fragment="").geturl())
+
+
+def fetch_layout(url):
+    """Download a layout on the desktop. Share links return JSON, not the editor page."""
+    parts = layout_url(url)
+    share = re.fullmatch(r"/s/(" + LAYOUT_SHARE_ID + r")/?", parts.path)
+    key = share[1] if share else None
+    if parts.path == "/designer/index.html":
+        values = parse_qs(parts.query, max_num_fields=32).get("share", [])
+        if len(values) == 1 and re.fullmatch(LAYOUT_SHARE_ID, values[0]):
+            key = values[0]
+    if key:
+        parts = parts._replace(path="/api/shares/" + key, query="")
+    request = Request(parts._replace(fragment="").geturl(), headers={"Accept": "application/json, application/octet-stream"})
+    opener = build_opener(LayoutRedirects(allow_local=parts.scheme == "http"))
+    deadline = monotonic() + 20
+    try:
+        with opener.open(request, timeout=5) as response:
+            length = response.headers.get("Content-Length", "")
+            if length.isdecimal() and (len(length) > 10 or int(length) > MAX_DOCUMENT):
+                raise ValueError("Layout exceeds 8 MiB")
+            raw = bytearray()
+            while True:
+                require(monotonic() < deadline, "The layout download timed out")
+                chunk = response.read1(min(65536, MAX_DOCUMENT + 1 - len(raw)))
+                if not chunk:
+                    break
+                raw.extend(chunk)
+                require(len(raw) <= MAX_DOCUMENT, "Layout exceeds 8 MiB")
+    except HTTPError as error:
+        error.close()
+        if error.code in (404, 410):
+            raise ValueError("This layout link was not found or has expired") from error
+        raise ValueError(f"Could not download the layout (HTTP {error.code})") from error
+    except (URLError, TimeoutError, OSError) as error:
+        raise ValueError("Could not reach the layout URL. Check your connection and try again.") from error
+    return parse_layout(raw)
 
 
 class RemovalNotConfirmed(Exception):
@@ -661,8 +733,13 @@ class PageLibrary(Library):
         return {"group": "Custom", "pages": len(snapshots), "changed": changed, "removed": len(removed)}
 
     def import_layout(self, path):
+        return self._import_pages(read_layout(path))
+
+    def import_layout_url(self, url):
+        return self._import_pages(fetch_layout(url))
+
+    def _import_pages(self, snapshots):
         """Add validated, unselected pages without retiring or replacing anything."""
-        snapshots = read_layout(path)
         added = 0
         with self.connect() as db:
             if not db.in_transaction:

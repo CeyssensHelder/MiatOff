@@ -13,7 +13,7 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 - **Experimental online Meters Designer:** Docker Compose serves the editor with browser-local drafts, no accounts,
   portable `.miatmeters` JSON downloads and opt-in snapshot links that expire after 30 days. The development service
   binds to localhost only. See [web/README.md](web/README.md).
-- **Desktop Meters layout import:** import a layout or full v3 project backup without replacing existing pages or their
+- **Desktop Meters layout import:** import a layout from a file or URL without replacing existing pages or their
   selection. Remove a page to take it out of the USB selection, or restore it from Removed pages. Build the USB stick
   on the desktop as before. The car installer and renderer are unchanged; no new car tests.
 
