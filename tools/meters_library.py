@@ -20,6 +20,7 @@ import tempfile
 
 import home_menu
 import sensor_car
+import status_date
 
 LEGACY_DB = Path(__file__).resolve().parents[1] / ".miatoff" / "custom-meters.sqlite3"
 DB_NAME = "custom-meters.sqlite3"
@@ -903,6 +904,41 @@ class SensorCar:
         value = "" if not color else sensor_car.require_color(color)
         with self.library.connect() as db:
             db.execute("INSERT OR REPLACE INTO library_meta VALUES ('sensor-car-built', ?)", (value,))
+
+
+class StatusDate:
+    """The date under the status-bar clock (status_date.KEYS). It travels in the Meters payload, so like the car
+    profile it is stored in library_meta with the format the last Meters stick carried."""
+
+    def __init__(self, library):
+        self.library = library
+
+    def _read(self, key):
+        with self.library.connect() as db:
+            row = db.execute("SELECT value FROM library_meta WHERE key=?", (key,)).fetchone()
+        return row["value"] if row else None
+
+    def get(self) -> str:
+        """The chosen format (off when unset or unrecognised)."""
+        value = self._read("status-date")
+        return value if status_date.valid(value) else status_date.OFF
+
+    def set(self, key: str) -> str:
+        chosen = status_date.require(key)
+        with self.library.connect() as db:
+            db.execute("INSERT OR REPLACE INTO library_meta VALUES ('status-date', ?)", (chosen,))
+        return chosen
+
+    def built(self) -> str:
+        """The format the last Meters stick carried (off when none was built)."""
+        value = self._read("status-date-built")
+        return value if status_date.valid(value) else status_date.OFF
+
+    def mark_built(self, key):
+        """Remember the format written with Meters (None or "" is off)."""
+        chosen = status_date.require(key)
+        with self.library.connect() as db:
+            db.execute("INSERT OR REPLACE INTO library_meta VALUES ('status-date-built', ?)", (chosen,))
 
 
 def validate_selection(bundle):

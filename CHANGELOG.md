@@ -8,7 +8,26 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ## Unreleased
 
+### New
+
+- **Date under the status-bar clock** ([#57](https://github.com/CeyssensHelder/MiatOff/issues/57)): under **Choose
+  tweaks > Interface > Meters**, *Date under the status bar clock* puts the day and month under the time on Mazda's own
+  status bar, as `30/11`, `Mo 30/11`, `11/30` or `Mo 11/30` (default: off). The time is drawn a little smaller (34 px
+  instead of 40 px) so both lines fit in the clock's own place; the icons and the screen title do not move. The date
+  comes from the same value as the time, and it is hidden where Mazda hides the clock (Android Auto, CarPlay). It goes
+  on the car with Meters, as a userscript beside the Meters and Home menu ones (`userjs/miatoff-statusbar-date.js`),
+  so Meters *Install*/*Update* (REPAIR) puts it on, changes it or takes it off, and removing Meters removes it. No
+  Mazda file is changed. A changed choice shows a note until a Meters stick carries it. *Not tested by us:* anything in
+  a car; it was tested in Chromium against the unit's own `StatusBarCtrl.js` and in the installer simulator.
 - **Commander knob on the US firmware (`cmu150_NA`, [#62](https://github.com/CeyssensHelder/MiatOff/issues/62)):** the check and install prompts answer to the knob there too, with the EU mapping. A touch-free check stick on a 2017 Mazda3 (US) reported the same stock `jci-dialog` and `Virtual Keyboard` as the EU unit. **Not tested in a car:** the knob mapping itself has not been tried on a US unit.
+
+### Fixed
+
+- **Clock instrument showing another time than the head unit**
+  ([report](https://github.com/CeyssensHelder/MiatOff/pull/68#issuecomment-7870848438)): the clock on custom Meters pages
+  used the browser's clock, which can differ from the time on Mazda's status bar. It now shows the status bar's time and
+  date, and uses the browser's clock only for the seconds in between, or when Mazda has sent no time. Update Meters
+  (REPAIR) with a new install stick to get it. *Not tested by us:* in a car.
 
 ## v1.0.5-rc.1
 

@@ -39,6 +39,9 @@ for (const input of ["touch", "mouse"]) {
     const dots = meters.locator("#dots span");
     const stage = meters.locator("#stage");
     await expect(stage).toHaveClass("mode-menu");
+    // Until the page has loaded nothing keeps pointer events from the HMI, so a stray mousemove during loading is not
+    // a leak (seen once in CI). Everything after this point is checked.
+    await page.evaluate(() => { window.pointerSeen.length = 0; });
 
     await page.evaluate(() => window.t.handleControllerEvent("cw")); // turn from Street to Track
     await page.keyboard.press("Enter");     // open Track's picker with the Commander

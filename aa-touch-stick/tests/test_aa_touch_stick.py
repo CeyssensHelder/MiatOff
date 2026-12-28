@@ -499,10 +499,10 @@ class Car:
 SHIM = "data_persist/oem-aa-mod/libpatch-blmjciaapa.so"
 
 
-def fresh(base: Path, name: str, custom=None, home=None, car_profile=None) -> Car:
+def fresh(base: Path, name: str, custom=None, home=None, car_profile=None, date=None) -> Car:
     car = Car(base / name)
     make_fixture(car.root)
-    bs.build(car.stick, custom, home, car_profile)
+    bs.build(car.stick, custom, home, car_profile, date=date)
     return car
 
 
@@ -1617,9 +1617,9 @@ def main():
             import home_menu
             from test_home_menu import pictured
 
-            def put_payload(car, home=None):
+            def put_payload(car, home=None, date=None):
                 shutil.rmtree(car.stick / "miatoff-app")
-                for name, data in bs.payload(None, home).items():
+                for name, data in bs.payload(None, home, date=date).items():
                     if name.startswith("miatoff-app/"):
                         target = car.stick / name
                         target.parent.mkdir(parents=True, exist_ok=True)
@@ -1659,6 +1659,33 @@ def main():
             damaged.write_bytes(damaged.read_bytes().replace(b"METERS", b"METERZ"))
             r = car.run("meters_on")
             check(r.returncode != 0 and car.digest() == stock_digest, "damaged Home menu design on the stick: refused")
+
+            # The status bar date is one more userscript in the same payload: install, change the format (the car
+            # sees an older Meters), turn it off with REPAIR, REMOVE gives byte-exact stock.
+            date_rel = "miatoff-app/userjs/miatoff-statusbar-date.js"
+            dated = bs.payload(None, None, date="wdm")
+            car = fresh(base, "meters-date", date="wdm")
+            stock_digest = car.digest()
+            r = car.run("meters_on")
+            check(r.returncode == 0 and car.state("meters:") == "on" and
+                  (car.root / js_dir / "miatoff-statusbar-date.js").read_bytes() == dated[date_rel] and
+                  (car.root / js_dir / "miatoff-apps.js").is_file(),
+                  f"Meters with a status bar date installs its userscript ({car.state('meters:')})")
+            put_payload(car, date="dm")
+            check(car.state("meters:") == "partial", f"another date format is recognised as partial ({car.state('meters:')})")
+            r = car.run("meters_on")
+            check(r.returncode == 0 and car.state("meters:") == "on" and
+                  (car.root / js_dir / "miatoff-statusbar-date.js").read_bytes() == bs.payload(None, None, date="dm")[date_rel],
+                  "REPAIR installs the changed date format")
+            put_payload(car)
+            r = car.run("meters_on")
+            check(r.returncode == 0 and car.state("meters:") == "on" and
+                  not (car.root / js_dir / "miatoff-statusbar-date.js").exists(),
+                  "REPAIR without a date takes the userscript away (Mazda's clock again)")
+            put_payload(car, date="md")
+            car.run("meters_on")
+            r = car.run("meters_off")
+            check(r.returncode == 0 and car.digest() == stock_digest, "status bar date: REMOVE gives byte-exact stock")
 
             for point in ("rename-app", "rename-userjs", "rename-fps", "stage-gap2", "rename-gap2", "stage-opera",
                           "rename-opera"):

@@ -10,6 +10,8 @@ Usage:
                                                 use the same flag with --check
     python build_stick.py --sensor-color COLOR E:\\  car outline colour for parking sensors (white, red, blue,
                                                 grey, silver, black, yellow, orange, green); use with --check too
+    python build_stick.py --status-date FORMAT E:\\  the date under the status-bar clock, in the Meters payload
+                                                (off, dm, wdm, md, wmd); use with --check too
 
 The kit itself (what goes on the stick and how each file is checked) is defined
 in tools/kits.py.
@@ -38,20 +40,20 @@ def launcher_name() -> str:
     return kits.install_kit().launcher_name()
 
 
-def kit_for(custom=None, home=None, car=None, sensor_color=None) -> stickkit.Kit:
-    return kits.install_kit(custom, home, car, sensor_color)
+def kit_for(custom=None, home=None, car=None, sensor_color=None, date=None) -> stickkit.Kit:
+    return kits.install_kit(custom, home, car, sensor_color, date)
 
 
-def payload(custom=None, home=None, car=None, sensor_color=None) -> dict:
-    return kit_for(custom, home, car, sensor_color).payload()
+def payload(custom=None, home=None, car=None, sensor_color=None, date=None) -> dict:
+    return kit_for(custom, home, car, sensor_color, date).payload()
 
 
-def check(target: Path, custom=None, home=None, car=None, sensor_color=None) -> bool:
-    return kit_for(custom, home, car, sensor_color).check(Path(target))
+def check(target: Path, custom=None, home=None, car=None, sensor_color=None, date=None) -> bool:
+    return kit_for(custom, home, car, sensor_color, date).check(Path(target))
 
 
-def build(target: Path, custom=None, home=None, car=None, sensor_color=None) -> None:
-    kit_for(custom, home, car, sensor_color).build(Path(target))
+def build(target: Path, custom=None, home=None, car=None, sensor_color=None, date=None) -> None:
+    kit_for(custom, home, car, sensor_color, date).build(Path(target))
 
 
 def load_selection(path: str) -> dict:
@@ -64,6 +66,7 @@ def load_selection(path: str) -> dict:
 def main(argv: list) -> None:
     custom = None
     sensor_color = None
+    date = None
     while True:
         if "--custom-pages" in argv:
             at = argv.index("--custom-pages")
@@ -77,9 +80,15 @@ def main(argv: list) -> None:
                 raise SystemExit(__doc__)
             sensor_color = argv[at + 1]
             argv = argv[:at] + argv[at + 2:]
+        elif "--status-date" in argv:
+            at = argv.index("--status-date")
+            if at + 1 >= len(argv):
+                raise SystemExit(__doc__)
+            date = argv[at + 1]
+            argv = argv[:at] + argv[at + 2:]
         else:
             break
-    kits.run_builder(lambda: kits.install_kit(custom, sensor_color=sensor_color), __doc__, argv)
+    kits.run_builder(lambda: kits.install_kit(custom, sensor_color=sensor_color, date=date), __doc__, argv)
 
 
 if __name__ == "__main__":
