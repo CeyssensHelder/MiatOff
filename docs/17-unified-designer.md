@@ -143,7 +143,7 @@ drawing leaves Mazda's Home. Custom menu set to Mazda's Home with Meters Install
 
 The routes come from `systemApp.js` and `MainMenuCtrl.js` as read in the owner's dump (with permission, for this
 feature only); nothing of those files is in the repository. `home-car.spec.mjs` runs the runtime against a fake
-HMI with those shapes, and also against the real `MainMenuCtrl.js` when a dump is on the computer.
+HMI with those shapes and a stand-in control; it never reads a dump.
 
 ### Checklist for the first car test (parked)
 
