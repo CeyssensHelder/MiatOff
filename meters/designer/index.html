@@ -193,6 +193,7 @@
         >
           Send to MiatOff</button
         ><button id="export-open">Export</button>
+        <a id="layout-help" href="/help" hidden>Import help</a>
       </nav>
       <nav class="home-actions" aria-label="Home menu actions" hidden>
         <span id="home-save-status" role="status"></span
@@ -501,7 +502,7 @@
           <button data-forward="undo">Undo</button
           ><button data-forward="redo">Redo</button>
         </div>
-        <button id="import">Import JSON</button
+        <button id="import">Import layout or JSON</button
         ><button id="car-setup-open">Car setup</button
         ><button id="vehicle-open">Vehicle and units</button
         ><button id="checkpoint">Named checkpoint</button
@@ -515,6 +516,15 @@
         <button data-close aria-label="Close export menu">×</button>
       </div>
       <div class="menu-list">
+        <button id="layout-download" hidden>
+          Download layout
+          <small>.miatmeters · all Custom pages and referenced images</small>
+        </button>
+        <a id="layout-import-guide" href="/help" hidden>How to import a layout in MiatOff</a>
+        <button id="layout-share" hidden>
+          Share layout link
+          <small>Anyone with the link can open a copy</small>
+        </button>
         <button id="theme" class="primary">
           Share current page
           <small>JSON · this page and its images</small></button
@@ -528,6 +538,31 @@
           Export contact sheet
           <small>PNG · every page in the selected mode</small>
         </button>
+      </div>
+    </dialog>
+    <dialog id="layout-share-dialog" aria-labelledby="layout-share-title">
+      <div class="dialog-heading">
+        <h2 id="layout-share-title">Share layout link</h2>
+        <button data-close aria-label="Close sharing">×</button>
+      </div>
+      <p>Anyone with the link can download this snapshot, including its images. The link expires after 30 days.</p>
+      <div class="button-row">
+        <button id="layout-share-create" class="primary">Create link</button>
+        <button id="layout-share-copy" hidden>Copy link</button>
+      </div>
+      <input id="layout-share-url" type="url" aria-label="Share link" readonly hidden>
+      <p id="layout-share-status" role="status"></p>
+    </dialog>
+    <dialog id="layout-incoming-dialog" aria-labelledby="layout-incoming-title">
+      <div class="dialog-heading">
+        <h2 id="layout-incoming-title">Shared Meters layout</h2>
+        <button data-close aria-label="Close shared layout">×</button>
+      </div>
+      <p id="layout-incoming-status" role="status"></p>
+      <p>Opening this layout replaces your current draft. Download your draft first to keep a separate copy.</p>
+      <div class="button-row">
+        <button id="layout-incoming-download" disabled>Download layout</button>
+        <button id="layout-incoming-open" disabled>Open in editor</button>
       </div>
     </dialog>
     <dialog id="new-page-dialog" class="wide-dialog">
@@ -796,7 +831,7 @@
       </div>
       <div id="sheet-body"></div>
     </dialog>
-    <input id="file" type="file" accept="application/json,.json" hidden /><input
+    <input id="file" type="file" accept=".miatmeters,application/json,.json" hidden /><input
       id="image"
       type="file"
       accept="image/png,image/jpeg"

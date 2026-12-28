@@ -1,0 +1,11 @@
+**
+!LICENSE
+!NOTICE
+!web/
+!web/Dockerfile
+!web/server.mjs
+!meters/
+!meters/designer/
+!meters/designer/**
+!meters/fonts/
+!meters/fonts/**

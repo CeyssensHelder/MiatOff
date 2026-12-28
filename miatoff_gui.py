@@ -23,7 +23,7 @@ from pathlib import Path
 import sys
 import tempfile
 import tkinter as tk
-from tkinter import filedialog, messagebox, ttk
+from tkinter import filedialog, messagebox, simpledialog, ttk
 import urllib.request
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "tools"))
@@ -355,8 +355,7 @@ class App(tk.Tk):
 
     def _close(self):
         if self.jobs.busy:
-            messagebox.showwarning("MiatOff", "MiatOff is still working with the USB stick. Wait until it has finished, "
-                                              "then close the window.")
+            messagebox.showwarning("MiatOff", "Wait for the current task to finish before closing MiatOff.")
             return
         self.destroy()
 
@@ -930,8 +929,12 @@ class App(tk.Tk):
         ttk.Button(actions, text="Select all", style="Small.TButton", command=lambda: self.select_custom_meters(True)).pack(side="left")
         ttk.Button(actions, text="Select none", style="Small.TButton", command=lambda: self.select_custom_meters(False)).pack(side="left", padx=6)
         ttk.Button(actions, text="Refresh list", style="Small.TButton", command=self.refresh_custom_meters).pack(side="left")
-        self.custom_export = ttk.Button(custom, text="Export selected meters…", style="Plain.TButton", command=self.export_custom_meters)
-        self.custom_export.pack(anchor="w", padx=20, pady=(0, 8))
+        files = tk.Frame(custom, bg=CARD)
+        files.pack(anchor="w", padx=20, pady=(0, 8))
+        ttk.Button(files, text="Import layout…", style="Plain.TButton", command=self.import_custom_layout).pack(side="left")
+        ttk.Button(files, text="Import from URL…", style="Plain.TButton", command=self.import_custom_layout_url).pack(side="left", padx=(8, 0))
+        self.custom_export = ttk.Button(files, text="Export selected meters…", style="Plain.TButton", command=self.export_custom_meters)
+        self.custom_export.pack(side="left", padx=8)
         self.custom_status = self.paragraph(custom, "", font=SMALL)
         # Shown while Meters is not set to Install: only then do the selected pages go on the stick.
         self.meters_hint = tk.Frame(custom, bg=WARN_BG)
@@ -944,9 +947,8 @@ class App(tk.Tk):
         self._update_meters_hint()
         self.custom_notice = WrapLabel(custom, bg=CARD, fg=WARN, font=SMALL)
         removed = self.card(page, "Removed pages")
-        self.paragraph(removed, "When Send to MiatOff is used from a designer draft that lacks some pages, the designer asks first "
-                                "and then moves those pages here. Restore puts a page back in the list above, not selected. A "
-                                "restored page that is not in the editor draft will be offered for removal again on the next Send.", pady=(0, 10))
+        self.paragraph(removed, "Use Remove beside a page to take it out of Your pages. It also comes off your USB selection. "
+                                "Restore puts it back, not selected. Send to MiatOff can also move pages here after you confirm.", pady=(0, 10))
         self.removed_list = tk.Frame(removed, bg=CARD)
         self.removed_list.pack(fill="x", padx=20, pady=(0, 6))
         self.removed_empty = tk.Label(self.removed_list, text="No removed pages.", bg=CARD, fg=MUTED, font=BODY, anchor="w")
@@ -1270,11 +1272,14 @@ class App(tk.Tk):
                     check = ttk.Checkbutton(frame, variable=var, style="Card.TCheckbutton",
                                             command=lambda k=key: self._custom_meter_toggled(k))
                     check.pack(side="left", fill="x", expand=True)
+                    remove = ttk.Button(frame, text="Remove", style="Small.TButton")
+                    remove.pack(side="right", padx=(8, 0))
                     ttk.Button(frame, text="Preview", style="Small.TButton", command=lambda k=key: self.preview_custom_meter(k)).pack(side="right", padx=(8, 0))
-                    self.custom_rows[key] = (frame, check)
+                    self.custom_rows[key] = (frame, check, remove)
                     self.custom_vars[key] = var
                 self.custom_vars[key].set(bool(row["selected"]))
                 self.custom_rows[key][1].configure(text=f"{row['name']}\n{row['widgets']} instruments")
+                self.custom_rows[key][2].configure(command=lambda r=row: self.remove_custom_page(r["id"], r["sha256"], r["name"]))
             selected = sum(bool(row["selected"]) for row in rows)
             self.custom_export.configure(state="normal" if selected else "disabled")
             self.custom_status.configure(text=f"{selected} of {len(rows)} pages chosen. Your choice is saved on this computer.", fg=MUTED)
@@ -1309,6 +1314,15 @@ class App(tk.Tk):
             self._removed_signature = None
             self.removed_status.configure(text="✕  Removed pages could not be read; nothing was changed. " + str(error), fg=BAD)
 
+    def remove_custom_page(self, key, digest, name):
+        if not messagebox.askyesno("Remove Meters page?", f"Remove {name} from Your pages? You can restore it from Removed pages.", parent=self):
+            return
+        try:
+            self.meters_library.remove_page(key, digest)
+        except Exception as error:
+            messagebox.showerror("Remove Meters page", str(error), parent=self)
+        self.refresh_custom_meters()
+
     def restore_removed_page(self, key, digest):
         try:
             result = self.meters_library.restore_retired(key, digest)
@@ -1337,6 +1351,39 @@ class App(tk.Tk):
             self.refresh_custom_meters()
         except Exception as error:
             self.custom_status.configure(text="✕  " + str(error), fg=BAD)
+
+    def import_custom_layout(self):
+        if self.jobs.busy:
+            return
+        path = filedialog.askopenfilename(title="Import a Meters layout",
+                                          filetypes=[("Meters layout", "*" + meters_library.LAYOUT_EXTENSION),
+                                                     ("Meters project JSON", "*.json")])
+        if not path:
+            return
+        try:
+            result = self.meters_library.import_layout(Path(path))
+        except Exception as error:
+            self._layout_import_finished(None, error)
+        else:
+            self._layout_import_finished(result, None)
+
+    def import_custom_layout_url(self):
+        if self.jobs.busy:
+            return
+        url = simpledialog.askstring("Import from URL", "Paste a Meters share link or a direct link to a layout file.", parent=self)
+        if url and url.strip():
+            self.start_job("Downloading the Meters layout…", lambda: self.meters_library.import_layout_url(url),
+                           self._layout_import_finished)
+
+    def _layout_import_finished(self, result, error):
+        if error:
+            message = str(error) if isinstance(error, (ValueError, OSError)) else f"Could not update the local library: {error}"
+            messagebox.showerror("Meters layout import", message, parent=self)
+            return
+        self.refresh_custom_meters()
+        added, unchanged = result["added"], result["unchanged"]
+        self.custom_status.configure(text=f"Imported {added} new pages; {unchanged} already in your list. "
+                                          "Select the pages you want on the stick.", fg=OK)
 
     def export_custom_meters(self):
         try:

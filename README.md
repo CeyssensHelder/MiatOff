@@ -132,6 +132,14 @@ that show the unit is recognised.
 
 To change them later, repeat from step 2. Start with one simple page. More in [docs/15](docs/15-meters-designer.md).
 
+### Hosted Designer development
+
+**Keep it local: the development service has no authentication.** Run
+`docker compose up --build -d` and open <http://localhost:8080>. Drafts stay in
+this browser. Download a `.miatmeters` file or share a snapshot by link.
+In MiatOff, use **Design your Meters → Import layout…** to add the pages before
+preparing a USB stick. See [web/README.md](web/README.md) for format and link details.
+
 ### Your own Home menu
 
 1. In the app, open **Design your menu**. Pick a built-in menu under **Your menus**, or press **Open designer**,

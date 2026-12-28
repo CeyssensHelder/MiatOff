@@ -1,0 +1,25 @@
+services:
+  designer:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - designer-data:/data
+      # Reload the browser after source edits. Restart after server edits.
+      - ./meters/designer:/app/meters/designer:ro
+      - ./web/server.mjs:/app/web/server.mjs:ro
+    init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 3s
+      retries: 3
+volumes:
+  designer-data:
