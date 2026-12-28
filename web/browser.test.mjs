@@ -31,6 +31,12 @@ test('drafts stay in their browser; downloaded layouts and links carry a fixed s
     }));
     await saved(page);
     await page.reload(); await openProject(page); assert.equal(await title(page), 'My local page');
+    const mobile = await first.newPage();
+    await mobile.setViewportSize({ width: 390, height: 844 });
+    await mobile.goto(root + '/?test=1&db=guide-test');
+    await mobile.getByRole('link', { name: 'Import help', exact: true }).click();
+    await mobile.getByRole('heading', { name: 'Use your design in MiatOff' }).waitFor();
+    await mobile.close();
     assert.deepEqual(api, []);
     await page.locator('#export-open').click();
     const download = page.waitForEvent('download');

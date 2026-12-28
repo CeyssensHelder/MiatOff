@@ -14,7 +14,7 @@ if (hosted) {
   for (const id of ["mode-home", "send-builder", "send-builder-phone"])
     $(id).hidden = true;
   $("collection-caption").textContent = "Saved in this browser · simulated data";
-  for (const id of ["layout-download", "layout-share", "layout-import-guide"])
+  for (const id of ["layout-download", "layout-share", "layout-import-guide", "layout-help"])
     $(id).hidden = false;
 }
 function showError(text) {
