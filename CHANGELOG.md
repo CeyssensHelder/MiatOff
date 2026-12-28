@@ -8,6 +8,12 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ## Unreleased
 
+## v1.0.5-rc.2
+
+Pre-release: the Commander knob in the check and install prompts on US units, an optional date under the status-bar
+clock, and a fix for the time on the Meters clock instrument. **Write the check or install stick again from this
+version** to get them.
+
 ### New
 
 - **Date under the status-bar clock** ([#57](https://github.com/CeyssensHelder/MiatOff/issues/57)): under **Choose
@@ -28,6 +34,9 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
   used the browser's clock, which can differ from the time on Mazda's status bar. It now shows the status bar's time and
   date, and uses the browser's clock only for the seconds in between, or when Mazda has sent no time. Update Meters
   (REPAIR) with a new install stick to get it. *Not tested by us:* in a car.
+- **Ready-made test stick ZIPs that Windows could not extract** ("path too long", issue #62): the launcher's very long
+  file name is no longer in the ZIP. Extract the ZIP to the root of the stick, then run `FINISH-STICK.bat` there; it
+  creates the launcher. Sticks written by the app were not affected. *Not tested by us:* on a FAT32 stick or in a car.
 
 ## v1.0.5-rc.1
 
