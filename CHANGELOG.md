@@ -13,7 +13,8 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 - **Entertainment list button for your own Home menu:** a new destination in the Home menu designer that opens the list
   of sources, also while one is playing. Mazda's own Entertainment button goes to the playing source then, and still
   does. From Android Auto and CarPlay the list cannot be opened this way: what Entertainment opens stays on screen.
-  *Not tested by us:* in a car; it was tested in Chromium against a stand-in for the head unit.
+  **Tried once in our car** (2017 EU ND1, 30 December 2026), where it worked. *Not tested by us:* other cars, and the
+  sources our car does not have.
 
 ### Fixed
 
@@ -22,7 +23,8 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
   Entertainment straight to that source and never shows the list our shortcut was waiting for. The shortcut now
   switches from there to the source you chose, also while the last source is still reconnecting. A source your car does
   not have, or that is not available, leaves the playing one on screen. Update Meters (REPAIR) with a new install stick
-  to get it. *Not tested by us:* in a car; it was tested in Chromium against a stand-in for the head unit.
+  to get it. **Tried once in our car** (2017 EU ND1, 30 December 2026): FM, DAB, Bluetooth and Android Auto worked.
+  *Not tested by us:* CarPlay, and other cars.
 
 ## v1.0.5-rc.2
 

@@ -145,7 +145,9 @@ selection do. The same goes for the system app's `SourceReconnect` screen. **Ent
 in the list; when a source opened instead, the runtime sends that app the event of its own source button (the music
 note): `SelectSource`, for USB `SelectSourceMenu`, on `SourceReconnect` the system app's `SelectEntertainmentMenu`.
 Android Auto, CarPlay and TV have no such button, so they stay on screen. Any other app on screen (a call, the camera)
-is waited for and never switched away. These steps have not been tried in a car.
+is waited for and never switched away. Tried once in our car on 30 December 2026, with a test menu
+holding FM, DAB, Bluetooth, Android Auto, Entertainment and Entertainment list: the owner reports that all of them work.
+What the list button shows while Android Auto plays was not recorded; CarPlay and the reconnecting screen were not tried.
 
 A missing or invalid design, a missing control method, or an error while
 drawing leaves Mazda's Home. Custom menu set to Mazda's Home with Meters Install, removing Meters, or
