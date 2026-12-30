@@ -24,6 +24,7 @@
     "dab",
     "android-auto",
     "carplay",
+    "entertainment-list",
   ]);
   var NAMES = LABELS.concat([
     "Meters",
@@ -32,6 +33,7 @@
     "DAB radio",
     "Android Auto",
     "CarPlay",
+    "Entertainment list (choose a source)",
   ]);
   var MAX_ITEMS = 12,
     MAX_DESIGN = 8 * 1024 * 1024;

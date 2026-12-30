@@ -20,25 +20,38 @@ const lists = {
   ],
   Applications: [{ appData: { appName: "miatoff", mmuiEvent: "Selectmiatoff" }, disabled: false }],
 };
-const sys = { _currentContextTemplate: null, _contextTable: {} };
+// Every source the unit knows; the list on screen holds the visible ones (the same objects).
+const sys = { _currentContextTemplate: null, _contextTable: {}, _masterEntertainmentDataList: { items: lists.Entertainment.concat([
+  { appData: { appName: "carplay", mmuiEvent: "SelectCarPlay", isVisible: false }, disabled: false },
+]) } };
+for (const item of lists.Entertainment) item.appData.isVisible = true;
 for (const name of Object.keys(lists))
   sys._contextTable[name] = { controlProperties: { List2Ctrl: { selectCallback(listCtrl, appData) {
     window.framework.sendEventToMmui("system", appData.mmuiEvent);
   } } } };
-const contexts = { SelectEntertainment: "Entertainment", SelectApplications: "Applications" };
+const contexts = { SelectEntertainment: "Entertainment", SelectApplications: "Applications",
+  SelectSource: "Entertainment", SelectSourceMenu: "Entertainment", SelectEntertainmentMenu: "Entertainment" };
 window.framework = {
+  app: "system",
   ctxt: "HomeScreen",
   registerCtrlLoaded(name) { (window.registered = window.registered || []).push(name); },
   common: { beep() {}, stealFocus() {} },
   localize: { getLocStr: (app, id) => id },
-  getCurrentApp: () => "system",
+  getCurrentApp() { return this.app; },
   getCurrCtxtId() { return this.ctxt; },
   getAppInstance: (id) => (id === "system" ? sys : null),
   sendEventToMmui(uiaId, eventId) {
     window.sent.push(eventId);
+    window.to = uiaId;
     const next = contexts[eventId];
+    // With a source playing, the unit shows that source and never its list.
+    if (eventId === "SelectEntertainment" && window.playing) {
+      setTimeout(() => Object.assign(window.framework, window.playing === "reconnecting"
+        ? { app: "system", ctxt: "SourceReconnect" } : { app: window.playing, ctxt: "NowPlaying" }), 150);
+      return;
+    }
     if (next) setTimeout(() => {
-      window.framework.ctxt = next;
+      Object.assign(window.framework, { app: "system", ctxt: next });
       sys._currentContextTemplate = { list2Ctrl: { dataList: { items: lists[next] } } };
     }, 150);
   },
@@ -118,6 +131,69 @@ test("draws the design, follows the Commander order and routes every kind of des
   await page.waitForTimeout(1100);
   expect(await knob(page, "upStart")).toEqual(["giveFocusUp"]);
   expect(await knob(page, "somethingElse")).toEqual(["ignored"]);
+});
+
+// Issue #72. With a source playing, Entertainment goes straight to it and the list never comes (seen on our car).
+// Cyber's order: FM, DAB, Bluetooth, Entertainment, Android Auto, CarPlay, Settings.
+for (const [name, steps, setup, expected] of [
+  ["Bluetooth", 2, () => {}, ["SelectEntertainment", "SelectBTAudio"]],
+  ["DAB, when it is available", 1, () => (window.framework.getAppInstance("system")._masterEntertainmentDataList.items[1].disabled = false),
+    ["SelectEntertainment", "SelectDAB"]],
+  ["DAB, when it is not available", 1, () => {}, ["SelectEntertainment"]],
+  ["CarPlay, on a car without it", 5, () => {}, ["SelectEntertainment"]],
+  ["Entertainment itself, as Mazda's button", 3, () => {}, ["SelectEntertainment"]],
+  ["Bluetooth, without the unit's list of sources", 2,
+    () => delete window.framework.getAppInstance("system")._masterEntertainmentDataList, ["SelectEntertainment"]],
+])
+  test(`with FM playing: ${name}`, async ({ page }) => {
+    await open(page);
+    await page.evaluate(() => (window.playing = "fmradio"));
+    await page.evaluate(setup);
+    await knob(page, ...Array(steps).fill("cw"));
+    await press(page);
+    await expect.poll(() => page.evaluate(() => window.sent.length)).toBe(expected.length);
+    await page.waitForTimeout(1200); // nothing more follows, and nothing is sent twice
+    expect(await page.evaluate(() => window.sent)).toEqual(expected);
+  });
+
+test("while the last source reconnects, a shortcut still reaches its source", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => (window.playing = "reconnecting"));
+  await knob(page, "cw", "cw");
+  await press(page);
+  await expect.poll(() => page.evaluate(() => window.sent)).toEqual(["SelectEntertainment", "SelectBTAudio"]);
+});
+
+// Entertainment list: the list itself, by the source button's own event of the screen that opened instead.
+for (const [playing, event, to] of [
+  [null, null, "system"],
+  ["fmradio", "SelectSource", "fmradio"],
+  ["dab", "SelectSource", "dab"],
+  ["usbaudio", "SelectSourceMenu", "usbaudio"],
+  ["reconnecting", "SelectEntertainmentMenu", "system"],
+  ["androidauto", null, "system"], // has no such button: Android Auto stays on screen
+  ["phone", null, "system"], // a call is not a source
+])
+  test(`Entertainment list, with ${playing ?? "nothing"} on`, async ({ page }) => {
+    const design = await (await page.request.get(`${SERVER}/api/builder/home/starter-cyber/car`)).json();
+    design.items.find((w) => w.id === design.order[0]).route = { list: "Entertainment", show: true };
+    await open(page, { design });
+    await page.evaluate((p) => (window.playing = p), playing);
+    await press(page);
+    const expected = ["SelectEntertainment", ...(event ? [event] : [])];
+    await expect.poll(() => page.evaluate(() => window.sent.length)).toBe(expected.length);
+    await page.waitForTimeout(1200); // nothing more follows
+    expect(await page.evaluate(() => [window.sent, window.to])).toEqual([expected, to]);
+    expect(await page.evaluate(() => window.framework.ctxt)).toBe(!playing || event ? "Entertainment" : "NowPlaying");
+  });
+
+test("an incoming call while a source opens is left alone", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => (window.playing = "phone"));
+  await knob(page, "cw", "cw");
+  await press(page);
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => window.sent)).toEqual(["SelectEntertainment"]);
 });
 
 test("a touch selects the item under the finger; Meters goes through Applications", async ({ page }) => {

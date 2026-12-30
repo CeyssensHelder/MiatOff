@@ -74,7 +74,9 @@ function describe(ctrl, params) {
   const r = item.route;
   return r.icon
     ? `${item.label}: Mazda's own ${NAMES[r.icon]} button route.`
-    : `${item.label}: opens ${r.list}, then selects ${r.appName ? "MiatOff Meters" : r.events.join(" or ")} there, as a tap would. If that is not available, the list stays open.`;
+    : r.show
+      ? `${item.label}: opens the list of sources, also while one is playing.`
+      : `${item.label}: opens ${r.list}, then selects ${r.appName ? "MiatOff Meters" : r.events.join(" or ")} there, as a tap would. If that is not available, the list stays open.`;
 }
 async function start() {
   try {
