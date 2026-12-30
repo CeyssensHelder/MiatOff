@@ -8,6 +8,15 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ## Unreleased
 
+### Fixed
+
+- **Home menu shortcuts to FM, DAB, Bluetooth, Android Auto and CarPlay opened the last source instead**
+  ([#72](https://github.com/CeyssensHelder/MiatOff/issues/72)): with something already playing, the head unit goes from
+  Entertainment straight to that source and never shows the list our shortcut was waiting for. The shortcut now switches
+  from there to the source you chose. A source your car does not have, or that is not available, leaves the playing one
+  on screen. Update Meters (REPAIR) with a new install stick to get it. *Not tested by us:* in a car; it was tested in
+  Chromium against a stand-in for the head unit.
+
 ## v1.0.5-rc.2
 
 Pre-release: the Commander knob in the check and install prompts on US units, an optional date under the status-bar
@@ -23,8 +32,9 @@ version** to get them.
   comes from the same value as the time, and it is hidden where Mazda hides the clock (Android Auto, CarPlay). It goes
   on the car with Meters, as a userscript beside the Meters and Home menu ones (`userjs/miatoff-statusbar-date.js`),
   so Meters *Install*/*Update* (REPAIR) puts it on, changes it or takes it off, and removing Meters removes it. No
-  Mazda file is changed. A changed choice shows a note until a Meters stick carries it. *Not tested by us:* anything in
-  a car; it was tested in Chromium against the unit's own `StatusBarCtrl.js` and in the installer simulator.
+  Mazda file is changed. A changed choice shows a note until a Meters stick carries it. **Tried once in our car** (2017
+  EU ND1, 30 December 2026, as `We 30/12`): the date shows under the time, on Home and on FM Radio. *Not tested by us:*
+  the other formats, and other cars.
 - **Commander knob on the US firmware (`cmu150_NA`, [#62](https://github.com/CeyssensHelder/MiatOff/issues/62)):** the check and install prompts answer to the knob there too, with the EU mapping. A touch-free check stick on a 2017 Mazda3 (US) reported the same stock `jci-dialog` and `Virtual Keyboard` as the EU unit. **Not tested in a car:** the knob mapping itself has not been tried on a US unit.
 
 ### Fixed
@@ -33,7 +43,8 @@ version** to get them.
   ([report](https://github.com/CeyssensHelder/MiatOff/pull/68#issuecomment-7870848438)): the clock on custom Meters pages
   used the browser's clock, which can differ from the time on Mazda's status bar. It now shows the status bar's time and
   date, and uses the browser's clock only for the seconds in between, or when Mazda has sent no time. Update Meters
-  (REPAIR) with a new install stick to get it. *Not tested by us:* in a car.
+  (REPAIR) with a new install stick to get it. **Tried once in our car** (2017 EU ND1): Meters and the status bar showed
+  the same time.
 - **Ready-made test stick ZIPs that Windows could not extract** ("path too long", issue #62): the launcher's very long
   file name is no longer in the ZIP. Extract the ZIP to the root of the stick, then run `FINISH-STICK.bat` there; it
   creates the launcher. Sticks written by the app were not affected. *Not tested by us:* on a FAT32 stick or in a car.

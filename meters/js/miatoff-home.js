@@ -6,8 +6,9 @@
  * then wraps MainMenuCtrl (apps/system/controls/MainMenu) when that control registers. The control keeps its
  * place in the system app: the factory buttons call the app's own select callback with Mazda's icon keys
  * (app, ent, com, nav, set), so MMUI routes them exactly as before. Other destinations open their list the stock
- * way, then select the list item that carries the wanted MMUI event, as a tap on that item would; nothing here
- * names an event Mazda's own lists do not carry.
+ * way, then select the list item that carries the wanted MMUI event, as a tap on that item would. While a source
+ * plays, Entertainment opens that source instead of its list; then the wanted item's event is sent from there.
+ * Nothing here names an event Mazda's own lists do not carry.
  *
  * Nothing changes when the design is missing or invalid, or when a hook is not as expected; an error while
  * building the screen falls back to Mazda's own Home. ES5 only (Opera Presto).
@@ -20,6 +21,8 @@
     var STATUS_BAR = 64;                // the control starts below the status bar; designs use screen coordinates
     var LIST_WAIT_MS = 4000;            // how long to wait for a list after opening it
     var LIST_POLL_MS = 100;
+    var SOURCE_POLLS = 3;               // polls the playing source must stay on screen before we switch from it
+    var NOT_A_SOURCE = { phone: true, backupparking: true };    // may cover the screen meanwhile: wait for these
     var INPUT_BLOCK_MS = 1000;          // as Mazda's control: no input while the next screen comes
     var ICONS = { app: "HomeApps", ent: "HomeAudio", com: "HomeCom", nav: "HomeNav", set: "HomeSet" };
     var COINS = "apps/system/controls/MainMenu/images/coins/";
@@ -275,9 +278,45 @@
         state.timer = null;
         state.pending = null;
     }
+    // The item of this route among these list items, or null.
+    function findItem(items, route) {
+        var i, a;
+        for (i = 0; items && i < items.length; i++) {
+            a = items[i] && items[i].appData;
+            if (a && (route.appName ? a.appName === route.appName : route.events.indexOf(a.mmuiEvent) !== -1)) {
+                return items[i];
+            }
+        }
+        return null;
+    }
+    // With a source playing, Entertainment opens that source and the list never comes (issue #72). Sends the
+    // event the wanted item carries in the system app's own list of sources, if this car has it available.
+    function selectFromSource(p, fw, app) {
+        var sys, all, i, item;
+        if (p.list !== "Entertainment" || !p.route.events || !app || app === "system" || NOT_A_SOURCE[app]) {
+            p.seen = 0;
+            return;
+        }
+        p.seen = p.app === app ? p.seen + 1 : 1;
+        p.app = app;
+        if (p.seen < SOURCE_POLLS) {
+            return;
+        }
+        stopPending();
+        sys = fw.getAppInstance("system");
+        all = sys && sys._masterEntertainmentDataList && sys._masterEntertainmentDataList.items;
+        for (i = 0; all && i < all.length; i++) {
+            item = findItem([all[i]], p.route);
+            if (item && item.appData.isVisible && !item.disabled) {
+                fw.sendEventToMmui("system", item.appData.mmuiEvent);
+                return;
+            }
+        }
+        warn("source not available: " + p.route.events.join("/"));
+    }
     // Waits for the opened list, then selects the wanted item the way the list itself would.
     function pollList() {
-        var p = state.pending, fw = W.framework, sys, tmpl, list, items, i, a, hit = null, cb;
+        var p = state.pending, fw = W.framework, sys, tmpl, list, items, app, hit, cb;
         if (!p) {
             stopPending();
             return;
@@ -288,7 +327,9 @@
             return;
         }
         try {
-            if (fw.getCurrentApp() !== "system" || fw.getCurrCtxtId() !== p.list) {
+            app = fw.getCurrentApp();
+            if (app !== "system" || fw.getCurrCtxtId() !== p.list) {
+                selectFromSource(p, fw, app);
                 return;
             }
             sys = fw.getAppInstance("system");
@@ -298,12 +339,7 @@
             if (!items || !items.length) {
                 return;
             }
-            for (i = 0; i < items.length && !hit; i++) {
-                a = items[i] && items[i].appData;
-                if (a && (p.route.appName ? a.appName === p.route.appName : p.route.events.indexOf(a.mmuiEvent) !== -1)) {
-                    hit = items[i];
-                }
-            }
+            hit = findItem(items, p.route);
             if (!hit) {
                 return;                     // not built yet, or not on this car: wait, then stay in the list
             }

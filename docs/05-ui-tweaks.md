@@ -75,7 +75,8 @@ clock, as MZD-AIO offered.
   at 34 px with the date at 20 px below it, both inside the 114 × 62 clock box, so nothing else on the bar moves.
   The date is taken from the same time value. No Mazda file is changed; without the userscript the bar is stock.
   Tested in Chromium: `statusdate-car.spec.mjs` uses a stand-in status bar and never reads a dump; before the first
-  commit the same checks also passed once against the real `StatusBarCtrl.js` and CSS. Not tested in a car.
+  commit the same checks also passed once against the real `StatusBarCtrl.js` and CSS. Tried once in our car (30-12-2026,
+  format `Mo 30/11`): it showed correctly on Home and on FM Radio.
 
 ## Related small tweaks (from AIO and similar tools)
 - Camera warning text removed

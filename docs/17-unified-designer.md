@@ -137,7 +137,11 @@ factory destinations call the system app's own Home select callback with Mazda's
 Bluetooth, Android Auto and CarPlay open Entertainment, Meters opens Applications, and then the runtime selects
 the list item carrying that event (`SelectRadioFM`, `SelectDAB`, `SelectBTAudio`, `SelectAndroidAuto`,
 `SelectCarPlay`/`SelectCarPlayWifi`, the Meters item) through the list's own callback, as a tap would. An item
-that is unavailable leaves the list open. A missing or invalid design, a missing control method, or an error while
+that is unavailable leaves the list open. While a source plays, Entertainment opens that source and not its list
+(seen on our car on 30 December 2026; the likely reason the shortcuts of issue #72 stayed on the last source). The runtime then
+looks the item up in the system app's `_masterEntertainmentDataList` and, when it is visible and not disabled, sends its
+event to the system app from there, as MZD-AIO's and OpenCMU's Bluetooth selection do. That last step has not been tried
+in a car. A missing or invalid design, a missing control method, or an error while
 drawing leaves Mazda's Home. Custom menu set to Mazda's Home with Meters Install, removing Meters, or
 `MIATOFF-RESTORE` returns the stock Home.
 
