@@ -38,7 +38,8 @@ SCREEN_W, SCREEN_H = 800, 480
 MIN_W, MIN_H = 48, 64
 
 # Destination -> how the car reaches it. "icon": Mazda's own Home button route. "list": open that list the
-# stock way, then select the item that carries one of these MMUI events (or app name), as a tap would.
+# stock way, then select the item that carries one of these MMUI events (or app name), as a tap would. "show":
+# stay in that list; while a source plays, the car opens that source first and the runtime goes on to the list.
 DESTINATIONS = {
     "applications": {"icon": "app"},
     "entertainment": {"icon": "ent"},
@@ -51,6 +52,7 @@ DESTINATIONS = {
     "dab": {"list": "Entertainment", "events": ["SelectDAB"]},
     "android-auto": {"list": "Entertainment", "events": ["SelectAndroidAuto"]},
     "carplay": {"list": "Entertainment", "events": ["SelectCarPlay", "SelectCarPlayWifi"]},
+    "entertainment-list": {"list": "Entertainment", "show": True},
 }
 
 ID = re.compile(r"^[a-z][a-z0-9-]{0,63}$")

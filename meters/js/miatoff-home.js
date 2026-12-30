@@ -7,7 +7,8 @@
  * place in the system app: the factory buttons call the app's own select callback with Mazda's icon keys
  * (app, ent, com, nav, set), so MMUI routes them exactly as before. Other destinations open their list the stock
  * way, then select the list item that carries the wanted MMUI event, as a tap on that item would. While a source
- * plays, Entertainment opens that source instead of its list; then the wanted item's event is sent from there.
+ * plays, Entertainment opens that source instead of its list; then the wanted item's event is sent from there, or
+ * for "Entertainment list" the event of that screen's own source button (the music note).
  * Nothing here names an event Mazda's own lists do not carry.
  *
  * Nothing changes when the design is missing or invalid, or when a hook is not as expected; an error while
@@ -22,7 +23,13 @@
     var LIST_WAIT_MS = 4000;            // how long to wait for a list after opening it
     var LIST_POLL_MS = 100;
     var SOURCE_POLLS = 3;               // polls the playing source must stay on screen before we switch from it
-    var NOT_A_SOURCE = { phone: true, backupparking: true };    // may cover the screen meanwhile: wait for these
+    // The audio apps, with the event their own source button sends to open the list (null: they have none).
+    var SOURCES = { fmradio: "SelectSource", amradio: "SelectSource", dab: "SelectSource", satradio: "SelectSource",
+                    xmaudio: "SelectSource", aharadio: "SelectSource", pandora: "SelectSource", stitcher: "SelectSource",
+                    btaudio: "SelectSource", cd: "SelectSource", auxin: "SelectSource", dvd: "SelectSource",
+                    usbaudio: "SelectSourceMenu", tv: null, carplay: null, androidauto: null };
+    var RECONNECT = "SourceReconnect";  // the system app's "reconnecting" screen for the last source, and its button
+    var RECONNECT_LIST = "SelectEntertainmentMenu";
     var INPUT_BLOCK_MS = 1000;          // as Mazda's control: no input while the next screen comes
     var ICONS = { app: "HomeApps", ent: "HomeAudio", com: "HomeCom", nav: "HomeNav", set: "HomeSet" };
     var COINS = "apps/system/controls/MainMenu/images/coins/";
@@ -30,7 +37,7 @@
     // Shown when an item has no picture of its own (and, for factory buttons, no coin: the PC preview).
     var TEXT_ICON = { applications: "APP", entertainment: "ENT", communication: "COM", navigation: "NAV",
                       settings: "SET", meters: "M", bluetooth: "BT", fm: "FM", dab: "DAB", "android-auto": "AA",
-                      carplay: "CP" };
+                      carplay: "CP", "entertainment-list": "LIST" };
     // Label fonts: the Meters fonts, on the car with Meters. Keep in step with FONTS in tools/home_menu.py.
     var FONT_FILES = { "MO Chakra": "ChakraPetch-Bold.ttf", "MO Mono": "ShareTechMono-Regular.ttf",
                        "MO Condensed": "Rajdhani-Bold.ttf", "MO Sport": "RussoOne-Regular.ttf" };
@@ -70,6 +77,9 @@
         }
         if (!LIST_ICON.hasOwnProperty(r.list)) {
             return false;
+        }
+        if (r.show === true) {
+            return r.list === "Entertainment";
         }
         if (typeof r.appName === "string") {
             return r.appName.length > 0;
@@ -290,11 +300,12 @@
         return null;
     }
     // With a source playing, Entertainment opens that source and the list never comes (issue #72). Sends the
-    // event the wanted item carries in the system app's own list of sources, if this car has it available.
+    // event the wanted item carries in the system app's own list of sources, if this car has it available; for
+    // "Entertainment list", the event with which that screen itself opens the list.
     function selectFromSource(p, fw, app) {
-        var sys, all, i, item;
-        if (p.list !== "Entertainment" || !p.route.events || !app || app === "system" || NOT_A_SOURCE[app]) {
-            p.seen = 0;
+        var sys, all, i, item, reconnect = app === "system" && fw.getCurrCtxtId() === RECONNECT, event;
+        if (p.list !== "Entertainment" || !(reconnect || SOURCES.hasOwnProperty(app))) {
+            p.seen = 0;                     // still Home, or a call or the camera covers the screen: wait
             return;
         }
         p.seen = p.app === app ? p.seen + 1 : 1;
@@ -303,12 +314,21 @@
             return;
         }
         stopPending();
+        if (p.route.show) {
+            event = reconnect ? RECONNECT_LIST : SOURCES[app];
+            if (event) {
+                fw.sendEventToMmui(app, event);
+            } else {
+                warn(app + " has no way to the list; staying there");
+            }
+            return;
+        }
         sys = fw.getAppInstance("system");
         all = sys && sys._masterEntertainmentDataList && sys._masterEntertainmentDataList.items;
         for (i = 0; all && i < all.length; i++) {
             item = findItem([all[i]], p.route);
             if (item && item.appData.isVisible && !item.disabled) {
-                fw.sendEventToMmui("system", item.appData.mmuiEvent);
+                fw.sendEventToMmui("system", item.appData.mmuiEvent, {});
                 return;
             }
         }
@@ -330,6 +350,10 @@
             app = fw.getCurrentApp();
             if (app !== "system" || fw.getCurrCtxtId() !== p.list) {
                 selectFromSource(p, fw, app);
+                return;
+            }
+            if (p.route.show) {
+                stopPending();              // the list itself was asked for
                 return;
             }
             sys = fw.getAppInstance("system");

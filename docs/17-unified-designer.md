@@ -140,13 +140,20 @@ the list item carrying that event (`SelectRadioFM`, `SelectDAB`, `SelectBTAudio`
 that is unavailable leaves the list open. While a source plays, Entertainment opens that source and not its list
 (seen on our car on 30 December 2026; the likely reason the shortcuts of issue #72 stayed on the last source). The runtime then
 looks the item up in the system app's `_masterEntertainmentDataList` and, when it is visible and not disabled, sends its
-event to the system app from there, as MZD-AIO's and OpenCMU's Bluetooth selection do. That last step has not been tried
-in a car. A missing or invalid design, a missing control method, or an error while
+event to the system app from there: the event the list's own callback sends, and as MZD-AIO's and OpenCMU's Bluetooth
+selection do. The same goes for the system app's `SourceReconnect` screen. **Entertainment list** (`"show": true`) stays
+in the list; when a source opened instead, the runtime sends that app the event of its own source button (the music
+note): `SelectSource`, for USB `SelectSourceMenu`, on `SourceReconnect` the system app's `SelectEntertainmentMenu`.
+Android Auto, CarPlay and TV have no such button, so they stay on screen. Any other app on screen (a call, the camera)
+is waited for and never switched away. These steps have not been tried in a car.
+
+A missing or invalid design, a missing control method, or an error while
 drawing leaves Mazda's Home. Custom menu set to Mazda's Home with Meters Install, removing Meters, or
 `MIATOFF-RESTORE` returns the stock Home.
 
 The routes come from `systemApp.js` and `MainMenuCtrl.js` as read in the owner's dump (with permission, for this
-feature only); nothing of those files is in the repository. `home-car.spec.mjs` runs the runtime against a fake
+feature only); the source buttons from the audio apps' `*App.js` in the same dump, with permission on 30 December
+2026. Nothing of those files is in the repository. `home-car.spec.mjs` runs the runtime against a fake
 HMI with those shapes and a stand-in control; it never reads a dump.
 
 ### Checklist for the first car test (parked)

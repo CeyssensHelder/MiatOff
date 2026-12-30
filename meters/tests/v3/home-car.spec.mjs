@@ -29,7 +29,8 @@ for (const name of Object.keys(lists))
   sys._contextTable[name] = { controlProperties: { List2Ctrl: { selectCallback(listCtrl, appData) {
     window.framework.sendEventToMmui("system", appData.mmuiEvent);
   } } } };
-const contexts = { SelectEntertainment: "Entertainment", SelectApplications: "Applications" };
+const contexts = { SelectEntertainment: "Entertainment", SelectApplications: "Applications",
+  SelectSource: "Entertainment", SelectSourceMenu: "Entertainment", SelectEntertainmentMenu: "Entertainment" };
 window.framework = {
   app: "system",
   ctxt: "HomeScreen",
@@ -41,14 +42,16 @@ window.framework = {
   getAppInstance: (id) => (id === "system" ? sys : null),
   sendEventToMmui(uiaId, eventId) {
     window.sent.push(eventId);
+    window.to = uiaId;
     const next = contexts[eventId];
     // With a source playing, the unit shows that source and never its list.
-    if (next === "Entertainment" && window.playing) {
-      setTimeout(() => Object.assign(window.framework, { app: window.playing, ctxt: "NowPlaying" }), 150);
+    if (eventId === "SelectEntertainment" && window.playing) {
+      setTimeout(() => Object.assign(window.framework, window.playing === "reconnecting"
+        ? { app: "system", ctxt: "SourceReconnect" } : { app: window.playing, ctxt: "NowPlaying" }), 150);
       return;
     }
     if (next) setTimeout(() => {
-      window.framework.ctxt = next;
+      Object.assign(window.framework, { app: "system", ctxt: next });
       sys._currentContextTemplate = { list2Ctrl: { dataList: { items: lists[next] } } };
     }, 150);
   },
@@ -151,6 +154,37 @@ for (const [name, steps, setup, expected] of [
     await expect.poll(() => page.evaluate(() => window.sent.length)).toBe(expected.length);
     await page.waitForTimeout(1200); // nothing more follows, and nothing is sent twice
     expect(await page.evaluate(() => window.sent)).toEqual(expected);
+  });
+
+test("while the last source reconnects, a shortcut still reaches its source", async ({ page }) => {
+  await open(page);
+  await page.evaluate(() => (window.playing = "reconnecting"));
+  await knob(page, "cw", "cw");
+  await press(page);
+  await expect.poll(() => page.evaluate(() => window.sent)).toEqual(["SelectEntertainment", "SelectBTAudio"]);
+});
+
+// Entertainment list: the list itself, by the source button's own event of the screen that opened instead.
+for (const [playing, event, to] of [
+  [null, null, "system"],
+  ["fmradio", "SelectSource", "fmradio"],
+  ["dab", "SelectSource", "dab"],
+  ["usbaudio", "SelectSourceMenu", "usbaudio"],
+  ["reconnecting", "SelectEntertainmentMenu", "system"],
+  ["androidauto", null, "system"], // has no such button: Android Auto stays on screen
+  ["phone", null, "system"], // a call is not a source
+])
+  test(`Entertainment list, with ${playing ?? "nothing"} on`, async ({ page }) => {
+    const design = await (await page.request.get(`${SERVER}/api/builder/home/starter-cyber/car`)).json();
+    design.items.find((w) => w.id === design.order[0]).route = { list: "Entertainment", show: true };
+    await open(page, { design });
+    await page.evaluate((p) => (window.playing = p), playing);
+    await press(page);
+    const expected = ["SelectEntertainment", ...(event ? [event] : [])];
+    await expect.poll(() => page.evaluate(() => window.sent.length)).toBe(expected.length);
+    await page.waitForTimeout(1200); // nothing more follows
+    expect(await page.evaluate(() => [window.sent, window.to])).toEqual([expected, to]);
+    expect(await page.evaluate(() => window.framework.ctxt)).toBe(!playing || event ? "Entertainment" : "NowPlaying");
   });
 
 test("an incoming call while a source opens is left alone", async ({ page }) => {
