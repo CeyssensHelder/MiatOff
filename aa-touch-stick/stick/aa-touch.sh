@@ -73,8 +73,10 @@ COMMANDER_SHA256=997befa17f61657a482850cc2159dfcd21804732cb0bfc17cb9199fba66c6e5
 # Qualified profiles only: firmware flavor, jci-dialog sha256, Virtual Keyboard ID, rotary sign, 2- and 3-button order.
 # cmu150_EU: probe runs 3 and 4 on a stock 74.00.324 unit (aa-touch-stick/commander/README.md).
 # cmu150_ADR (Asian units): the same stock jci-dialog and Virtual Keyboard as cmu150_EU; probe run 2 on a Mazda 2 (issue #31).
+# cmu150_NA (US units): the same again, from a touch-free check stick on a 2017 Mazda3 (issue #62); the knob mapping is not tried there yet.
 COMMANDER_PROFILES='cmu150_EU 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012
-cmu150_ADR 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012'
+cmu150_ADR 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012
+cmu150_NA 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012'
 COMMANDER_TEST_DIALOGS=0
 BLM_SHA256=10e7235bfce075b44c1a8ffc99bbc9b63af85d9262df868ca1874ec36d8d3b71   # /jci/aapa/blmjciaapa.so (md5 486628ae...)
 AAP_SHA256=a0187afab34eaf0e0fb84db6974162465004ad1227ad7866eeb15ac7672546cd   # /usr/bin/aap_service (md5 964e9af0...)
@@ -509,12 +511,15 @@ AHA_STAGES='stage_gap2 stage_vr stage_wifi'
 # for USB and Bluetooth audio) gets autorun="no". In stock it has reset_board="yes" and
 # jciBTMUSIC is the only service that waits for it (the only reference in sm.conf and
 # sm_WCP.conf). jciBTMUSIC then waits for stage_usb, which gracenote_server itself waited
-# for (stage_usb follows emmc_mount, its other dependency), and gets reset_board="no": if
-# Bluetooth audio cannot live without the server, the unit loses Bluetooth audio after
-# its retries instead of restarting over and over. Nothing else changes.
+# for (stage_usb follows emmc_mount, its other dependency). jciBTMUSIC and GN_NET get
+# reset_board="no": GN_NET are the USB services and the services that had the Gracenote client
+# library loaded in the car (docs/20) and may reset the unit in stock. If one cannot live
+# without the server, the unit loses that function after its retries instead of restarting over
+# and over, so a stick can still undo it. Nothing else changes.
 GN_SERVICE=gracenote_server
 GN_CLIENT=jciBTMUSIC
 GN_WAIT=stage_usb
+GN_NET='jciUSBMGR jciUSBM devicemanager jciCDRP jciCARPLAY jciVUI'
 # Startup warning (menu EXTRA -> WARNING): the "Disclaimer" context of
 # systemApp.js becomes a continuation of the intro logo (NoCtrlTmplt, like the
 # stock "IntroAnimation") that agrees at once, after MZD-AIO "No More
@@ -1114,8 +1119,10 @@ aha_transform() {   # aha_transform <src> <dst> <install|remove>
 }
 
 gn_transform() {    # gn_transform <src> <dst> <install|remove>: install = Gracenote off
-    awk -v mode="$3" -v server="$GN_SERVICE" -v client="$GN_CLIENT" -v wait="$GN_WAIT" '
+    awk -v mode="$3" -v server="$GN_SERVICE" -v client="$GN_CLIENT" -v wait="$GN_WAIT" -v net="$GN_NET" '
         BEGIN {
+            count = split(client " " net, list, " ")
+            for (i = 1; i <= count; i++) guarded[list[i]] = 1
             run_from = mode == "install" ? "autorun=\"yes\"" : "autorun=\"no\""
             run_to = mode == "install" ? "autorun=\"no\"" : "autorun=\"yes\""
             reset_from = mode == "install" ? "reset_board=\"yes\"" : "reset_board=\"no\""
@@ -1126,14 +1133,14 @@ gn_transform() {    # gn_transform <src> <dst> <install|remove>: install = Grace
         /<service / && match($0, / name="[^"]*"/) {
             service = substr($0, RSTART + 7, RLENGTH - 8)
             if (service == server) { if (index($0, run_from) == 0) bad = 1; sub(run_from, run_to); runs++ }
-            if (service == client) { if (index($0, reset_from) == 0) bad = 1; sub(reset_from, reset_to); resets++ }
+            if (service in guarded) { if (index($0, reset_from) == 0 || seen[service]++) bad = 1; sub(reset_from, reset_to); resets++ }
         }
         /<\/service>/ { print; service = ""; next }
         service == client && index($0, "<dependency type=\"service\" " dep_from "/>") {
             sub(dep_from, dep_to); deps++
         }
         { print }
-        END { exit (runs == 1 && resets == 1 && deps == 1 && !bad) ? 0 : 1 }' "$1" > "$2"
+        END { exit (runs == 1 && resets == count && deps == 1 && !bad) ? 0 : 1 }' "$1" > "$2"
 }
 
 # sm_build <src> <from> <dst> <to>: turn sm.conf variant <from> into <to>

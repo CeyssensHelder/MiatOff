@@ -23,7 +23,7 @@ Mazda6, CX-3, CX-5, CX-8, CX-9) and the Fiat / Abarth 124 Spider, for selected m
 | **Touch while driving** | The touchscreen keeps working in the Mazda menus while the car moves (uses TouchTune). |
 | **Touch in Android Auto** | Tap, swipe and drag in Android Auto (uses the oem-aa-mod touch shim). |
 | **Boot trim** | Stops things you don't use from starting at boot, each on its own: DVD/TV, SiriusXM, Pandora, Stitcher, Aha. |
-| **Gracenote** | Stops the Gracenote music database from starting, so track names and cover art come from your music files ([#61](https://github.com/CeyssensHelder/MiatOff/issues/61)). Experimental: not tried in a car yet. |
+| **Gracenote** | Stops the Gracenote music database, for when it shows wrong names or covers ([#61](https://github.com/CeyssensHelder/MiatOff/issues/61)). Covers over Bluetooth disappear with it. Experimental: tried for one start in one car. |
 | **Hide trimmed items in the menu** | Also hides the sources you stopped at boot in the Entertainment menu. |
 | **Startup warning** | Skips the warning screen at startup. |
 | **Shorter list delay** | Holding the Commander tilted starts scrolling a list after 0.15 s instead of 1.5 s (after MZD-AIO). |
@@ -31,7 +31,8 @@ Mazda6, CX-3, CX-5, CX-8, CX-9) and the Fiat / Abarth 124 Spider, for selected m
 | **Camera safety text** | Blanks the safety text over the reversing camera picture (MZD-AIO's blank image); the originals stay on the unit. |
 | **Meters** | Gauges under *Applications*: speed, rpm, G-meter, lap timer, fed by the car's own data. No OBD adapter needed. |
 | **Meters Designer** | Design your own Meters pages on the PC. Up to eight show in the car under *Applications → Meters → CUSTOM*. |
-| **Home menu** | Your own Home screen: up to twelve shortcuts with your pictures, positions, knob order and destinations (also Meters, FM, DAB, Bluetooth, Android Auto, CarPlay). Installed with Meters; Mazda's files stay unchanged. |
+| **Home menu** | Your own Home screen: up to twelve shortcuts with your pictures, positions, knob order and destinations (also Meters, FM, DAB, Bluetooth, Android Auto, CarPlay, the list of sources). Installed with Meters; Mazda's files stay unchanged. |
+| **Status bar date** | The day and month under the clock in Mazda's status bar (`30/11`, `Mo 30/11`, `11/30` or `Mo 11/30`). Chosen under Meters and installed with it; Mazda's files stay unchanged. |
 
 You choose per tweak: **Install**, **Remove** or **Leave as-is**. The tool never changes anything you did not pick.
 

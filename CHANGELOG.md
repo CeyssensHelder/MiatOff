@@ -10,13 +10,61 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ### New
 
-- **Gracenote off** ([#61](https://github.com/CeyssensHelder/MiatOff/issues/61)): a builder item (plan key `gracenote`)
-  that stops `gracenote_server`, the music database behind track names and cover art, from starting at boot, so the
-  unit can only use the tags and art in the music files. `jciBTMUSIC`, the one service that waits for it, waits for
-  `stage_usb` instead and no longer restarts the unit if it fails. One `sm.conf` step with its own
-  undo: from the builder, the car's menu (EXTRA → TRIM, shown while it is off) or an empty file `MIATOFF-RESTORE` on
-  the stick. `SM_TABLE` and `SM_WCP_TABLE` now pin 128 variants. **Not tested in a car yet**: whether USB and Bluetooth audio then show the tags
-  from the files, and whether USB audio copes without the server, are open.
+- **Gracenote off** ([#61](https://github.com/CeyssensHelder/MiatOff/issues/61)), experimental: a new item under **Choose
+  tweaks** (default: off) that stops Gracenote, Mazda's music database, from starting, for when it shows wrong names or covers.
+  **Covers over Bluetooth disappear with it**; names over Bluetooth and covers in the files on a USB stick stay. USB,
+  Bluetooth and the other services that use Gracenote then no longer restart the unit if they fail. Turn it on again from
+  the builder, from the car's menu (EXTRA → TRIM, shown while it is off) or with an empty file `MIATOFF-RESTORE` on the stick.
+  **Tried for one start in our car** (2017 EU ND1, 31 December 2026): USB music, Bluetooth audio and Android Auto worked. It
+  did not start faster. *Not tested by us:* a start with USB plugged in, longer use, CarPlay, CD, voice control, large music
+  libraries, other cars, and whether wrong names are then gone.
+- **Entertainment list button for your own Home menu:** a new destination in the Home menu designer that opens the list
+  of sources, also while one is playing. Mazda's own Entertainment button goes to the playing source then, and still
+  does. From Android Auto and CarPlay the list cannot be opened this way: what Entertainment opens stays on screen.
+  **Tried once in our car** (2017 EU ND1, 30 December 2026), where it worked. *Not tested by us:* other cars, and the
+  sources our car does not have.
+
+### Fixed
+
+- **Home menu shortcuts to FM, DAB, Bluetooth, Android Auto and CarPlay opened the last source instead**
+  ([#72](https://github.com/CeyssensHelder/MiatOff/issues/72)): with something already playing, the head unit goes from
+  Entertainment straight to that source and never shows the list our shortcut was waiting for. The shortcut now
+  switches from there to the source you chose, also while the last source is still reconnecting. A source your car does
+  not have, or that is not available, leaves the playing one on screen. Update Meters (REPAIR) with a new install stick
+  to get it. **Tried once in our car** (2017 EU ND1, 30 December 2026): FM, DAB, Bluetooth and Android Auto worked.
+  *Not tested by us:* CarPlay, and other cars.
+
+## v1.0.5-rc.2
+
+Pre-release: the Commander knob in the check and install prompts on US units, an optional date under the status-bar
+clock, and a fix for the time on the Meters clock instrument. **Write the check or install stick again from this
+version** to get them.
+
+### New
+
+- **Date under the status-bar clock** ([#57](https://github.com/CeyssensHelder/MiatOff/issues/57)): under **Choose
+  tweaks > Interface > Meters**, *Date under the status bar clock* puts the day and month under the time on Mazda's own
+  status bar, as `30/11`, `Mo 30/11`, `11/30` or `Mo 11/30` (default: off). The time is drawn a little smaller (34 px
+  instead of 40 px) so both lines fit in the clock's own place; the icons and the screen title do not move. The date
+  comes from the same value as the time, and it is hidden where Mazda hides the clock (Android Auto, CarPlay). It goes
+  on the car with Meters, as a userscript beside the Meters and Home menu ones (`userjs/miatoff-statusbar-date.js`),
+  so Meters *Install*/*Update* (REPAIR) puts it on, changes it or takes it off, and removing Meters removes it. No
+  Mazda file is changed. A changed choice shows a note until a Meters stick carries it. **Tried once in our car** (2017
+  EU ND1, 30 December 2026, as `We 30/12`): the date shows under the time, on Home and on FM Radio. *Not tested by us:*
+  the other formats, and other cars.
+- **Commander knob on the US firmware (`cmu150_NA`, [#62](https://github.com/CeyssensHelder/MiatOff/issues/62)):** the check and install prompts answer to the knob there too, with the EU mapping. A touch-free check stick on a 2017 Mazda3 (US) reported the same stock `jci-dialog` and `Virtual Keyboard` as the EU unit. **Not tested in a car:** the knob mapping itself has not been tried on a US unit.
+
+### Fixed
+
+- **Clock instrument showing another time than the head unit**
+  ([report](https://github.com/CeyssensHelder/MiatOff/pull/68#issuecomment-7870848438)): the clock on custom Meters pages
+  used the browser's clock, which can differ from the time on Mazda's status bar. It now shows the status bar's time and
+  date, and uses the browser's clock only for the seconds in between, or when Mazda has sent no time. Update Meters
+  (REPAIR) with a new install stick to get it. **Tried once in our car** (2017 EU ND1): Meters and the status bar showed
+  the same time.
+- **Ready-made test stick ZIPs that Windows could not extract** ("path too long", issue #62): the launcher's very long
+  file name is no longer in the ZIP. Extract the ZIP to the root of the stick, then run `FINISH-STICK.bat` there; it
+  creates the launcher. Sticks written by the app were not affected. *Not tested by us:* on a FAT32 stick or in a car.
 
 ## v1.0.5-rc.1
 

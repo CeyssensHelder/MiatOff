@@ -103,19 +103,21 @@ Asked for in [#61](https://github.com/CeyssensHelder/MiatOff/issues/61): Graceno
 unit, sometimes shows wrong track names or cover art over the tags and art in the files. Firmware 74.00.324 has no
 setting for it (the "album art" choice in some Mazda manuals is not in this firmware's screens). So the builder item
 **Gracenote**, plan key `gracenote` (`install` = off at boot, `remove` = on again, `keep`), stops the service, in the
-`sm.conf` the Service Manager runs, with three line edits:
+`sm.conf` the Service Manager runs, with nine line edits:
 
 | Line | Stock | Gracenote off |
 |---|---|---|
 | `gracenote_server` | `autorun="yes"` | `autorun="no"` |
-| `jciBTMUSIC` (Bluetooth audio) | `reset_board="yes"` | `reset_board="no"` |
-| its wait line | `value="gracenote_server"` | `value="stage_usb"` |
+| `jciBTMUSIC` (Bluetooth audio): its wait line | `value="gracenote_server"` | `value="stage_usb"` |
+| `jciBTMUSIC`, `jciUSBM`, `jciUSBMGR`, `devicemanager`, `jciCDRP`, `jciCARPLAY`, `jciVUI` | `reset_board="yes"` | `reset_board="no"` |
 
 - `jciBTMUSIC` is the only service that waits for `gracenote_server` (the only reference in `sm.conf` and
   `sm_WCP.conf`). It waits for `stage_usb` instead, which `gracenote_server` itself waited for, so the start order stays.
-- `reset_board="no"` on `jciBTMUSIC` is a safety net: if Bluetooth audio cannot live without the server, the unit loses
-  Bluetooth audio after its six retries instead of restarting over and over. That is the same choice the AA-touch edit
-  makes for `jciAAPA`.
+- `reset_board="no"` is a safety net: a service that cannot live without the server is lost after its retries, instead of
+  restarting the unit over and over, so a stick can still turn Gracenote on again. It covers the USB services and every
+  service that had the Gracenote client library loaded in our car and may restart the unit in stock. The other side of it:
+  if one of these fails for another reason while Gracenote is off, the unit does not restart itself; switch the car off
+  and on. AA touch makes the same choice for `jciAAPA`.
 - The database (`/resources/gracenotedb/`, read-only), the server and its config are not touched.
 - The actions are `gracenote_off` and `gracenote_on`; each is one atomic `mv` of `sm.conf`, like a trim step, and
   leaves AA touch and the boot trim as they are. Turning it on again gives the stock lines back byte for byte.
@@ -123,11 +125,14 @@ setting for it (the "album art" choice in some Mazda manuals is not in this firm
   off is only possible with a plan from the PC builder. A stick with a plan shows no menu: use one without
   `miatoff-plan.txt`.
 - An empty file `MIATOFF-RESTORE` on the stick also turns it on again, [without a dialog](#emergency-route-miatoff-restore).
-- **Not tried in a car yet.** Unknown: whether USB audio (`jciUSBM`, which has `reset_board="yes"` and does not wait for
-  Gracenote at boot) copes with the server being absent when it looks up a track, and whether it then shows the tags
-  from the files. **After turning it off, test:** USB music with tags and embedded cover art, Bluetooth audio, and a
-  few restarts. If the unit restarts on its own while a music stick is in, pull that stick out, then run a stick with
-  the file `MIATOFF-RESTORE`, or with `gracenote=remove` in its plan (builder: Gracenote → *Start again*).
+- **What you lose: cover art over Bluetooth.** Track names, artist and album over Bluetooth still show, and so does cover
+  art stored in the files on a USB stick.
+- **Tried for one start in our car** (2017 EU ND1, 31 December 2026) with a test version that made the same edits: USB
+  music, Bluetooth audio and Android Auto worked, and the USB and Bluetooth services kept running ([docs/20](../docs/20-gracenote.md#result)). It did
+  not start faster. *Not tested by us:* a start with USB plugged in, normal use for longer, CarPlay, CD, voice control,
+  large music libraries, other cars, and whether wrong names from Gracenote are then gone.
+- If the unit misbehaves with it off: run a stick with the file `MIATOFF-RESTORE`, or with `gracenote=remove` in its plan
+  (builder: Gracenote → *Start again*).
 
 ## Startup warning (menu EXTRA → WARNING)
 Removes the warning ("disclaimer") at startup, like MZD-AIO's "No More Disclaimer". Details and how the

@@ -55,6 +55,7 @@ const bitmaps = new Map(),
     dab: "DAB",
     "android-auto": "AA",
     carplay: "CP",
+    "entertainment-list": "LIST",
   };
 const selected = () =>
   store.project.items.filter((w) => store.view.selection.includes(w.id));

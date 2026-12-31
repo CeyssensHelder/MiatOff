@@ -5,7 +5,6 @@ import argparse
 from itertools import permutations
 from pathlib import Path
 import sys
-from zipfile import ZIP_DEFLATED, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
 import kits
@@ -44,13 +43,10 @@ def main() -> None:
                         help="touch indices from left to right")
     args = parser.parse_args()
     try:
-        payload = probe_kit(args.polarity, args.order_two, args.order_three).payload()
-        with ZipFile(args.output, "x", compression=ZIP_DEFLATED) as archive:
-            for name, data in payload.items():
-                archive.writestr(name, data)
+        stickkit.write_zip(probe_kit(args.polarity, args.order_two, args.order_three), args.output)
     except (OSError, stickkit.StickError) as error:
         parser.exit(1, f"{error}\n")
-    print(f"Wrote {args.output}. Extract it to the root of a separate blank FAT32 USB stick.")
+    print(f"Wrote {args.output}. Extract it to the root of a separate blank FAT32 USB stick, then double-click FINISH-STICK.bat there (Windows).")
 
 
 if __name__ == "__main__":

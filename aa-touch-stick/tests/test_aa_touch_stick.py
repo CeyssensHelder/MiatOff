@@ -117,14 +117,16 @@ def aha_sm(data: bytes) -> bytes:
 
 
 GN_DEP = '<dependency type="service" value="gracenote_server"/>'
+# USB and the services that use Gracenote (seen in the car, docs/20) and may reset the unit in stock.
+GN_NET = {"jciBTMUSIC", "jciUSBMGR", "jciUSBM", "devicemanager", "jciCDRP", "jciCARPLAY", "jciVUI"}
 
 
 def gracenote_sm(data: bytes) -> bytes:
     """Gracenote off: gracenote_server does not start; jciBTMUSIC, the one service that waits for it,
-    waits for stage_usb (which gracenote_server itself waited for) and no longer resets the unit if it fails."""
+    waits for stage_usb (which gracenote_server itself waited for), and no service of GN_NET resets the unit if it fails."""
     import re
     lines = data.decode().split("\n")
-    service, runs, resets, deps = None, 0, 0, 0
+    service, runs, resets, deps = None, 0, [], 0
     for i, line in enumerate(lines):
         m = re.search(r'<service [^>]*name="([^"]*)"', line)
         if m:
@@ -133,16 +135,16 @@ def gracenote_sm(data: bytes) -> bytes:
                 assert line.count('autorun="yes"') == 1
                 lines[i] = line.replace('autorun="yes"', 'autorun="no"')
                 runs += 1
-            if service == "jciBTMUSIC":
+            if service in GN_NET:
                 assert line.count('reset_board="yes"') == 1
                 lines[i] = line.replace('reset_board="yes"', 'reset_board="no"')
-                resets += 1
+                resets.append(service)
         if service == "jciBTMUSIC" and GN_DEP in line:
             lines[i] = line.replace('value="gracenote_server"', 'value="stage_usb"')
             deps += 1
         if "</service>" in line:
             service = None
-    assert runs == 1 and resets == 1 and deps == 1
+    assert runs == 1 and sorted(resets) == sorted(GN_NET) and deps == 1
     return "\n".join(lines).encode()
 
 
@@ -178,7 +180,11 @@ SYNTH_SM = ("<sm_config>\n    <services>\n" + SM_STOCK_LINE + "\n"
               '        <service type="jci_service" name="jciBTMUSIC" path="/jci/btmusic/svcjcibtmusic.so" autorun="yes" reset_board="yes" retry_count="6" args="">\n'
               '            <dependency type="service" value="stage_bt"/>\n'
               f'            {GN_DEP}\n        </service>\n'
-            "    </services>\n</sm_config>\n").encode()
+            + "".join(f'        <service type="jci_service" name="{n}" path="/jci/{n}.so" autorun="yes" retry_count="0" reset_board="{r}">\n'
+                      '            <dependency type="service" value="stage_usb"/>\n        </service>\n'
+                      for n, r in (("jciUSBM", "yes"), ("jciUSBMS", "no"), ("jciUSBMGR", "yes"), ("devicemanager", "yes"),
+                                   ("jciCDRP", "yes"), ("jciCARPLAY", "yes"), ("jciVUI", "yes")))
+            + "    </services>\n</sm_config>\n").encode()
 SYNTH_XML = ("<aap_attributes>\n    <head_unit>\n        <client_cert_file>/etc/androidauto/wcp/x.pem</client_cert_file>\n"
              + ANCHOR + "\n            <key_codes>\n                <value>AAP_KEYCODE_SEARCH</value>\n"
              "            </key_codes>\n        </input_devices>\n    </head_unit>\n</aap_attributes>\n").encode()
@@ -234,7 +240,7 @@ def sm_table(stock: bytes = None) -> dict:
 # with an extra CarPlay service, so the two files differ outside the edited lines.
 WCP = "jci/sm/sm_WCP.conf"
 WCP_STOCK = SYNTH_SM.replace(SM_STOCK_LINE.encode(), SM_WCP_STOCK_LINE.encode()).replace(b"    </services>\n",
-                             b'        <service type="jci_service" name="jciCARPLAY" path="/jci/carplay.so" autorun="yes" reset_board="yes"/>\n'
+                             b'        <service type="jci_service" name="jciWCPONLY" path="/jci/wcponly.so" autorun="yes" reset_board="yes"/>\n'
                              b"    </services>\n")
 WCP_VARIANTS = sm_table(WCP_STOCK)
 WCP_CMDLINE = b"/jci/sm/sm\x00-f\x00/jci/sm/sm_WCP.conf\x00-e\x00/tmp/smevents.txt\x00"
@@ -542,10 +548,10 @@ class Car:
 SHIM = "data_persist/oem-aa-mod/libpatch-blmjciaapa.so"
 
 
-def fresh(base: Path, name: str, custom=None, home=None, car_profile=None) -> Car:
+def fresh(base: Path, name: str, custom=None, home=None, car_profile=None, date=None) -> Car:
     car = Car(base / name)
     make_fixture(car.root)
-    bs.build(car.stick, custom, home, car_profile)
+    bs.build(car.stick, custom, home, car_profile, date=date)
     return car
 
 
@@ -624,7 +630,7 @@ esac
 
     car.extra["COMMANDER_PROFILES"] = f"'cmu150_EU {sha(dialog.read_bytes())} 0003:0000:0000:0000 + 01 012'"
     profile = car.extra["COMMANDER_PROFILES"]
-    car.extra["COMMANDER_PROFILES"] = profile.replace("cmu150_EU", "cmu150_NA")
+    car.extra["COMMANDER_PROFILES"] = profile.replace("cmu150_EU", "cmu150_XX")
     r = car.run("")
     check(r.returncode == 0 and not calls.exists() and car.digest() == before,
           "the same dialog hash on an unqualified firmware flavor stays on touch")
@@ -864,8 +870,8 @@ def main():
               and 'name="gracenote_server" path="/jci/gracenote/gracenote_server" autorun="no"' in gn,
               "Gracenote off: gracenote_server does not start and no service waits for it any more")
         changed = [(a, b) for a, b in zip(stock_text.split("\n"), gn.split("\n")) if a != b]
-        check(len(changed) == 3 and len(gn.split("\n")) == len(stock_text.split("\n")),
-              f"Gracenote off changes exactly three lines of the real sm.conf ({len(changed)})")
+        check(len(changed) == 2 + len(GN_NET) and len(gn.split("\n")) == len(stock_text.split("\n")),
+              f"Gracenote off changes exactly nine lines of the real sm.conf ({len(changed)})")
 
     base = Path(tempfile.mkdtemp(prefix="mo-aa-"))
     try:
@@ -1387,6 +1393,10 @@ def main():
         gn_is = lambda car, code: car.read("jci/sm/sm.conf") == gn_table[code]
         car = fresh(base, "gracenote")
         stock_digest = car.digest()
+        off = [(a, b) for a, b in zip(gn_table["00"].decode().split("\n"), gn_table["20"].decode().split("\n")) if a != b]
+        names = [re.search(r' name="([^"]*)"', b).group(1) for a, b in off if a.replace('reset_board="yes"', 'reset_board="no"') == b]
+        check(len(off) == 9 and sorted(names) == sorted(GN_NET),
+              f"Gracenote off: nine lines differ, seven of them only stop a failing service from resetting the unit ({len(off)}, {names})")
         r = car.run("gracenote_on")
         check(r.returncode != 0 and car.digest() == stock_digest, "Gracenote on is refused while it already starts")
         r = car.run("gracenote_off")
@@ -1846,9 +1856,9 @@ def main():
             import home_menu
             from test_home_menu import pictured
 
-            def put_payload(car, home=None):
+            def put_payload(car, home=None, date=None):
                 shutil.rmtree(car.stick / "miatoff-app")
-                for name, data in bs.payload(None, home).items():
+                for name, data in bs.payload(None, home, date=date).items():
                     if name.startswith("miatoff-app/"):
                         target = car.stick / name
                         target.parent.mkdir(parents=True, exist_ok=True)
@@ -1888,6 +1898,33 @@ def main():
             damaged.write_bytes(damaged.read_bytes().replace(b"METERS", b"METERZ"))
             r = car.run("meters_on")
             check(r.returncode != 0 and car.digest() == stock_digest, "damaged Home menu design on the stick: refused")
+
+            # The status bar date is one more userscript in the same payload: install, change the format (the car
+            # sees an older Meters), turn it off with REPAIR, REMOVE gives byte-exact stock.
+            date_rel = "miatoff-app/userjs/miatoff-statusbar-date.js"
+            dated = bs.payload(None, None, date="wdm")
+            car = fresh(base, "meters-date", date="wdm")
+            stock_digest = car.digest()
+            r = car.run("meters_on")
+            check(r.returncode == 0 and car.state("meters:") == "on" and
+                  (car.root / js_dir / "miatoff-statusbar-date.js").read_bytes() == dated[date_rel] and
+                  (car.root / js_dir / "miatoff-apps.js").is_file(),
+                  f"Meters with a status bar date installs its userscript ({car.state('meters:')})")
+            put_payload(car, date="dm")
+            check(car.state("meters:") == "partial", f"another date format is recognised as partial ({car.state('meters:')})")
+            r = car.run("meters_on")
+            check(r.returncode == 0 and car.state("meters:") == "on" and
+                  (car.root / js_dir / "miatoff-statusbar-date.js").read_bytes() == bs.payload(None, None, date="dm")[date_rel],
+                  "REPAIR installs the changed date format")
+            put_payload(car)
+            r = car.run("meters_on")
+            check(r.returncode == 0 and car.state("meters:") == "on" and
+                  not (car.root / js_dir / "miatoff-statusbar-date.js").exists(),
+                  "REPAIR without a date takes the userscript away (Mazda's clock again)")
+            put_payload(car, date="md")
+            car.run("meters_on")
+            r = car.run("meters_off")
+            check(r.returncode == 0 and car.digest() == stock_digest, "status bar date: REMOVE gives byte-exact stock")
 
             for point in ("rename-app", "rename-userjs", "rename-fps", "stage-gap2", "rename-gap2", "stage-opera",
                           "rename-opera"):

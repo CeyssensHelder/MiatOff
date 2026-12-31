@@ -30,9 +30,47 @@ In `sm.conf` (and `sm_WCP.conf`) `gracenote_server` is a `process` with `autorun
 - **Interrupting a Gracenote update** (a forum method): reported not to work on recent firmware, and it needs an
   update newer than the installed one.
 
+## Testing it in the car
+
+`gracenote_server` also has a client in the process the unit starts for a plugged-in USB drive (`fsdev`). If a stick was
+not read any more without the server, the stick that undoes *Gracenote off* would not be read either. So the first test was
+a separate, one-off stick (not in the builder) that turned it off for **one start**, after which
+the unit itself put `sm.conf` back. A unit reset early in the start would come back at every start, without a stick to stop
+it, so the test file also set `reset_board="no"` for the USB services and for every service that had the client library
+loaded. The builder item makes the same edits: for the reference car both files should have sha256 `24b6a2c3…4438` (variant `3v`).
+
+### Result
+
+2026-12-31, the reference 2017 EU MX-5 ND1, one start.
+
+| | Gracenote on | Gracenote off |
+|---|---|---|
+| `gracenote_server` | runs from 22 to 24 s | not running, checked at 244 s and 511 s |
+| USB stick starts the installer and plays music | yes | yes |
+| Cover art in the USB files | shown | shown |
+| Bluetooth audio, track names, controls | work | work |
+| Cover art over Bluetooth | shown, "provided by Gracenote" | none |
+| Android Auto | works | works |
+| `jciBTMUSIC` from STARTING to STARTED | 0.4 to 0.7 s | 5.7 s |
+
+- `jciBTMUSIC`, `jciUSBM`, `jciUSBMS` and `jciUSBMGR` kept the process they started with until the end of the test
+  (over 8 minutes), so none of them crashed or was restarted.
+- The undo ran 47 s (rehearsal, stick in) and 38 s (test, USB out) after the start, later than the 31 to 33 s expected.
+  `sm.conf` had its old sha256 again.
+- **Cover art over Bluetooth is what an owner loses.** Without the server the unit showed no art from the phone (one Android phone tried).
+- Services that had the client library loaded: `devicemanager`, `jciCDRP`, `jciUSBMS`, `jciCARPLAY`, `jciBTMUSIC`, `jciVUI`.
+- A USB album tag "A Night at the Opera" was shown as "A Night At The Opera" with Gracenote on and off. The stick had been
+  read with Gracenote on just before, so this does not tell whether the unit kept the earlier result or changes the case itself.
+
+Not covered: a start with a stick or phone already plugged in, more than one start, wireless CarPlay, CD, voice control, large
+music libraries, and whether wrong names from Gracenote are gone.
+
 ## Open
 
-- Whether `jciUSBM`, `jciBTMUSIC` and the GUI handle an absent server cleanly (the binaries were not examined).
+- Whether the other clients (`devicemanager`, `jciCDRP`, `jciCARPLAY`, `jciVUI`) handle an absent server cleanly, and a start
+  with USB plugged in.
+- Speed: no gain was seen at boot (USB audio ready at 41 s, 39 to 46 s with Gracenote; Bluetooth audio about 5 s later). Memory
+  and reading a large library were not measured.
 - Whether track names and art then always come from the files, and whether cached Gracenote data in `/data` is still
   shown for tracks that were looked up before.
 - A gentler alternative, if stopping the server causes trouble: raising the lookup confidence threshold in

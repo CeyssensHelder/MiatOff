@@ -9,6 +9,7 @@ from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
+import re
 import struct
 import sys
 import tempfile
@@ -103,6 +104,15 @@ class DesignTests(unittest.TestCase):
         self.assertEqual(design["order"], doc["order"])
         self.assertEqual({w["opens"]: w["route"] for w in design["items"]}["meters"], {"list": "Applications", "appName": "miatoff"})
         self.assertNotIn(b"\r", files[hm.RUNTIME_REL])
+
+    def test_the_designer_and_the_car_know_the_same_destinations(self):
+        text = (hm.ROOT / "meters/designer/home/legacy.js").read_text("utf-8")
+        factory = re.findall(r'"([a-z-]+)"', text.split("var FACTORY = [", 1)[1].split("]", 1)[0])
+        others = re.findall(r'"([a-z-]+)"', text.split("var DESTINATIONS = FACTORY.concat([", 1)[1].split("]", 1)[0])
+        self.assertEqual(factory + others, list(hm.DESTINATIONS))
+        doc = pictured()
+        doc["items"][0]["opens"] = "entertainment-list"
+        self.assertEqual(hm.preview_design(hm.validate(doc))["items"][0]["route"], {"list": "Entertainment", "show": True})
 
     def test_hidden_items_stay_off_the_car(self):
         doc = deepcopy(hm.STARTERS["starter-cyber"])

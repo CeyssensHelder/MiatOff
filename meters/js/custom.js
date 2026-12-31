@@ -1397,10 +1397,43 @@
     // ------------------------------------------------------------------ live data
     function nul(x) { return x === undefined || x === null || isNaN(x) ? null : x; }
 
+    // The time on Mazda's status bar. MMUI sends it to the HMI that hosts this page (Common.updateSbClock), about once
+    // a minute, and it can differ from the browser's own clock. Returns 0 when none was sent or outside the HMI.
+    function mazdaTime() {
+        var f = null, t;
+        try {
+            if (W.parent && W.parent !== W && W.parent.framework) f = W.parent.framework;
+            else if (W.framework) f = W.framework;
+            t = f && f.common && typeof f.common.getCurrentTime === 'function' ? f.common.getCurrentTime() : 0;
+            return typeof t === 'number' && isFinite(t) && t > 0 ? t : 0;
+        } catch (e) { return 0; }   // the parent is not reachable
+    }
+    // Wall-clock time for the clock instrument: Mazda's time, carried on between its messages by the browser's clock
+    // (which is also the fallback). A message is at most as old as the last look here, or a minute on the first one, so
+    // the real difference between the two clocks lies in [offset, offset + age]. A whole number of quarter hours in
+    // there (none, a time zone, summer time) is taken, which gets the seconds right at once; otherwise the seconds are
+    // right from the next message on.
+    function headUnitClock() {
+        var sent = 0, offset = 0, looked = 0, QUARTER = 900000, MINUTE = 60000;
+        return function () {
+            var own = new Date().getTime(), t = mazdaTime(), age, whole;
+            if (!t) { sent = 0; return own; }
+            if (t !== sent) {
+                age = sent ? Math.max(2000, Math.min(MINUTE, own - looked)) : MINUTE;
+                offset = t - own;
+                whole = Math.ceil(offset / QUARTER) * QUARTER;
+                if (whole - offset < age) offset = whole;
+                sent = t;
+            }
+            looked = own;
+            return own + offset;
+        };
+    }
+
     W.MeterSets = W.MeterSets || {};
     W.MeterSets.custom = function (A) {
         var data = W.MeterCustomPages, pages = [], need = 0, i, setup, page, hist = [], lastSample = 0, peakG = 0, sessStart = -1, peaks = {}, lows = {}, peaksStart = -1,
-            lastNow = -1, lastTable = null, shownTable = null, state = null, felt = A.felt !== false,
+            lastNow = -1, lastTable = null, shownTable = null, state = null, felt = A.felt !== false, wallClock = headUnitClock(),
             // One stopwatch for every clock in stopwatch mode, on all pages: running since `since` (ms), plus `acc` seconds.
             watch = { run: false, acc: 0, since: 0 };
         function watchToggle(now) {
@@ -1419,7 +1452,7 @@
             lastNow = now;
             lastTable = table;
             st = {
-                time: now / 1000, wall: new Date().getTime(), speed: nul(v.speed), rpm: nul(v.rpm), gear: nul(A.gear(table)), coolant: nul(v.coolant), iat: nul(v.iat),
+                time: now / 1000, wall: wallClock(), speed: nul(v.speed), rpm: nul(v.rpm), gear: nul(A.gear(table)), coolant: nul(v.coolant), iat: nul(v.iat),
                 outside: nul(v.outside), fuel: nul(v.fuel), trip: nul(v.trip), consumption: nul(v.econ), throttle: nul(v.throttle),
                 gLat: v.gLat === undefined ? null : sg * v.gLat, gLong: v.gLong === undefined ? null : -sg * v.gLong,
                 power: L.ps === undefined ? null : Math.max(0, L.ps), torque: L.nm === undefined ? null : Math.max(0, L.nm),

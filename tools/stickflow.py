@@ -12,6 +12,7 @@ import sys
 import threading
 
 import sensor_car
+import status_date
 import stickkit
 
 # (category, [(key, title, description, install label, remove label)])
@@ -29,8 +30,8 @@ COMPONENTS = [
         ("trim_stitcher", "Stitcher", "Stop Stitcher from starting at boot.", "Stop at boot", "Start again"),
         ("trim_aha", "Aha", "Stop Aha from starting at boot. Three boot stages are re-pointed so voice and calls still start.",
          "Stop at boot", "Start again"),
-        ("gracenote", "Gracenote", "Stop the Gracenote music database from starting at boot, so track names and cover art "
-         "come from your music files. Bluetooth audio waits for USB start-up instead. Not yet tried in a car.",
+        ("gracenote", "Gracenote", "Stop the Gracenote music database, for when it shows wrong names or covers. Covers over "
+         "Bluetooth disappear with it; covers in the files on a USB stick stay. Experimental.",
          "Stop at boot", "Start again"),
         ("warning", "Startup warning", "Skip the warning screen at startup.", "Skip it", "Show it again"),
     ]),
@@ -223,6 +224,24 @@ def sensor_color_update_note(color: str, built, sensors: str):
         return None
     return ("Your car colour changed since the last stick. Set Parking sensor graphics to Install (Update) to put "
             "the new colour on the car.")
+
+
+# The date under the status-bar clock (status_date.FORMATS), carried in the Meters payload.
+STATUS_DATES = status_date.FORMATS
+STATUS_DATE_LABEL = "Date under the status bar clock:"
+
+
+def status_date_line(key: str) -> str:
+    """The status bar date line on Review and in the build prompt."""
+    return status_date.line(key)
+
+
+def status_date_update_note(key: str, built: str, meters: str):
+    """Why Meters needs an update on the car for a changed status bar date to arrive; None otherwise."""
+    if status_date.require(key) == status_date.require(built) or meters == "install":
+        return None
+    return ("The status bar date changed since the last Meters stick. Set Meters to Install (Update) and press "
+            "REPAIR in the car to put it on the car.")
 
 
 def blocker(page: str, drive, have_check: bool, override: bool, changed: bool, home=None):

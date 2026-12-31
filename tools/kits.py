@@ -35,6 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import home_menu  # noqa: E402
 import meters_library  # noqa: E402
 import sensor_car  # noqa: E402
+import status_date  # noqa: E402
 import stickkit  # noqa: E402
 from stickkit import StickError, sha256  # noqa: E402
 
@@ -165,10 +166,11 @@ def car_profile_js(profile=None) -> bytes:
     return f"window.MeterCarProfile = {dump};\n".encode("ascii")
 
 
-def meters_files(custom=None, home=None, car=None) -> dict:
+def meters_files(custom=None, home=None, car=None, date=None) -> dict:
     """miatoff-app/ on the stick: the files (LF endings) plus their MANIFEST. `custom` is an optional selection
     bundle of designer pages that replaces js/custom-pages.js; `home` an optional Home menu design, which adds
-    its runtime, design and pictures (home_menu.car_files); `car` an optional car profile for js/car-profile.js."""
+    its runtime, design and pictures (home_menu.car_files); `car` an optional car profile for js/car-profile.js;
+    `date` an optional status bar date format, which adds its userscript (status_date.car_files)."""
     page = (ROOT / "meters" / "index.html").read_text(encoding="utf-8")
     loaded = re.findall(r'<script src="([^"]+)"', page) + re.findall(r'url\(([^)]+)\)', page)
     for name in loaded:
@@ -193,6 +195,13 @@ def meters_files(custom=None, home=None, car=None) -> dict:
         for rel, data in extra.items():
             files["miatoff-app/" + rel] = data
             lines.append(f"{sha256(data)}  {rel}\n")
+    try:
+        extra = status_date.car_files(date)
+    except ValueError as error:
+        raise StickError(f"ERROR: the status bar date is not valid: {error}")
+    for rel, data in extra.items():
+        files["miatoff-app/" + rel] = data
+        lines.append(f"{sha256(data)}  {rel}\n")
     files["miatoff-app/MANIFEST"] = "".join(lines).encode("ascii")
     return files
 
@@ -340,7 +349,7 @@ def commander_helper() -> bytes:
     return data
 
 
-def _make_install_kit(custom=None, home=None, car=None, sensor_color=None) -> stickkit.Kit:
+def _make_install_kit(custom=None, home=None, car=None, sensor_color=None, date=None) -> stickkit.Kit:
     conf = stickkit.lf_bytes(INSTALL_STICK / "libpatch.conf")
     if sha256(conf) != pinned("CONF_SHA256"):
         raise StickError("ERROR: stick/libpatch.conf does not match CONF_SHA256 in aa-touch.sh")
@@ -357,7 +366,7 @@ def _make_install_kit(custom=None, home=None, car=None, sensor_color=None) -> st
             "LICENSE": (INSTALL_DIR / "LICENSE").read_bytes(),
             "NOTICE": stickkit.lf_bytes(INSTALL_STICK / "NOTICE"),
             **touchtune_files(),
-            **meters_files(custom, home, car),
+            **meters_files(custom, home, car, date),
             **safety_files(),
             **sensor_files(sensor_color),
         },
@@ -369,13 +378,15 @@ def _default_install_kit() -> stickkit.Kit:
     return _make_install_kit()
 
 
-def install_kit(custom=None, home=None, car=None, sensor_color=None) -> stickkit.Kit:
+def install_kit(custom=None, home=None, car=None, sensor_color=None, date=None) -> stickkit.Kit:
     """The install stick; custom is an optional selection bundle of designer pages, home an optional Home menu,
-    car an optional car profile, sensor_color an optional car colour for MiniView/Car_sm.png."""
+    car an optional car profile, sensor_color an optional car colour for MiniView/Car_sm.png, date an optional
+    status bar date format (status_date.KEYS)."""
     if ((not custom or not custom.get("items")) and home is None and not car
-            and sensor_color in (None, "", sensor_car.DEFAULT_COLOR)):
+            and sensor_color in (None, "", sensor_car.DEFAULT_COLOR) and date in (None, "", status_date.OFF)):
         return _default_install_kit()
-    return _make_install_kit(custom if custom and custom.get("items") else None, home, car or None, sensor_color)
+    return _make_install_kit(custom if custom and custom.get("items") else None, home, car or None, sensor_color,
+                             date)
 
 
 def run_builder(kit_factory, doc: str, argv: list) -> None:
@@ -415,7 +426,8 @@ def bundle_sources() -> list:
         "vendor/mzd-aio/" + SAFETY_BLANK,
     ]
     sensors = ["vendor/mzd-aio/transparent-parking-sensor/" + row[0] for row in table("SENSOR_TABLE")]
-    home = [home_menu.RUNTIME_SRC.relative_to(ROOT).as_posix(), *home_menu.built_in_sources()]
+    home = [home_menu.RUNTIME_SRC.relative_to(ROOT).as_posix(), *home_menu.built_in_sources(),
+            status_date.RUNTIME_SRC.relative_to(ROOT).as_posix()]
     return sorted(set(fixed) | set(METERS_FILES.values()) | set(sensors) | set(designer_sources()) | set(home))
 
 

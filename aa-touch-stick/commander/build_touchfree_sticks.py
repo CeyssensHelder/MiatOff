@@ -11,7 +11,6 @@ aa-touch-stick/commander/README.md ("Touch-free test sticks").
 import argparse
 from pathlib import Path
 import sys
-from zipfile import ZIP_DEFLATED, ZipFile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "tools"))
@@ -27,7 +26,9 @@ This stick is READ-ONLY. It changes nothing on the car. It needs NO touchscreen:
 How to use it
 1. Use a blank FAT32 stick. If it has anything from another MiatOff test on it, delete all of it first (two
    different tests on one stick confuse the car).
-2. Extract this ZIP to the ROOT of the stick (the files must not sit in a folder).
+2. Extract this ZIP to the ROOT of the stick (the files must not sit in a folder), then double-click
+   FINISH-STICK.bat on the stick and wait for "Done". (It creates the one file whose name is too long for Windows to
+   unzip. It needs a Windows PC; on a Mac or Linux PC, tell us and we will send another ZIP.)
 3. Engine on. Wait until the Mazda home screen has appeared. Insert the stick into the car's USB port.
 4. {steps}
 5. When the message says it is done, or after the time stated above, take the stick out and put it in the PC.
@@ -113,9 +114,7 @@ def main() -> None:
         args.outdir.mkdir(parents=True, exist_ok=True)
         for name, kit in all_kits().items():
             target = args.outdir / f"miatoff-{name}.zip"
-            with ZipFile(target, "x", compression=ZIP_DEFLATED) as archive:
-                for member, data in kit.payload().items():
-                    archive.writestr(member, data)
+            stickkit.write_zip(kit, target)
             print(f"Wrote {target}")
     except (OSError, stickkit.StickError) as error:
         parser.exit(1, f"{error}\n")
