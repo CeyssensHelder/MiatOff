@@ -46,7 +46,7 @@ KNOWN_KITS = {
                            ("dump.sh", "miatoff-commander", "miatoff-commander.COPYRIGHT"), ()),
     "AATOUCH.ID": KnownKit("install", b"miatoff-aa-touch-v1\n",
                            ("aa-touch.sh", "LICENSE", "NOTICE", "miatoff-commander", "miatoff-commander.COPYRIGHT"),
-                           ("touchtune", "oem-aa-mod", "miatoff-app", "images")),
+                           ("touchtune", "oem-aa-mod", "miatoff-app", "images", "hub")),
 }
 RESTORE_MARKER = "MIATOFF-RESTORE"
 TEMP_SUFFIX = ".mo-tmp"

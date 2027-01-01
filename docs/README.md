@@ -26,6 +26,7 @@ The 2017 EU MX-5 ND1 on firmware 74.00.324(A) is the original reference car. The
 | 17 | [17-unified-designer.md](17-unified-designer.md) | Shared Meters/Home studio, documents and verification |
 | 18 | [18-vehicle-presets.md](18-vehicle-presets.md) | Vehicle specifications and sources behind the designer's car setup |
 | 19 | [19-mazda-connect-models.md](19-mazda-connect-models.md) | Original Mazda Connect coverage by sales market, model year and trim |
+| 20 | [20-wireless-carplay.md](20-wireless-carplay.md) | Wireless CarPlay and the original USB hub (experimental): what changes, safety, tests |
 | — | [sources.md](sources.md) | All sources |
 
 ## For AI assistants

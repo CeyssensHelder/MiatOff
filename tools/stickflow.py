@@ -43,6 +43,14 @@ COMPONENTS = [
         ("menu", "Hide trimmed items in the menu", "Also hide the sources you stop at boot (DVD/TV, SiriusXM, Pandora, Stitcher, Aha) in the Entertainment menu. Later changes to the boot trim are followed.",
          "Hide them", "Show them again"),
     ]),
+    ("CarPlay (experimental)", [
+        ("wireless", "Wireless CarPlay", "Turn on the unit's own wireless CarPlay (Wi-Fi, iPhone paired over Bluetooth). "
+         "Needs the retrofit USB hub, or the original-hub library below. Experimental: tried in one car.",
+         "Turn on", "Turn off"),
+        ("old_hub", "Original USB hub", "For cars with the original USB hub: a small library makes the unit treat the "
+         "original hub like the retrofit hub, so wireless CarPlay is offered. Needs Wireless CarPlay. Experimental: "
+         "tried in one car.", "Install", "Remove"),
+    ]),
 ]
 ITEMS = {item[0]: item for _, items in COMPONENTS for item in items}
 # The order of the plan file does not follow the screen: the car looks keys up by name.
@@ -58,6 +66,7 @@ STATE_TEXT = {
     "installed": ("●", "Installed"),
     "partial": ("!", "Partly installed"),
     "blocked": ("✕", "Not possible"),
+    "not needed": ("–", "Not needed"),
     "not checked": ("?", "Not checked"),
 }
 
@@ -80,7 +89,7 @@ def allowed_options(state):
     """Which of install/remove make sense for a checked state (None = not checked: both).
     Install on an installed part is an update: the car sees a different stick and offers REPAIR."""
     return {"available": {"install"}, "installed": {"install", "remove"}, "partial": {"install", "remove"},
-            "blocked": set()}.get(state, {"install", "remove"})
+            "blocked": set(), "not needed": set()}.get(state, {"install", "remove"})
 
 
 def enabled_options(state, have_check: bool, override: bool) -> set:
@@ -112,6 +121,16 @@ def dependency_notes(choices: dict, states: dict = None) -> list:
     if choices.get("aa_touch") == "install" and choices.get("touchtune") != "install" and not installed("touchtune"):
         notes.append("Touch in Android Auto works while driving only together with Touch while driving, which is not "
                      "selected. Without it, touch in Android Auto works when parked.")
+    wireless_on = choices.get("wireless") == "install" or (installed("wireless") and choices.get("wireless") != "remove")
+    if choices.get("old_hub") == "install" and not wireless_on:
+        notes.append("Original USB hub needs Wireless CarPlay, which is not selected. The car will refuse that step "
+                     "until Wireless CarPlay is on.")
+    if choices.get("wireless") == "remove" and installed("old_hub") and choices.get("old_hub") != "remove":
+        notes.append("Wireless CarPlay stays on while the Original USB hub library is installed. Remove both: the car "
+                     "removes the library first.")
+    if choices.get("wireless") == "install" and choices.get("old_hub") != "install" and not installed("old_hub"):
+        notes.append("Wireless CarPlay needs the retrofit USB hub. If your car still has the original hub, also select "
+                     "Original USB hub.")
     if choices.get("menu") == "install":
         stopping = any(choices.get(key) == "install" or (installed(key) and choices.get(key) != "remove") for key in TRIM_KEYS)
         if not stopping:

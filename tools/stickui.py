@@ -17,7 +17,7 @@ WARN_BG, WARN_LINE = "#2b2220", "#855943"
 # Status always comes with an icon and words, never with colour alone.
 KIND_COLOUR = {"ok": OK, "warn": WARN, "bad": BAD}
 KIND_ICON = {"ok": "✓", "warn": "!", "bad": "✕"}
-STATE_COLOUR = {"available": OK, "installed": INFO, "partial": WARN, "blocked": BAD, "not checked": MUTED}
+STATE_COLOUR = {"available": OK, "installed": INFO, "partial": WARN, "blocked": BAD, "not needed": MUTED, "not checked": MUTED}
 
 TITLE, HEADING, BODY, BOLD, SMALL, SMALL_BOLD, MONO = (
     "MiatTitle", "MiatHeading", "MiatBody", "MiatBold", "MiatSmall", "MiatSmallBold", "MiatMono")

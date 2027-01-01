@@ -5,3 +5,4 @@
 *.png binary
 *.up binary
 aa-touch-stick/stick/miatoff-commander binary
+*.so binary

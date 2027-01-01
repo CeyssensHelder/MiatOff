@@ -819,7 +819,7 @@ class App(tk.Tk):
                 self.segments[key].set_enabled(value, value in allowed)
             if self.vars[key].get() not in ("keep", *allowed) and (have_check or allowed != set()):
                 self.vars[key].set("keep")
-            detail = component.get("detail", "") if have_check and state in ("blocked", "partial", "not checked") else ""
+            detail = component.get("detail", "") if have_check and state in ("blocked", "not needed", "partial", "not checked") else ""
             self.reasons[key].configure(text=detail)
             if detail:
                 self.reasons[key].pack(fill="x")
