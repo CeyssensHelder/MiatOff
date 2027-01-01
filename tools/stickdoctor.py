@@ -277,7 +277,7 @@ def explain_stick(root) -> dict:
 def format_text(answer: dict) -> str:
     """The answer as plain text, for copying into a message."""
     lines = [answer["title"], "", answer["body"]]
-    for kind, text in answer["findings"]:
+    for _kind, text in answer["findings"]:
         lines.append(f"- {text}")
     if answer["next"]:
         lines += ["", "What to do:"] + [f"- {text}" for text in answer["next"]]

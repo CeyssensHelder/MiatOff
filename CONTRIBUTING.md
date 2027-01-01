@@ -6,14 +6,13 @@
 - Anything that touches `Common.js` is out of scope (it would block TouchTune's own REPAIR/REMOVE).
 - A feature is **Experimental** until it has been run on a real car and the acceptance list in its README is ticked.
 
-## Running the tests
+## Running the tests and the linters
+The full list of test commands is in [AGENTS.md](AGENTS.md#running-the-tests); CI (`.github/workflows/tests.yml`) runs them
+on every push and pull request, except the PNG-baseline browser specs. The quickest checks:
 ```bash
-MO_SYNTHETIC=1 python dump-stick/tests/test_dump_stick.py
+pip install pre-commit && pre-commit install   # Ruff, ShellCheck, actionlint and JS syntax on every commit
+pre-commit run --all-files
 MO_SYNTHETIC=1 python collector/tests/test_collector.py
-MO_SYNTHETIC=1 python collector/tests/test_calibrate.py
-python tools/tests/test_check_dump.py
-python tools/tests/test_stickkit.py
-node meters-app/tests/test_meters_app.js
 MO_DOCKER_IMAGE=busybox:1.25 python aa-touch-stick/tests/test_aa_touch_stick.py
 ```
 `MO_SYNTHETIC=1` runs on fabricated files, so no private dump is needed. On Linux install `gawk` (Ubuntu's default `mawk` reads pipes in blocks and fails the collector test). The shell-script suites need `sh` (Git Bash,
