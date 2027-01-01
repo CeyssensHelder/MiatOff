@@ -6,8 +6,8 @@
     "browser": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.0",
-    "acorn": "8.14.0",
-    "prettier": "3.6.2"
+    "@playwright/test": "1.66.1",
+    "acorn": "8.19.2",
+    "prettier": "3.10.3"
   }
 }
