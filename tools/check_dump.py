@@ -204,6 +204,27 @@ def opera_state(dump, pin: dict):
     return "unknown"
 
 
+# Hub schemes as the USB manager (svcjciusbmgr.so, CUsbMgrUSBLogicalDeviceRoot::InitScheme) works them out from a
+# fixed table of hub IDs and the USB bus. A scheme 2 hub wins, then 4, then 1. The table also maps any other 0424 hub
+# (device class 09) on bus 2 to 1; the dump has no device class, so that row is left out here.
+HUB_SCHEMES = {("0424:2640", "2"): 1, ("0424:4501", "1"): 2, ("0508:b000", "2"): 4, ("0508:b001", "2"): 4,
+               ("0424:4504", "1"): 4, ("0508:b000", "1"): 4, ("0508:b002", "1"): 4}
+
+
+def hub_scheme(usb_devices: str):
+    """(scheme, "vid:pid on bus N") for the hub in runtime/usb-devices.tsv, or (None, "") if no hub from the table
+    is listed (or the dump has no list)."""
+    found = {}
+    for line in usb_devices.splitlines()[1:]:
+        cols = line.split("\t")
+        if len(cols) < 2 or "-" not in cols[0]:
+            continue
+        bus, ids = cols[0].split("-", 1)[0], cols[1].strip().lower()
+        if (ids, bus) in HUB_SCHEMES:
+            found.setdefault(HUB_SCHEMES[(ids, bus)], f"{ids} on bus {bus}")
+    return next(((n, found[n]) for n in (2, 4, 1) if n in found), (None, ""))
+
+
 def state_of(digest, stock: str, patched: str):
     if digest is None:
         return UNCHECKED
@@ -360,6 +381,7 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
     listing = dump.text("runtime/data_persist-ls.txt")
     hub_on = "miatoff-hub.so\n" in listing or listing.rstrip().endswith("miatoff-hub.so")
     hub_any = hub_on or "miatoff-hub.so.off" in listing or "/miatoff/hub:" in listing
+    scheme, hub_ids = hub_scheme(dump.text("runtime/usb-devices.tsv"))
     if wl is None or devmgr == UNCHECKED:
         comps["wireless"] = {"state": UNCHECKED if sm_digest is None or devmgr == UNCHECKED else BLOCKED,
                              "detail": "needs a FULL dump" if sm_digest is None or devmgr == UNCHECKED
@@ -385,9 +407,12 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
         comps["old_hub"] = {"state": BLOCKED, "detail": f"libjciusbmgr_client.so is an unknown build {usbclient[:12]}"}
     elif wl == "h" and hub_on:
         comps["old_hub"] = result(INSTALLED, "on")
+    elif wl != "h" and not hub_any and scheme == 4:
+        comps["old_hub"] = {"state": NOT_NEEDED, "detail": f"the hub already reports scheme 4 ({hub_ids})"}
     elif wl != "h" and not hub_any:
-        comps["old_hub"] = result(AVAILABLE, "off" if native or comps["wireless"]["state"] == INSTALLED
-                                  else "off (needs wireless CarPlay on)")
+        hub_note = f"; original hub {hub_ids}, scheme {scheme}" if scheme else ""
+        comps["old_hub"] = result(AVAILABLE, ("off" if native or comps["wireless"]["state"] == INSTALLED
+                                              else "off (needs wireless CarPlay on)") + hub_note)
     else:
         comps["old_hub"] = {"state": PARTIAL, "detail": "half installed or switched off by MIATOFF-RESTORE: "
                                                         "run the stick's original-hub step again"}

@@ -36,6 +36,10 @@ hubs, but its USB IDs were not checked here. The MFi authentication chip is on t
 only those two functions of `libjciusbmgr_client.so`. All other calls, and everything the USB manager does with the
 ports, are unchanged.
 
+The PC check reads the hub from the check stick's USB list (`runtime/usb-devices.tsv`) with the same table, without the
+"any other `0424` hub" row (the list has no device class). A hub that already reports 4 shows *Original USB hub* as
+*Not needed*; a scheme 1 or 2 hub is named in the check report.
+
 ## What changes on the unit
 
 `wireless` (one step, the unit restarts once):

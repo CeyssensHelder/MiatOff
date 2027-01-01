@@ -88,7 +88,7 @@ HUB_LS = "/data_persist/miatoff/hub:\n-rw-r--r--    1 0        0            4100
 
 def make_dump(base: Path, name="001-full-up10s", mode="full", state="stock", sm="sm_stock", wcp="wcp_stock", fw="74.00.324",
               active="/jci/sm/sm.conf", persist="rw", tools="md5=md5sum sha256=openssl", preload="", images=None, sensors=None,
-              persist_ls="", usbclient=FILES["usbclient"], **override) -> Path:
+              persist_ls="", usbclient=FILES["usbclient"], usb=None, **override) -> Path:
     d = base / name
     (d / "runtime").mkdir(parents=True)
     (d / "SUMMARY.txt").write_text(f"MiatOff dump 1.3.0\nmode:             {mode}\nfirmware:         {fw}\n"
@@ -97,6 +97,8 @@ def make_dump(base: Path, name="001-full-up10s", mode="full", state="stock", sm=
     (d / "runtime/proc-mounts.txt").write_text(f"/dev/x /tmp/mnt/data_persist relfs {persist},noatime 0 0\n")
     (d / "runtime/ld_preload.tsv").write_text(preload)
     (d / "runtime/data_persist-ls.txt").write_text(persist_ls)
+    if usb is not None:
+        (d / "runtime/usb-devices.tsv").write_text("device\tvid:pid\tmanufacturer\tproduct\n" + usb)
     if mode != "full":
         return d
     rows = ["path\tsize\tmode uid gid\tcksum\tmd5\tsha256"]
@@ -269,6 +271,24 @@ def main():
         check(states(v)["old_hub"] == "partial", "the hub library renamed off (MIATOFF-RESTORE): partial")
         v = verdict(make_dump(base / "wl8", sm="sm_wireless", devmgr=FILES["devmgr_patched"], persist_ls=HUB_LS))
         check(states(v)["old_hub"] == "partial", "the hub library active without the preloads: partial")
+
+        # The hub the kernel lists (runtime/usb-devices.tsv), as the USB manager maps it to a scheme
+        old_hub = "usb2\t1d6b:0002\t\t\n2-1\t0424:2640\t\t\n2-1.1\t0424:4040\t\t\n"
+        v = verdict(make_dump(base / "hub1", active=wcp, usb="usb2\t1d6b:0002\t\t\n2-1\t0508:b001\t\t\n"))
+        check(states(v)["old_hub"] == "not needed" and "0508:b001 on bus 2" in v["components"]["old_hub"]["detail"]
+              and v["overall"] == "supported", "a scheme 4 hub: the original-hub library is not needed")
+        v = verdict(make_dump(base / "hub2", active=wcp, usb=old_hub))
+        check(states(v)["old_hub"] == "available" and "0424:2640 on bus 2, scheme 1" in v["components"]["old_hub"]["detail"],
+              "the original hub 0424:2640 on bus 2: available, scheme 1 named")
+        v = verdict(make_dump(base / "hub3", active=wcp, usb="1-1\t0424:4501\t\t\n2-1\t0508:b001\t\t\n"))
+        check(states(v)["old_hub"] == "available" and "scheme 2" in v["components"]["old_hub"]["detail"],
+              "a scheme 2 hub wins over a scheme 4 one, as in the USB manager")
+        v = verdict(make_dump(base / "hub4", active=wcp, usb="1-1\t0424:2640\t\t\n"))
+        check(states(v)["old_hub"] == "available" and "scheme" not in v["components"]["old_hub"]["detail"],
+              "0424:2640 on bus 1 is not in the table: no scheme named")
+        v = verdict(make_dump(base / "hub5", active=wcp, wcp="wcp_hub", persist_ls=HUB_LS,
+                              usb="2-1\t0508:b001\t\t\n"))
+        check(states(v)["old_hub"] == "installed", "the library installed stays installed whatever the hub")
 
         v = verdict(make_dump(base / "snap", mode="snapshot"))
         check(v["overall"] == "incomplete" and set(states(v).values()) == {"not checked"},

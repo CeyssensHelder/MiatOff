@@ -22,7 +22,8 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 - **Original USB hub** (experimental, tried in one car only (EU MX-5 ND1, 74.00.324A, original hub 0424:2640); needs Wireless CarPlay): a small library of our own
   (`hub-shim/`) makes the unit report the original hub as the retrofit hub to five services, so wireless CarPlay is
   offered. No Mazda file is replaced; **MIATOFF-RESTORE** switches it off. Only installed on the analysed build of the
-  USB manager library.
+  USB manager library. The PC check reads the hub from the check stick's USB list and shows *Not needed* when it
+  already reports scheme 4.
 - **Check stick 1.6.0** also hashes `libjciusbmgr_client.so` and `devmgr_config_master.xml`, so the PC check can say
   whether the two CarPlay items fit, and keeps the original-hub library's log (`runtime/miatoff-hub.log`). Older dumps
   show *Original USB hub* as not checked.
