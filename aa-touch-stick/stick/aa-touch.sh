@@ -2818,7 +2818,7 @@ plan_text() {
         trim_stitcher_off) echo "let Stitcher start again" ;;
         trim_aha_on) echo "stop Aha from starting" ;;
         trim_aha_off) echo "let Aha start again" ;;
-        gracenote_off) echo "stop Gracenote from starting (music info from the files only)" ;;
+        gracenote_off) echo "stop Gracenote from starting (no covers over Bluetooth)" ;;
         gracenote_on) echo "let Gracenote start again" ;;
         disc_off) echo "skip the startup warning" ;;
         disc_on) echo "show the startup warning again" ;;
@@ -3393,7 +3393,7 @@ case "$ACTION" in
     trim_on) done_text="DVD, TV, SiriusXM, Pandora and Stitcher\nno longer start at boot." ;;
     trim_aha) done_text="DVD, TV, SiriusXM, Pandora, Stitcher\nand Aha no longer start at boot." ;;
     trim_off) done_text="Boot trim restored to stock." ;;
-    gracenote_off) done_text="Gracenote no longer starts.\nTrack names and cover art come from the files." ;;
+    gracenote_off) done_text="Gracenote no longer starts.\nNo more covers over Bluetooth." ;;
     gracenote_on) done_text="Gracenote starts again." ;;
     disc_off) done_text="The startup warning has been removed." ;;
     disc_on) done_text="The startup warning is on again." ;;
