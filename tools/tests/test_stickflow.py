@@ -106,7 +106,7 @@ def test_check_wording():
     check(stickflow.check_summary({"overall": "incomplete", "gates": []})["kind"] == "warn", "an incomplete check asks for FULL")
     lines = stickflow.component_lines({"components": {"meters": {"state": "installed", "detail": "d"}}})
     check(len(lines) == len(stickflow.KEYS) and ("meters", "Meters", "installed", "d") in lines, "every tweak has a line, also when missing")
-    check(all(state in stickflow.STATE_TEXT for state in ("available", "installed", "partial", "blocked", "not checked")), "every state has words")
+    check(all(state in stickflow.STATE_TEXT for state in ("available", "installed", "partial", "blocked", "not needed", "not checked")), "every state has words")
 
 
 def test_blockers():

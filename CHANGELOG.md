@@ -18,7 +18,8 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 - **Wireless CarPlay** (experimental, install stick 1.9.0): turns on the head unit's own wireless CarPlay by editing the
   Service Manager config (the seven service lines the factory `sm_WCP.conf` uses for it) and the two board flags of the
   Device Manager master. Needs the retrofit USB hub. Units that already run `sm_WCP.conf` have it from the factory and
-  are left alone. Tried in one car (EU MX-5 ND1, 74.00.324A). See [docs/20](docs/20-wireless-carplay.md).
+  are left alone; the PC check shows them as *Not needed*. Tried in one car (EU MX-5 ND1, 74.00.324A). See
+  [docs/20](docs/20-wireless-carplay.md).
 - **Check stick 1.6.0** also hashes `devmgr_config_master.xml`, so the PC check can say whether Wireless CarPlay fits.
 
 ### Changed

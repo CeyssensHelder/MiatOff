@@ -63,6 +63,7 @@ STATE_TEXT = {
     "installed": ("●", "Installed"),
     "partial": ("!", "Partly installed"),
     "blocked": ("✕", "Not possible"),
+    "not needed": ("–", "Not needed"),
     "not checked": ("?", "Not checked"),
 }
 
@@ -85,7 +86,7 @@ def allowed_options(state):
     """Which of install/remove make sense for a checked state (None = not checked: both).
     Install on an installed part is an update: the car sees a different stick and offers REPAIR."""
     return {"available": {"install"}, "installed": {"install", "remove"}, "partial": {"install", "remove"},
-            "blocked": set()}.get(state, {"install", "remove"})
+            "blocked": set(), "not needed": set()}.get(state, {"install", "remove"})
 
 
 def enabled_options(state, have_check: bool, override: bool) -> set:

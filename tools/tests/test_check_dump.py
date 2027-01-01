@@ -181,10 +181,10 @@ def main():
         # Wireless CarPlay: the Service Manager runs sm_WCP.conf, so that file decides.
         wcp = "/jci/sm/sm_WCP.conf"
         v = verdict(make_dump(base / "wcp", active=wcp))
-        check(v["overall"] == "supported" and states(v).pop("wireless") == "blocked"
+        check(v["overall"] == "supported" and states(v).pop("wireless") == "not needed"
               and set(s for k, s in states(v).items() if k != "wireless") == {"available"}
-              and "built in" in v["components"]["wireless"]["detail"],
-              "sm_WCP.conf active and stock: supported, everything available, wireless CarPlay already built in")
+              and "already on in the software" in v["components"]["wireless"]["detail"],
+              "sm_WCP.conf active and stock: supported, everything available, wireless CarPlay not needed")
         v = verdict(make_dump(base / "wcp2", active=wcp, state="patched", wcp="wcp_aa_trim"))
         check(states(v)["aa_touch"] == "installed" and states(v)["trim_stitcher"] == "installed"
               and states(v)["trim_aha"] == "available", "sm_WCP.conf variant 1f: AA touch and four trims installed")

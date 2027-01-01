@@ -55,6 +55,7 @@ TRIM_DIGITS = "0123456789abcdefghijklmnopqrstuv"
 
 # State words used in the report and by the GUI.
 AVAILABLE, INSTALLED, PARTIAL, BLOCKED, UNCHECKED = "available", "installed", "partial", "blocked", "not checked"
+NOT_NEEDED = "not needed"   # the unit already has what the tweak would do; nothing to install or remove
 
 
 def pinned_constants(script: Path = SCRIPT) -> dict:
@@ -358,7 +359,7 @@ def check(dump_path: Path, pinned: dict = None) -> dict:
         comps["wireless"] = {"state": BLOCKED, "detail": "devmgr_config_master.xml is an unknown version"}
     elif native:
         # Nothing to install or remove: the car refuses both steps on a unit that runs sm_WCP.conf.
-        comps["wireless"] = ({"state": BLOCKED, "detail": "already built in: this unit has wireless CarPlay from the factory"}
+        comps["wireless"] = ({"state": NOT_NEEDED, "detail": "already on in the software from the factory (the board makes the unit run sm_WCP.conf)"}
                              if devmgr == "stock" else
                              {"state": PARTIAL, "detail": "devmgr_config_master.xml edited on a unit that runs sm_WCP.conf"})
     elif wl == "0" and devmgr == "stock":

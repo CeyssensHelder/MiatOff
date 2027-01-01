@@ -44,6 +44,9 @@ hub this item alone is not enough; the unit keeps wireless CarPlay off.
   to the newer hardware, not to wireless CarPlay.
 
 On a unit that already runs `sm_WCP.conf` (factory wireless CarPlay) there is nothing to turn on, and the step is refused.
+The PC check shows it as *Not needed*. The unit picks `sm_WCP.conf` at boot from two board pins
+(`/jci/scripts/get_board_type.sh`), and the same test sets both `@board@` flags of the Device Manager to `TRUE`, so the
+software side is on. That does not prove wireless CarPlay works in that car: the hub must still report scheme 4.
 
 Removal goes the other way round (sm.conf first, then the Device Manager master) and gives byte-exact stock files.
 
