@@ -37,7 +37,7 @@ not read any more without the server, the stick that undoes *Gracenote off* woul
 a separate, one-off stick (not in the builder) that turned it off for **one start**, after which
 the unit itself put `sm.conf` back. A unit reset early in the start would come back at every start, without a stick to stop
 it, so the test file also set `reset_board="no"` for the USB services and for every service that had the client library
-loaded. The builder item makes the same edits: for the reference car both files should have sha256 `24b6a2c3…4438` (variant `3v`).
+loaded. The builder item makes the same edits: its file for the reference car (variant `3v`) has the sha256 the car logged in the test, `24b6a2c3…4438`.
 
 ### Result
 
