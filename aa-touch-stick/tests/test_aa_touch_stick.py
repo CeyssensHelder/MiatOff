@@ -116,6 +116,38 @@ def aha_sm(data: bytes) -> bytes:
     return "\n".join(lines).encode()
 
 
+GN_DEP = '<dependency type="service" value="gracenote_server"/>'
+# USB and the services that use Gracenote (seen in the car, docs/20) and may reset the unit in stock.
+GN_NET = {"jciBTMUSIC", "jciUSBMGR", "jciUSBM", "devicemanager", "jciCDRP", "jciCARPLAY", "jciVUI"}
+
+
+def gracenote_sm(data: bytes) -> bytes:
+    """Gracenote off: gracenote_server does not start; jciBTMUSIC, the one service that waits for it,
+    waits for stage_usb (which gracenote_server itself waited for), and no service of GN_NET resets the unit if it fails."""
+    import re
+    lines = data.decode().split("\n")
+    service, runs, resets, deps = None, 0, [], 0
+    for i, line in enumerate(lines):
+        m = re.search(r'<service [^>]*name="([^"]*)"', line)
+        if m:
+            service = m.group(1)
+            if service == "gracenote_server":
+                assert line.count('autorun="yes"') == 1
+                lines[i] = line.replace('autorun="yes"', 'autorun="no"')
+                runs += 1
+            if service in GN_NET:
+                assert line.count('reset_board="yes"') == 1
+                lines[i] = line.replace('reset_board="yes"', 'reset_board="no"')
+                resets.append(service)
+        if service == "jciBTMUSIC" and GN_DEP in line:
+            lines[i] = line.replace('value="gracenote_server"', 'value="stage_usb"')
+            deps += 1
+        if "</service>" in line:
+            service = None
+    assert runs == 1 and sorted(resets) == sorted(GN_NET) and deps == 1
+    return "\n".join(lines).encode()
+
+
 def patch_xml(data: bytes, use_internally: str) -> bytes:
     lines = data.decode().split("\n")
     assert lines.count(ANCHOR) == 1
@@ -143,7 +175,16 @@ SYNTH_SM = ("<sm_config>\n    <services>\n" + SM_STOCK_LINE + "\n"
                       "        </service>\n" for s in AHA_STAGES)
             + '        <service type="jci_service" name="blm_ira_aha" path="/jci/ira/aha.so" autorun="yes" reset_board="yes" args="">\n'
               '            <dependency type="service" value="stage_ir"/>\n        </service>\n'
-            "    </services>\n</sm_config>\n").encode()
+            + '        <service type="process" name="gracenote_server" path="/jci/gracenote/gracenote_server" autorun="yes" reset_board="yes" retry_count="0" args="">\n'
+              '            <dependency type="service" value="stage_usb"/>\n        </service>\n'
+              '        <service type="jci_service" name="jciBTMUSIC" path="/jci/btmusic/svcjcibtmusic.so" autorun="yes" reset_board="yes" retry_count="6" args="">\n'
+              '            <dependency type="service" value="stage_bt"/>\n'
+              f'            {GN_DEP}\n        </service>\n'
+            + "".join(f'        <service type="jci_service" name="{n}" path="/jci/{n}.so" autorun="yes" retry_count="0" reset_board="{r}">\n'
+                      '            <dependency type="service" value="stage_usb"/>\n        </service>\n'
+                      for n, r in (("jciUSBM", "yes"), ("jciUSBMS", "no"), ("jciUSBMGR", "yes"), ("devicemanager", "yes"),
+                                   ("jciCDRP", "yes"), ("jciCARPLAY", "yes"), ("jciVUI", "yes")))
+            + "    </services>\n</sm_config>\n").encode()
 SYNTH_XML = ("<aap_attributes>\n    <head_unit>\n        <client_cert_file>/etc/androidauto/wcp/x.pem</client_cert_file>\n"
              + ANCHOR + "\n            <key_codes>\n                <value>AAP_KEYCODE_SEARCH</value>\n"
              "            </key_codes>\n        </input_devices>\n    </head_unit>\n</aap_attributes>\n").encode()
@@ -171,7 +212,8 @@ SM_VARIANTS["1v"] = aha_sm(SM_VARIANTS["1f"])
 
 
 def sm_for(aa: int, mask: int, stock: bytes = None) -> bytes:
-    """An SM config (default sm.conf) for AA touch (0/1) and a trim mask (1 DVD/TV, 2 SiriusXM, 4 Pandora, 8 Stitcher, 16 Aha)."""
+    """An SM config (default sm.conf) for AA touch (0/1) and a mask: the boot trim (1 DVD/TV, 2 SiriusXM,
+    4 Pandora, 8 Stitcher, 16 Aha) and 32 for Gracenote off."""
     if stock is None:
         data = PATCHED["jci/sm/sm.conf"] if aa else STOCK["jci/sm/sm.conf"]
     else:
@@ -179,19 +221,26 @@ def sm_for(aa: int, mask: int, stock: bytes = None) -> bytes:
     for bit, names in zip((1, 2, 4, 8), TRIM_GROUPS.values()):
         if mask & bit:
             data = trim_sm(data, names)
-    return aha_sm(data) if mask & 16 else data
+    if mask & 16:
+        data = aha_sm(data)
+    return gracenote_sm(data) if mask & 32 else data
+
+
+def sm_code(aa: int, mask: int) -> str:
+    """The variant code: first char AA touch + 2 for Gracenote off (0-3), then the boot trim char."""
+    return f"{aa + 2 * (mask >> 5 & 1)}{TRIM_DIGITS[mask & 31]}"
 
 
 def sm_table(stock: bytes = None) -> dict:
-    """Every variant code (AA digit + trim char) -> SM config bytes (default sm.conf)."""
-    return {f"{aa}{TRIM_DIGITS[mask]}": sm_for(aa, mask, stock) for aa in (0, 1) for mask in range(32)}
+    """Every variant code (see sm_code) -> SM config bytes (default sm.conf): 128 files."""
+    return {sm_code(aa, mask): sm_for(aa, mask, stock) for aa in (0, 1) for mask in range(64)}
 
 
 # sm_WCP.conf: what the Service Manager runs with wireless CarPlay. Synthetic: sm.conf
 # with an extra CarPlay service, so the two files differ outside the edited lines.
 WCP = "jci/sm/sm_WCP.conf"
 WCP_STOCK = SYNTH_SM.replace(SM_STOCK_LINE.encode(), SM_WCP_STOCK_LINE.encode()).replace(b"    </services>\n",
-                             b'        <service type="jci_service" name="jciCARPLAY" path="/jci/carplay.so" autorun="yes" reset_board="yes"/>\n'
+                             b'        <service type="jci_service" name="jciWCPONLY" path="/jci/wcponly.so" autorun="yes" reset_board="yes"/>\n'
                              b"    </services>\n")
 WCP_VARIANTS = sm_table(WCP_STOCK)
 WCP_CMDLINE = b"/jci/sm/sm\x00-f\x00/jci/sm/sm_WCP.conf\x00-e\x00/tmp/smevents.txt\x00"
@@ -668,6 +717,94 @@ esac
     (car.stick / "dialog-broken").unlink()
 
 
+def test_gracenote_undo(base: Path):
+    """The ways back from Gracenote off without the PC builder: MIATOFF-RESTORE and the car's menu."""
+    table = sm_table()
+    gn_is = lambda car, code: car.read("jci/sm/sm.conf") == table[code]
+    log_of = lambda car: (car.stick / "miatoff-aa-touch.log").read_text()
+
+    # --- MIATOFF-RESTORE
+    car = fresh(base, "gn-restore")
+    stock_digest = car.digest()
+    car.run("gracenote_off")
+    (car.stick / "MIATOFF-RESTORE").write_text("")
+    r = car.run("")
+    check(r.returncode == 0 and car.digest() == stock_digest and "Gracenote starts again" in log_of(car),
+          "MIATOFF-RESTORE with only Gracenote off: byte-exact stock")
+    r = car.run("")
+    check(r.returncode == 0 and car.digest() == stock_digest and "nothing to revert" in log_of(car),
+          "MIATOFF-RESTORE left on the stick after Gracenote: nothing to do, no restart")
+
+    car = fresh(base, "gn-restore-more")
+    for action in ("install", "trim_on", "gracenote_off", "delay_on"):
+        car.run(action)
+    (car.stick / "MIATOFF-RESTORE").write_text("")
+    r = car.run("")
+    check(r.returncode == 0 and gn_is(car, "1f") and car.state() == "installed" and car.state("list delay:") == "stock",
+          "MIATOFF-RESTORE takes back Gracenote and the list delay, keeps AA touch and the trim")
+
+    for point in ("stage-sm", "rename-sm"):
+        car = fresh(base, f"gn-restore-kill-{point}")
+        stock_digest = car.digest()
+        car.run("gracenote_off")
+        (car.stick / "MIATOFF-RESTORE").write_text("")
+        car.run("", fault=f"kill:{point}")
+        check(gn_is(car, "20"), f"MIATOFF-RESTORE, power loss at {point}: sm.conf is still a known file")
+        r = car.run("")
+        check(r.returncode == 0 and car.digest() == stock_digest, f"MIATOFF-RESTORE, power loss at {point}: the next run gives byte-exact stock")
+
+    # --- the menu, with one scripted answer per dialog (0-2 = button, 3 = dismissed)
+    car = fresh(base, "gn-menu")
+    dialog = write(car.root, "jci/tools/jci-dialog",
+                   '#!/bin/sh\n[ ! -e "$MO_ROOT/tmp/mnt/sda1/dialog-broken" ] || exit 99\nexit 1\n')
+    dialog.chmod(0o755)
+    with (car.root / "jci/version.ini").open("a", encoding="ascii", newline="\n") as version:
+        version.write('JCI_SW_FLAVOR="cmu150_EU"\n')
+    helper = b'''#!/bin/sh
+[ "$1" != "--check-runtime" ] || exit 0
+usb=${2%/*}
+printf '%s | %s\\n' "$8" "$7" >> "$usb/calls"
+read -r result < "$usb/answers"
+sed 1d "$usb/answers" > "$usb/answers.new" && mv "$usb/answers.new" "$usb/answers"
+exit "${result:-3}"
+'''
+    (car.stick / "miatoff-commander").write_bytes(helper)
+    car.extra.update(COMMANDER_TEST_DIALOGS="0", COMMANDER_SHA256=sha(helper),
+                     COMMANDER_PROFILES=f"'cmu150_EU {sha(dialog.read_bytes())} 0003:0000:0000:0000 + 01 012'")
+
+    def menu(*answers):
+        (car.stick / "calls").unlink(missing_ok=True)
+        write(car.stick, "answers", "".join(f"{a}\n" for a in answers))  # the container replaced the last one
+        car.extra["COMMANDER_TEST_DIALOGS"] = "1"
+        result = car.run("")
+        car.extra["COMMANDER_TEST_DIALOGS"] = "0"
+        return result, (car.stick / "calls").read_text().splitlines()
+
+    stock_digest = car.digest()
+    r, calls = menu(1, 0, 3)
+    check(r.returncode == 0 and car.digest() == stock_digest and [c.split(" | ")[0] for c in calls] == ["ANDROID AUTO", "TRIM", "DISABLE"]
+          and "Gracenote" not in "".join(calls), "menu with Gracenote on: EXTRA > TRIM opens the boot trim as before")
+    car.run("gracenote_off")
+    off_digest = car.digest()
+    r, calls = menu(1, 0, 1, 3)
+    check(r.returncode == 0 and car.digest() == off_digest and "Gracenote: off" in calls[0]
+          and [c.split(" | ")[0] for c in calls] == ["ANDROID AUTO", "TRIM", "BOOT TRIM", "RESTORE"],
+          "menu with Gracenote off: shown in the main menu, dismissing the last dialog changes nothing")
+    r, calls = menu(1, 0, 0, 0)
+    check(r.returncode == 0 and gn_is(car, "2f"), "menu with Gracenote off: BOOT TRIM still sets the trim, Gracenote stays off")
+    car.run("trim_off")
+    r, calls = menu(1, 0, 1, 0)
+    check(r.returncode == 0 and car.digest() == stock_digest, "menu: GRACENOTE > RESTORE gives byte-exact stock")
+
+    # Failing dialogs alone never undo Gracenote off.
+    car.run("gracenote_off")
+    off_digest = car.digest()
+    (car.stick / "dialog-broken").touch()
+    r, calls = menu(5)
+    check(r.returncode != 0 and car.digest() == off_digest and "ERROR: dialog failed; nothing done" in log_of(car),
+          "failed dialogs with only Gracenote off: nothing changes")
+
+
 # Like Mazda's --info dialog: it stays until SIGTERM (here 15 s at most, so a failed test leaves nothing running).
 INFO_DIALOG = """#!/bin/sh
 for a; do case "$a" in --text=*) text=${a#--text=} ;; esac; done
@@ -722,9 +859,9 @@ def main():
     shim = bs.payload()["oem-aa-mod/libpatch-blmjciaapa.so"]
     check(sha(shim) == bs.pinned("SHIM_SHA256"), "stick carries the pinned oem-aa-mod 0.10.0 shim")
     wcp_rows = re.search(r"^SM_WCP_TABLE='(.*?)'", (bs.STICK / "aa-touch.sh").read_text(), re.M | re.S).group(1).split()
-    check(not wcp_rows or (len(wcp_rows) == 128 and len(set(wcp_rows[1::2])) == 64
+    check(not wcp_rows or (len(wcp_rows) == 256 and len(set(wcp_rows[1::2])) == 128
                            and wcp_rows[0::2] == sorted(sm_table())),
-          "SM_WCP_TABLE is empty or 64 distinct variants in order")
+          "SM_WCP_TABLE is empty or 128 distinct variants in order")
     check(len(SAFETY_ROWS) == 46 and len(set(SAFETY_NAMES)) == 46
           and all(len(r) == 3 and r[2] == sha(SAFETY_BLANK) and r[1] != r[2] for r in SAFETY_ROWS),
           "SAFETY_TABLE: 46 SafetyText names, all to the MZD-AIO blank (some languages share one stock image)")
@@ -751,8 +888,8 @@ def main():
             code, digest = line.split()
             table[code] = digest
         py_table = {code: sha(data) for code, data in sm_table().items()}
-        check(len(table) == 64 and (table == py_table or not REAL),
-              "the 64 SM_TABLE hashes match the Python sm.conf edits (real stock file)")
+        check(len(table) == 128 and (table == py_table or not REAL),
+              "the 128 SM_TABLE hashes match the Python sm.conf edits (real stock file)")
         check(all(sha(SM_VARIANTS[k]) == py_table[k] for k in SM_VARIANTS), "SM_VARIANTS agree with sm_table()")
         if (DUMP3 / OPERA).is_file():
             check(sha(OPERA_STOCK_BYTES) == bs.pinned("OPERA_STOCK"), "OPERA_STOCK matches the dump's opera.ini")
@@ -774,10 +911,18 @@ def main():
         aha = SM_VARIANTS["0v"].decode()
         check('value="blm_ira_aha"' not in aha and 'value="blm_ira_aha"' in STOCK["jci/sm/sm.conf"].decode(),
               "with Aha: no stage waits for blm_ira_aha any more")
+        gn, stock_text = sm_for(0, 32).decode(), STOCK["jci/sm/sm.conf"].decode()
+        check(stock_text.count('value="gracenote_server"') == 1 and 'value="gracenote_server"' not in gn
+              and 'name="gracenote_server" path="/jci/gracenote/gracenote_server" autorun="no"' in gn,
+              "Gracenote off: gracenote_server does not start and no service waits for it any more")
+        changed = [(a, b) for a, b in zip(stock_text.split("\n"), gn.split("\n")) if a != b]
+        check(len(changed) == 2 + len(GN_NET) and len(gn.split("\n")) == len(stock_text.split("\n")),
+              f"Gracenote off changes exactly nine lines of the real sm.conf ({len(changed)})")
 
     base = Path(tempfile.mkdtemp(prefix="mo-aa-"))
     try:
         test_commander_dialogs(base)
+        test_gracenote_undo(base)
         test_last_message_closes(base)
         # --- happy path
         car = fresh(base, "happy")
@@ -923,6 +1068,15 @@ def main():
         r2 = car.run("remove")
         check(r.returncode == 0 and r2.returncode == 0 and car.digest() == stock_digest,
               "WCP: trim off and remove give byte-exact stock")
+
+        car = wcp_car("wcp-gracenote")
+        stock_digest = car.digest()
+        sm_before = car.read("jci/sm/sm.conf")
+        r = car.run("gracenote_off")
+        check(r.returncode == 0 and car.read(WCP) == WCP_VARIANTS["20"] and car.read("jci/sm/sm.conf") == sm_before,
+              "WCP: Gracenote off edits sm_WCP.conf only")
+        r = car.run("gracenote_on")
+        check(r.returncode == 0 and car.digest() == stock_digest, "WCP: Gracenote on again gives byte-exact stock")
 
         car = wcp_car("wcp-trim")
         stock_digest = car.digest()
@@ -1281,6 +1435,91 @@ def main():
         before = car.digest()
         r = car.run("trim_off")
         check(r.returncode != 0 and car.digest() == before, "an edited trimmed sm.conf is refused")
+
+        # --- Gracenote off (plan item "gracenote"): its own part of sm.conf, beside AA touch and the boot trim
+        gn_table = sm_table()
+        gn_is = lambda car, code: car.read("jci/sm/sm.conf") == gn_table[code]
+        car = fresh(base, "gracenote")
+        stock_digest = car.digest()
+        off = [(a, b) for a, b in zip(gn_table["00"].decode().split("\n"), gn_table["20"].decode().split("\n")) if a != b]
+        names = [re.search(r' name="([^"]*)"', b).group(1) for a, b in off if a.replace('reset_board="yes"', 'reset_board="no"') == b]
+        check(len(off) == 9 and sorted(names) == sorted(GN_NET),
+              f"Gracenote off: nine lines differ, seven of them only stop a failing service from resetting the unit ({len(off)}, {names})")
+        r = car.run("gracenote_on")
+        check(r.returncode != 0 and car.digest() == stock_digest, "Gracenote on is refused while it already starts")
+        r = car.run("gracenote_off")
+        check(r.returncode == 0 and gn_is(car, "20") and car.state("gracenote:") == "patched" and car.state() == "stock",
+              f"Gracenote off: sm.conf variant 20, AA touch still stock ({r.returncode}, {car.state('gracenote:')})")
+        check(car.configs_are({k: v for k, v in STOCK.items() if k != "jci/sm/sm.conf"}), "Gracenote off leaves the XMLs alone")
+        check((car.root / "data_persist/miatoff/aa-touch/backup/sm.conf").read_bytes() == STOCK["jci/sm/sm.conf"],
+              "Gracenote off: stock sm.conf backed up first")
+        r = car.run("gracenote_off")
+        check(r.returncode != 0 and gn_is(car, "20"), "Gracenote off is refused while it is already off")
+        for action, code in (("install", "30"), ("trim_on", "3f"), ("disable", "3f"), ("enable", "3f"),
+                             ("gracenote_on", "1f"), ("gracenote_off", "3f"), ("trim_aha", "3v"), ("trim_pandora_off", "3r"),
+                             ("remove", "2r"), ("trim_off", "20")):
+            r = car.run(action)
+            gn = "patched" if code[0] in "23" else "stock"
+            check(r.returncode == 0 and gn_is(car, code) and car.state("gracenote:") == gn,
+                  f"Gracenote with the other sm.conf parts: {action} -> variant {code} ({r.returncode}, {car.state('gracenote:')})")
+        r = car.run("gracenote_on")
+        check(r.returncode == 0 and car.digest() == stock_digest, "Gracenote on again after everything: byte-exact stock")
+
+        for point in ("stage-sm", "rename-sm"):
+            car = fresh(base, f"gracenote-kill-{point}")
+            stock_digest = car.digest()
+            car.run("gracenote_off", fault=f"kill:{point}")
+            check(car.configs_valid() and gn_is(car, "00"), f"Gracenote power loss at {point}: sm.conf still stock")
+            car.run("cancel")
+            check(car.state() == "partial", f"Gracenote power loss at {point}: recognised ({car.state()})")
+            r = car.run("remove")
+            check(r.returncode == 0 and car.digest() == stock_digest,
+                  f"Gracenote power loss at {point}: REMOVE gives byte-exact stock")
+            r = car.run("gracenote_off")
+            check(r.returncode == 0 and gn_is(car, "20"), f"Gracenote power loss at {point}: Gracenote off afterwards")
+            car = fresh(base, f"gracenote-on-kill-{point}")
+            car.run("install")
+            car.run("gracenote_off")
+            car.run("gracenote_on", fault=f"kill:{point}")
+            car.run("cancel")
+            check(gn_is(car, "30") and car.state("gracenote:") == "patched",
+                  f"Gracenote on, power loss at {point} with AA: still off, AA intact ({car.state()})")
+            if car.state() == "partial":
+                r = car.run("install")
+                check(r.returncode == 0 and car.state() == "installed" and gn_is(car, "30"),
+                      f"Gracenote on, power loss at {point} with AA: FINISH keeps Gracenote off")
+            r = car.run("gracenote_on")
+            check(r.returncode == 0 and gn_is(car, "10"), f"Gracenote on, power loss at {point} with AA: on again afterwards")
+
+        car = fresh(base, "gracenote-fail")
+        stock_digest = car.digest()
+        r = car.run("gracenote_off", fault="fail:rename-sm")
+        check(r.returncode != 0 and car.digest() == stock_digest, "Gracenote failure: nothing left behind (byte-exact stock)")
+
+        car = fresh(base, "gracenote-edited")
+        write(car.root, "jci/sm/sm.conf", gn_table["20"] + b" ")
+        before = car.digest()
+        r = car.run("gracenote_on")
+        check(r.returncode != 0 and car.digest() == before, "an edited sm.conf with Gracenote off is refused")
+        (car.stick / "miatoff-plan.txt").write_text("gracenote=remove\n")
+        r = car.run("")
+        check(r.returncode != 0 and car.digest() == before, "a plan for Gracenote on an unknown sm.conf changes nothing")
+
+        car = fresh(base, "gracenote-plan")
+        stock_digest = car.digest()
+        plan = car.stick / "miatoff-plan.txt"
+        plan.write_text("gracenote=install\naa_touch=install\ntrim_aha=install\n")
+        for step, code in (("boot trim", "0g"), ("Gracenote off", "2g"), ("AA touch", "3g")):
+            r = car.run("")
+            check(r.returncode == 0 and gn_is(car, code), f"Gracenote plan: {step} -> variant {code} ({r.returncode})")
+        done = car.digest()
+        r = car.run("")
+        check(r.returncode == 0 and car.digest() == done, "Gracenote plan complete: nothing changes")
+        plan.write_text("gracenote=remove\naa_touch=remove\ntrim_aha=remove\n")
+        for step in ("AA touch", "Gracenote on", "boot trim"):
+            r = car.run("")
+            check(r.returncode == 0, f"Gracenote plan removal: {step} ({r.returncode})")
+        check(car.digest() == stock_digest, "Gracenote plan removals end in a byte-exact stock tree")
 
         # --- startup warning (systemApp.js), alone and together with AA touch and the trim
         car = fresh(base, "disc")
@@ -2113,5 +2352,9 @@ if __name__ == "__main__":
         with tempfile.TemporaryDirectory(prefix="mo-cmd-", ignore_cleanup_errors=True) as folder:
             test_commander_dialogs(Path(folder))
             test_last_message_closes(Path(folder))
+        sys.exit(1 if FAILURES else 0)
+    if sys.argv[1:] == ["--gracenote-undo"]:
+        with tempfile.TemporaryDirectory(prefix="mo-gn-", ignore_cleanup_errors=True) as folder:
+            test_gracenote_undo(Path(folder))
         sys.exit(1 if FAILURES else 0)
     main()

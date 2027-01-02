@@ -23,6 +23,7 @@ Mazda6, CX-3, CX-5, CX-8, CX-9) and the Fiat / Abarth 124 Spider, for selected m
 | **Touch while driving** | The touchscreen keeps working in the Mazda menus while the car moves (uses TouchTune). |
 | **Touch in Android Auto** | Tap, swipe and drag in Android Auto (uses the oem-aa-mod touch shim). |
 | **Boot trim** | Stops things you don't use from starting at boot, each on its own: DVD/TV, SiriusXM, Pandora, Stitcher, Aha. |
+| **Gracenote** | Stops the Gracenote music database, for when it shows wrong names or covers ([#61](https://github.com/CeyssensHelder/MiatOff/issues/61)). Covers over Bluetooth disappear with it. Experimental: tried in one car. |
 | **Hide trimmed items in the menu** | Also hides the sources you stopped at boot in the Entertainment menu. |
 | **Startup warning** | Skips the warning screen at startup. |
 | **Shorter list delay** | Holding the Commander tilted starts scrolling a list after 0.15 s instead of 1.5 s (after MZD-AIO). |
@@ -166,7 +167,7 @@ To run from source instead (for developers): install Python 3 with Tk, clone thi
   while another tool (such as Kansei Link) still uses Opera's user scripts, removing Meters leaves the two
   `opera.ini` lines that switch them on, and the stock `fps.js` off, for that tool.
 - If the Mazda menu misbehaves after Meters or the startup-warning tweak: put an empty file named `MIATOFF-RESTORE`
-  in the root of the stick and plug it in. It puts those two back without any dialog.
+  in the root of the stick and plug it in. It puts those two back without any dialog. It also turns Gracenote on again.
 - Last resort: reflash the official EU 74.00.324 firmware.
 
 Details per stick, including exactly which files change on the car: [aa-touch-stick/README.md](aa-touch-stick/README.md).

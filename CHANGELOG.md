@@ -10,6 +10,15 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
 
 ### New
 
+- **Gracenote off** ([#61](https://github.com/CeyssensHelder/MiatOff/issues/61)), experimental: a new item under **Choose
+  tweaks** (default: off) that stops Gracenote, Mazda's music database, from starting, for when it shows wrong names or covers.
+  **Covers over Bluetooth disappear with it**; names over Bluetooth and covers in the files on a USB stick stay. USB,
+  Bluetooth and the other services that use Gracenote then no longer restart the unit if they fail. Turn it on again from
+  the builder, from the car's menu (EXTRA → TRIM, shown while it is off) or with an empty file `MIATOFF-RESTORE` on the stick.
+  **Tried in our car** (2017 EU ND1): a one-start test on 31 December 2026, in which USB music, Bluetooth audio and Android
+  Auto worked, and then this item in January 2027, with two starts with the USB stick plugged in. The unit did not start
+  faster. *Not tested by us:* turning it on again in a car, longer use, CarPlay, CD, voice control, large music libraries, other
+  cars, and whether wrong names are then gone.
 - **Entertainment list button for your own Home menu:** a new destination in the Home menu designer that opens the list
   of sources, also while one is playing. Mazda's own Entertainment button goes to the playing source then, and still
   does. From Android Auto and CarPlay the list cannot be opened this way: what Entertainment opens stays on screen.

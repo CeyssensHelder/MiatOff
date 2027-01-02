@@ -16,8 +16,10 @@
 #
 # Separately, the boot trim (menu EXTRA -> TRIM) sets autorun="no" in sm.conf for the
 # services in TRIM_SERVICES; level 2 also turns off Aha and lets the three
-# stages that waited for it wait for stage_ir. sm.conf then has six known
-# variants (AA off/on x trim 0/1/2); each action changes only its own part.
+# stages that waited for it wait for stage_ir. Gracenote off (plan item "gracenote")
+# sets autorun="no" for gracenote_server and lets jciBTMUSIC, the one service that
+# waits for it, wait for stage_usb with reset_board="no". Each action changes only
+# its own part of sm.conf (see SM_TABLE).
 # The startup warning (menu EXTRA -> WARNING) is a fixed edit of
 # /jci/gui/apps/system/js/systemApp.js that skips the Disclaimer screen.
 # Meters (menu EXTRA -> METERS) adds the folder /jci/gui/apps/miatoff and its
@@ -32,8 +34,8 @@
 # originals are kept in /data_persist/miatoff/aa-touch/safety. Parking sensors
 # (menu EXTRA -> MORE -> CAMERA -> SENSORS) do the same with MZD-AIO's
 # semi-transparent parking sensor graphics (originals in .../sensors).
-# The file MIATOFF-RESTORE on the stick takes back Meters, the warning patch
-# and the list delay without a dialog.
+# The file MIATOFF-RESTORE on the stick takes back Meters, the warning patch,
+# the list delay and Gracenote off without a dialog.
 #
 # Safety model:
 # - Every file is recognised by its exact sha256: stock or patched. Anything
@@ -80,9 +82,10 @@ POPUP_CLOSE_S=60                        # a last message closes itself after thi
 POPUP_TEST=0                            # test hook: 1 = show the messages with a fake dialog
 BLM_SHA256=10e7235bfce075b44c1a8ffc99bbc9b63af85d9262df868ca1874ec36d8d3b71   # /jci/aapa/blmjciaapa.so (md5 486628ae...)
 AAP_SHA256=a0187afab34eaf0e0fb84db6974162465004ad1227ad7866eeb15ac7672546cd   # /usr/bin/aap_service (md5 964e9af0...)
-# Every sm.conf variant: AA touch (0 1) plus a boot trim char: bit 1 DVD/TV, 2 SiriusXM,
-# 4 Pandora, 8 Stitcher, 16 Aha, counted in 0-9 then a-v (0 = no trim, f = the four
-# groups, v = all five). The 64 files are the stock sm.conf with exactly those edits.
+# Every sm.conf variant: a first char for AA touch (1) plus Gracenote off (2), so 0-3, then a
+# boot trim char: bit 1 DVD/TV, 2 SiriusXM, 4 Pandora, 8 Stitcher, 16 Aha, counted in 0-9
+# then a-v (0 = no trim, f = the four groups, v = all five). The 128 files are the stock
+# sm.conf with exactly those edits (aa-touch-stick/tests/print_sm_table.py).
 SM_TABLE='00 fa3484d7c644393ab6cb083990e483201129a207e7755459296dde8ec82a4d84
 01 77e6177f4e11b57f914b64bc825ce0f2c7b2dfa449fdb0bcd9c46106d621d9c9
 02 827f4e146e9497ed19c23abb38e581bf2c743566a9bef58548f9a86bf63ea525
@@ -146,8 +149,72 @@ SM_TABLE='00 fa3484d7c644393ab6cb083990e483201129a207e7755459296dde8ec82a4d84
 1s ff9c606b1f0c77dbec4ee5af0a167000e55f0136476729b51f6aa6b3cdc1e8ae
 1t 338c77b54492e32be20ff4f0ddfa03a1c4bd1102d58a1093663821082be71c45
 1u 5d0bdb0e0e4ad07d9484fa5983e271bf848abfd65fb22a444aae959a117614ef
-1v 63fdd65e26ceeffb18e7781156320fd6e6f54d2de76c07be90fcccc664f9ed3a'
-# The same 64 variants of sm_WCP.conf, the config the Service Manager runs on a
+1v 63fdd65e26ceeffb18e7781156320fd6e6f54d2de76c07be90fcccc664f9ed3a
+20 0faf4183a7da7fce40cd2fe3624e2cdd8446b75ceff5f45afdf8c3ba0e1d802c
+21 68f5cf864d68ebabd0115cd86dbb9a1b6be1894ca52352025318443b2d4d2e3d
+22 e404a84655604ec48ba261fdabb299ea5a5dfab497d4ab3241ea79488e360f4f
+23 4246d0383cca2d526850b438dc493189b28ad8418e09d05668d7c34cb8e27481
+24 8ec8fe352a9e1b4ac99aed8c13148f160d9920a169f5cfb325487219204472c4
+25 adc7608a6664585be18d0d092e51f4296026608d3d735f6c59aab79bdfb5a547
+26 fc6fce67e3e5559e963f95b9e8143f3d3495eab9427f1d16d2d7bdcef03747d1
+27 bef970282af18928675b7f96e10a92d37ca6b27da96fa9aa9f69401aa304fbed
+28 1a7f64f688ff350da46b20c790a5953749f4bd9e1bea3d5db223432f7e2f3362
+29 d16681a53cf775b2580533f5377c7b31067d153d008850f81f39959e9f0ea4e6
+2a 8ce90fe2d584b7c57d996fdd18a580e94b853f31a067e7a03135bfc15c10f75d
+2b 5b08942f602bc015d9df54340dc6a21491604948b3a76149895f9f56927bfce7
+2c 0d55fb1767142acad9c225166a2e542e810e83fc231ea0bd01184940dd7ad3f3
+2d 762a0a842042adaee5acda228a0ef0b3eb695d6e6d0c8436f8e6d02b04b07c7d
+2e 59e2d626249fe284a0a895304004e3763664b95882db70a28b63984d872811e4
+2f 82759df7a8af06c3163daa45fd440d185fc0973a992f4ff579228f3766fa0d63
+2g b75128150be1270f88649ca4c5df70de707f5e944d7cfd4dd8129e376fb598ee
+2h b3b5c86dff528b95be0a76457d922d5b8f027e07dc05e6a38523a21462369848
+2i 80973363d21acf17dee21a47b1ae2c45e8e56b8aca482bdfd722cdc31ed588ef
+2j 000aa0e3f762a59bc7a250f4e4d614443dedc8b64add74a6d34a7b87daee4299
+2k 096649f01e62f6e064247a5cc168f8b62053a3976bc18c4abaa7ebafccbac184
+2l 882808a3124504adac78f1e88d5e982802a6c00a1f2c4aa5344ef0e459a27311
+2m ac7484f5822e096641e5db4c1780b51fe68016c7c1f8dec42ad8ac222a8f8667
+2n 314138065c8580d7be2dc2aa5a13e3c1d72d4f8c94d93732b093b09b247e39bf
+2o 499a6465ad6df6652fab0bbdc36b4296e3c2d0936f964b2cbb5a5ef86b70e624
+2p 86945993dad528d27fbf9e459a04c08de5b01f8eadc0e77864e2bebf154a357b
+2q 0418cad971f96bd4ea759b53a66f0528dfc708f8fdb76c5f6b4630a88d30bfa7
+2r b7f2f5c90fb8145aa82c97b699018e7b334d6843d32711ac60abe2b870331e76
+2s ba3969ba286034d290d457da7def1a1ed17f4bb717a4d95a2567f25fe624cc02
+2t 42cab6727e75ae15226660ebb2063ed4b093bd4befbddc10f73fbb9bb834b8db
+2u 043e30dd0066e81af7f8d380ab78852145c15764d15dd0d74894da32017997a4
+2v 3847163dd21a2802918f8e4b88ff57111f3835d81401641eb8d941ea8f57b1ea
+30 27ff66e86456d54392a6b6369ebe1dfdc79e58d3258066581758591382473315
+31 d3014ea368c482dda42566a50bc3f767f45b482fb5c4188fabd76236b5c863ea
+32 dae6eb0f498e4a6e7e22e337c262a16b10cb7068e7fbaf039605d332afde1843
+33 4ee9b8a348465c0fceda4b1786721f420f413c3bd644fae7e337ed800a62957b
+34 2b949ef2052e60274ebc7e78c8816915617bd4f1801545dffb717b45df17773a
+35 276f4432e991073e6646848c82f7e35dbf91de37207a8c2620101970b7a6e2b4
+36 961406bccaedf1a8ae2272d7bf7101a1777b103ab5b446cf3988e0bd87d841b3
+37 8463dc28daad954f02faf085c3c8a61b6419c0ab5ba6962003719c618c21f167
+38 9be1977c3b541dd9b03d60e78f20b7331bcc66ddc0508e002299a87056e477c9
+39 3e5161a5a69214e59a1f0e83dd66393fb5047ef89cf6b0cd027bdbf7c097c108
+3a f851ce0d2b302c65e0566a3ddfc361de6c33364618fa3dd05eb0357a200e9e39
+3b 997122e7a61cc354ef0fe36bbbc815d7ab6a1994e1b41da5e386b85f24e88aa0
+3c cd1fcd59672e578056c82b93db88c948f67f37119df53c8b27d8f71e2b0d6bd6
+3d f702616e598b885118f9fc5403c7e875ae2b3f832e9dea16b0b4971cb65f688a
+3e afc207765d857f139665f4540c5121f577577798cf58001e0240c8c34bb239ac
+3f 7d737f3fa6f23c39ca5b96162a57c5e522232404459536649b9c5a3442c3e9ea
+3g c95071c78863b20095bcc018b092ee98a008e694931a2493a0635247e587a17a
+3h 4cf0406d44711acfefc2441a273a15d591066ce42a8f78ba01bd4fcb1b71f4c4
+3i 07d17371064a135b9d76af367dc49fd562b6d6ec8864a6e79b3fffcb767ebc4d
+3j 5ff624bc6978f9f4b20ca8ba0b3fb1fc1c41803bb2709f03ac2ea5c37682f48d
+3k 9a76bb4a1611a84bb4bb7e30e462ad90b26882279f83096495323dea6ab49820
+3l 5a4f2927b199ca2377bccf4e7c09018218fc4c67c6062894afe682c8cad9b5c0
+3m 321f944e12f29ebab55e4c88826bf9a4411ac5e9f3d79b5e50b77e7ee089aae3
+3n df7df8e4b016cac5b1b2aaa3c928dd1df9a40c16f9fb3a7815a0607f5ba46e20
+3o 859d130e4ca7720c36bdb78b0efaa1128633f12a28e9a5b620a503cfdc15775f
+3p 44a2d0a5e832e974457a2c17033272b1a8bf56d6aace3ac9ca42c9a672a2d940
+3q 2bf5584b0f1d249ab89bdd583e3ecea4155c11d49fe5f4c0ee29892b2d326125
+3r 4599fe3705f0a77c92e2797bced529d3d6c580bd1acb4d281e47d0e924d217a1
+3s 66c2582eb06148406a19fe2bd370806fe3d4e6259e09484b99a6849489870f40
+3t b47dca347e6315779b5d60fa8582b29684446d09a17967ce9a1b577b598d7053
+3u 81f834297f772ab7b28315de4e996421ffb3d8e77e04d79f9ffd129eb352b0f7
+3v 24b6a2c36368cf191145234d06e74a59fdd06ad3da5bcb668ec67c5e38744438'
+# The same 128 variants of sm_WCP.conf, the config the Service Manager runs on a
 # unit with wireless CarPlay (from a dump of an EU ND1 on 74.00.324; jciAAPA there
 # has args="new_hw", see SM_WCP_LINE_STOCK). Only the running config is changed.
 SM_WCP_TABLE='00 92034449e76689b995fcd369d584f441829a0ee6e8d74c858cd92f4049f7b27d
@@ -213,7 +280,71 @@ SM_WCP_TABLE='00 92034449e76689b995fcd369d584f441829a0ee6e8d74c858cd92f4049f7b27
 1s 567aaa55cf864f7fb9335baf221134ac927623fd8e71213889dda4ea5fb09ca4
 1t 98e03e6cc28f87cdb2eae16f460a913acb0de87ba99b9b66a9f34e91ff8ba471
 1u bd1003b199c4f6c64c5b193ca7a6f9cc2309e936a306ecee08c2d97b431e4217
-1v 7275555523766dc6921d2d20ef3b025f6e7e0a6175ff77c1221e57558ad0cff4'
+1v 7275555523766dc6921d2d20ef3b025f6e7e0a6175ff77c1221e57558ad0cff4
+20 8d2912e9d2de1964e64212f120a66a59ef1f1e6f90821ca8d5f74ca88c8ece90
+21 3cda502b79563b933ee1f586edfbe1012e3e5e343d1ce0c7d04992104eac576f
+22 0d8ef26a9f52ccaeb7fd2d8b1cc4ae62c6d91610b1865121864e687b1bc481cf
+23 6a792854e7387e31f46b0cb64b6beaf5158222905892b971fe0e66df653bcb88
+24 327c999bf3f318c86c3ae1309af11d6d032855edce0acf754b948a99b6b761dd
+25 ca81073b5cd6777fea38278306bd8f99f00fc527d715e1c6307fea06cc6b9e76
+26 81e5913addc12779df3aee2fea35a02bbe3d4c45ebc18a8bd9a8d34929a94d9c
+27 2523d5347bdbeced082c93f908868269df975ecbf073ab18ef156ca34f24cf65
+28 078c890992697fd0df25733c0e653d6705b02b1fc5d9b25c77493771dbb2b8af
+29 95d515ad9c38cddb3f2efb2783e469f52cc8e03bc4df8556f0f0385f4ef67734
+2a e091a6de8ae2e5eed753f4e57fe8ba40f6ffc229723fe46a72967b22b5a77d3c
+2b bec31ba896b6ea05ded5abbe8726b98243ccd530581ece30bf6b8ca9a765dbf2
+2c 31b7e26ecf5f968ebecc8c8b5b322687d83824df52ac026df1c5be90ce5d4770
+2d 91353ab7ea861b549d82cf2c54caa9977a865d9d6cbd71befe338fc6169c1134
+2e 31e76e05b529115e1252403907f1691eb7e2c4cf8a518bc14742eeacbbe2d95d
+2f 9750f207e9cc850b78becbcfb5d390f0d34f1e6940c45fdeac680fb85b25e75d
+2g 312b4f3131a4c7aaac6f9c8ae08e9915de6b3786c71a67f77008a5682380421a
+2h 61b76fc83c1031f356bb4015a93189f784b691032eea0bb245e53d3ba61d32bb
+2i ef8bd7090f6eeedae0a21a7f8055839c88e460245eb0eaf1c87d38df0b4c95b4
+2j 880550a133d34334222041160463dc37ff0fb19a3a25ef5236db8e1193bdeee0
+2k 3094bc99b846111109daa330cdccd0bf0406bb3813e686b7523bbce2cdb696ec
+2l b6f530cbde4b333378751934dd0268ed279d346fbc9f37c77ca77c2a8beaf2b3
+2m d445104386ff8421488b772bb23ab62d91bc95806fc2979ddb95968f8e509a93
+2n 5f9a118f2ce520bff89bd57ccdcb765cbf745deb60d011889b55489020c6c9c0
+2o 6964d5344bc3fae8091f008e91516ddaa57885d7b1c103d74e517e2ddf44ff6f
+2p 9b791241e5650936c91ffa803b65d7b3617eb0b6b621f29dcd3db5cae9609b91
+2q a09648201ae17ae3b2e4c65164d962ebe789ddeb96a4a21b69f948e4847c1dcd
+2r 6bdecb691eeab7af47d270740db2a9947be179f80ff598e191b7be026bfeaccd
+2s 3b053328a97b431e38fae9810775cc441ccc76940b7a3d5e24ce2ca2e822f6b0
+2t 36972781e7e8fbcad8e3d2286c5a1d20d342f232e889044574d635bd36b0406f
+2u ebfd620d76d6db24a722898635ee9949b6de26231ef0b600c9df5fe4a472a8a6
+2v 258a4011b9f132956c00252e5ef758efb15d68c4f69cbf4a01f52a7cefce89fa
+30 22b0da6e1b536fd01873746fe611aafb3d41e52c47570a813966edbfa01c71d1
+31 68bf6a202c3bfa015bd2d71d76d06ceecfd6f33d773300767079a5f53a8cb2b5
+32 65aea9950c463e5aeec613a3866e3787ac1794aeeb2f982b9325fc461cc24a0e
+33 db94d079c6ad197f879754e69d5fe90dd8eaea8353ade2c5be6096703ffc5995
+34 f7d1ea3eb15c9e03496605dda450a55c6c3a01955786d8340c8b94347e7d484a
+35 9bfb2412281097e2e909de3fd11511af765232dca4dcd5fa64eddc7b811c0599
+36 bef1edacfd97ecba88462659a068befc32bf184751b4d4f3c05767de6a89d93a
+37 71c9800eb0ce1d7ef6ed32aca58e3d89ec429dce0663dcc18c1a1164f652d272
+38 6035b14f54618933e993001c9fb8e56313ec54a7f82249104e11a8440e3208d6
+39 3fe0f4c6bfc5676807fd5491acfb083966518d9cf53173b22f52b52cb6e9f720
+3a 1952ba34abd37723bcfbdd414afb2478017e553c7b99a32e6eacd7f70736e590
+3b c397e75fccaa44bb04d6abf74b819c876d1a30f980cd3a9299c94328d07cd637
+3c dc38f23023794ee9153f8e3ee659fc2abe095932d8fc7a54d16712b17d364e0f
+3d 12715bf504f3a1299893e0b691dfc9ab4938e89f907a83bf1ca277adfafd6c22
+3e 6dd3eff58291c92441ef441bbc1b0461f392286f579bbc850decd39fe9731bd2
+3f 8da05d7b98dc580eeef61efbfedd405ae046ffe266e32cca5ad5a10463051d2b
+3g 02df3438e2a72f3ecde3e6e9879f015c9732f612dd6c2b27351eae3ab1b833c0
+3h f7bd43e05cb77a3403bc177c26c86ebb8e73bdf19b20f1577fab5446f90237c8
+3i 421f58adf7f1d3bafb27f4ce0d2fc64426fa5718f4086575cd9ce8e266470224
+3j b19959f75120a6d25d6de839fa5aa30606fd0cb5afec1a1110101797c2e20933
+3k 069f675f1cdc5146291f7fa7d12b68ee44602820d8aaea4e09e8914df6c78160
+3l c6faede925a339451d5cbc8c750a16d41e6a219ead2586c8c7b6ce165b7e380e
+3m dd80c1c362204f061b19a26b8b2eb335204f4f6109a99057950b6583719a1b2d
+3n b3cd70ca3c19aef95c62b08eb2743a86c4b1ceeac3b1ad42868a02fe955fea1f
+3o f5a3f50c4a02f82d3eb1bec932bd550d2e110bdb082bec58b726b486d0f6c456
+3p 21d46601b10cd9b021ff4bd6c8a78024d1e8d4ce547d4f4cd5f219e0887831be
+3q ce41475686823af2e2f691a03c1d41ffaa23c37409c9307841334b862c1f34fa
+3r aa33e4e6c351b6165abe6e89103826a01fd28df4ad71c3cb10d7b54b80c4dc1d
+3s 169e3c5cc3f13bb20bed21dc712637daa03fe4f62268df742c5acee6056058d6
+3t dfdfff73a9676709e16255b0cccb7874500055a0f5545b542f11a02756e32945
+3u 2110f531e7aaaa668e51589d5d6cd65d0abb9f68405b6a7df249723b09aacec5
+3v aca7a08e73f56c302da9e88c095d9798a1968f81e4cf28dca5215c856aadd4d9'
 XML_STOCK=bc852037615dcb4e4eb24ab6f30a2e6f817fe00a22a2f767478b25f75b036812
 XML_PATCHED=8cfd05c4466e7ce71930d9437acf8a3c7bae1cb883a5dcdd11d50c4ca757e57f
 UCP_STOCK=6a59ae58b903af4a943dfc2cd94560128b2d42f3d097c8c82d43b5d899c17063
@@ -379,6 +510,19 @@ TRIM_STITCHER='blm_ira_stitcher irsstitcher_server'
 # start order stays the same. These are the only references to blm_ira_aha in
 # the text files of the dump (sm.conf).
 AHA_STAGES='stage_gap2 stage_vr stage_wifi'
+# Gracenote off: gracenote_server (the music database behind track names and cover art
+# for USB and Bluetooth audio) gets autorun="no". In stock it has reset_board="yes" and
+# jciBTMUSIC is the only service that waits for it (the only reference in sm.conf and
+# sm_WCP.conf). jciBTMUSIC then waits for stage_usb, which gracenote_server itself waited
+# for (stage_usb follows emmc_mount, its other dependency). jciBTMUSIC and GN_NET get
+# reset_board="no": GN_NET are the USB services and the services that had the Gracenote client
+# library loaded in the car (docs/20) and may reset the unit in stock. If one cannot live
+# without the server, the unit loses that function after its retries instead of restarting over
+# and over, so a stick can still undo it. Nothing else changes.
+GN_SERVICE=gracenote_server
+GN_CLIENT=jciBTMUSIC
+GN_WAIT=stage_usb
+GN_NET='jciUSBMGR jciUSBM devicemanager jciCDRP jciCARPLAY jciVUI'
 # Startup warning (menu EXTRA -> WARNING): the "Disclaimer" context of
 # systemApp.js becomes a continuation of the intro logo (NoCtrlTmplt, like the
 # stock "IntroAnimation") that agrees at once, after MZD-AIO "No More
@@ -821,8 +965,8 @@ attrs_ok() { [ "$CHECK_ATTRS" = 0 ] || [ "$(attrs_of "$1")" = "$CFG_MODE $CFG_OW
 # replaces the file with a fresh CFG_MODE CFG_OWNER one, so the end state is clean. Staged and read-back files use attrs_ok.
 attrs_live_ok() { [ "$CHECK_ATTRS" = 0 ] || [ "$(attrs_of "$1")" = "$CFG_MODE $CFG_OWNER" ] || [ "$(attrs_of "$1")" = "$CFG_MODE 0:0" ]; }
 
-# sm_variant <file>: two chars, AA touch (0 1) and the boot trim char (see
-# SM_TABLE); empty when the file is none of the 64 known sm.conf files.
+# sm_variant <file>: two chars, AA touch + 2 for Gracenote off (0-3) and the boot trim char
+# (see SM_TABLE); empty when the file is none of the 128 known sm.conf files.
 sm_variant() {
     local d
     is_file "$1" || return 0
@@ -889,8 +1033,8 @@ file_state() {
     fi
     if [ "$1" = sm ]; then
         case "$(sm_variant "$2")" in
-            0?) s=stock ;;
-            1?) s=patched ;;
+            0?|2?) s=stock ;;
+            1?|3?) s=patched ;;
             *) echo unknown; return 0 ;;
         esac
     else
@@ -999,18 +1143,47 @@ aha_transform() {   # aha_transform <src> <dst> <install|remove>
         END { exit (n == 1 && deps == count && !bad) ? 0 : 1 }' "$1" > "$2"
 }
 
+gn_transform() {    # gn_transform <src> <dst> <install|remove>: install = Gracenote off
+    awk -v mode="$3" -v server="$GN_SERVICE" -v client="$GN_CLIENT" -v wait="$GN_WAIT" -v net="$GN_NET" '
+        BEGIN {
+            count = split(client " " net, list, " ")
+            for (i = 1; i <= count; i++) guarded[list[i]] = 1
+            run_from = mode == "install" ? "autorun=\"yes\"" : "autorun=\"no\""
+            run_to = mode == "install" ? "autorun=\"no\"" : "autorun=\"yes\""
+            reset_from = mode == "install" ? "reset_board=\"yes\"" : "reset_board=\"no\""
+            reset_to = mode == "install" ? "reset_board=\"no\"" : "reset_board=\"yes\""
+            dep_from = "value=\"" (mode == "install" ? server : wait) "\""
+            dep_to = "value=\"" (mode == "install" ? wait : server) "\""
+        }
+        /<service / && match($0, / name="[^"]*"/) {
+            service = substr($0, RSTART + 7, RLENGTH - 8)
+            if (service == server) { if (index($0, run_from) == 0) bad = 1; sub(run_from, run_to); runs++ }
+            if (service in guarded) { if (index($0, reset_from) == 0 || seen[service]++) bad = 1; sub(reset_from, reset_to); resets++ }
+        }
+        /<\/service>/ { print; service = ""; next }
+        service == client && index($0, "<dependency type=\"service\" " dep_from "/>") {
+            sub(dep_from, dep_to); deps++
+        }
+        { print }
+        END { exit (runs == 1 && resets == count && deps == 1 && !bad) ? 0 : 1 }' "$1" > "$2"
+}
+
 # sm_build <src> <from> <dst> <to>: turn sm.conf variant <from> into <to>
-# (two digits, see sm_variant): first undo every change in <from>, then apply
+# (two chars, see sm_variant): first undo every change in <from>, then apply
 # those in <to>. Intermediate steps stay in /tmp (RAM).
 sm_step() {         # sm_step <transform> <install|remove>: on sm_build's $a, via $b
     "$1" "$a" "$b" "$2" && mv -f "$b" "$a"
 }
 
 sm_build() {
-    local a="$MO_GUARD/sm.a" b="$MO_GUARD/sm.b" from_aa="${2%?}" from_trim="${2#?}" to_aa="${4%?}" to_trim="${4#?}" g bit
+    local a="$MO_GUARD/sm.a" b="$MO_GUARD/sm.b" from_aa from_gn to_aa to_gn from_trim="${2#?}" to_trim="${4#?}" g bit
+    from_aa=$(( ${2%?} % 2 )); from_gn=$(( ${2%?} / 2 )); to_aa=$(( ${4%?} % 2 )); to_gn=$(( ${4%?} / 2 ))
     cp "$1" "$a" || return 1
     if [ "$from_aa" != "$to_aa" ]; then
         if [ "$to_aa" = 1 ]; then sm_step sm_transform install || return 1; else sm_step sm_transform remove || return 1; fi
+    fi
+    if [ "$from_gn" != "$to_gn" ]; then
+        if [ "$to_gn" = 1 ]; then sm_step gn_transform install || return 1; else sm_step gn_transform remove || return 1; fi
     fi
     for g in dvdtv sirius pandora stitcher aha; do
         bit=$(trim_group_bit "$g")
@@ -1178,7 +1351,7 @@ make_stock() {
     content_is "$key" "$dst" stock || { log "ERROR: rebuilt stock ${live#"$R"} does not match its hash"; return 1; }
 }
 
-# publish_sm <aa 0|1> <trim char>: sm.conf as that variant. Staged beside the target, verified by hash, renamed atomically.
+# publish_sm <first char: AA touch + 2 for Gracenote off> <trim char>: sm.conf as that variant. Staged beside the target, verified by hash, renamed atomically.
 publish_sm() {
     local want="$1$2" new="${SM%/*}/.${SM##*/}.miatoff.new" tmp="${SM%/*}/.${SM##*/}.miatoff.tmp"
     if [ "$(sm_variant "$SM")" = "$want" ] && attrs_ok "$SM"; then
@@ -1197,7 +1370,7 @@ publish_sm() {
     mv -f "$new" "$SM" || return 1
     fsync_path "${SM%/*}" || return 1
     [ "$(sm_variant "$SM")" = "$want" ] && attrs_ok "$SM" || { log "ERROR: ${SM##*/} failed read-back"; return 1; }
-    log "published ${SM##*/} variant $want (AA touch $1, boot trim $2:$(trim_list "$2")) ($(sha256_of "$SM"))"
+    log "published ${SM##*/} variant $want (AA touch $(( $1 % 2 )), Gracenote off $(( $1 / 2 )), boot trim $2:$(trim_list "$2")) ($(sha256_of "$SM"))"
 }
 
 # publish_sys <code>: systemApp.js as that code (see sys_variant). Staged beside the target,
@@ -1224,7 +1397,7 @@ publish_sys() {
 }
 
 # publish_cfg <key> <stock|patched>: stage beside the target, verify, rename.
-# For sm.conf only the AA-touch part changes; the boot trim stays as it is. For
+# For sm.conf only the AA-touch part changes; the boot trim and Gracenote stay as they are. For
 # systemApp.js (sys) only the Disclaimer edit changes; the menu line stays as it is.
 publish_cfg() {
     local key="$1" want="$2" live new tmp v
@@ -1237,7 +1410,7 @@ publish_cfg() {
     if [ "$key" = sm ]; then
         v=$(sm_variant "$SM")
         [ -n "$v" ] || { log "ERROR: ${SM##*/} is not a known variant"; return 1; }
-        if [ "$want" = patched ]; then publish_sm 1 "${v#?}"; else publish_sm 0 "${v#?}"; fi
+        if [ "$want" = patched ]; then publish_sm $(( ${v%?} / 2 * 2 + 1 )) "${v#?}"; else publish_sm $(( ${v%?} / 2 * 2 )) "${v#?}"; fi
         return
     fi
     live=$(cfg_path "$key")
@@ -1449,10 +1622,10 @@ remove_state_dir() {
 
 # ---------------------------------------------------------------- state
 
-S_SM= S_XML= S_UCP= S_SHIM= S_CONF= S_BACKUP= S_TT= S_TRIM= S_DISC= S_MENU= S_DELAY= S_SAFETY= S_SENSORS= S_METERS= FOREIGN= LEFTOVERS= STATE=
+S_SM= S_XML= S_UCP= S_SHIM= S_CONF= S_BACKUP= S_TT= S_TRIM= S_GN= S_DISC= S_MENU= S_DELAY= S_SAFETY= S_SENSORS= S_METERS= FOREIGN= LEFTOVERS= STATE=
 # refresh_state: sets the S_* component states and STATE (AA touch), which is
 # one of stock | installed | disabled | partial | unknown, S_TRIM (boot trim char, see SM_TABLE;
-# unknown), S_DISC (startup warning), S_MENU (the menu code: 0 = Entertainment sources not hidden, w = on with
+# unknown), S_GN (Gracenote: stock = it starts, patched = off, unknown), S_DISC (startup warning), S_MENU (the menu code: 0 = Entertainment sources not hidden, w = on with
 # nothing hidden, else the trim char of the groups hidden; unknown) and S_DELAY (list delay): stock | patched |
 # unknown, S_SAFETY (camera text) and S_SENSORS (parking sensors): stock | patched | partial | unknown. Runs in the main shell.
 refresh_state() {
@@ -1464,6 +1637,7 @@ refresh_state() {
     S_SENSORS=$(image_set_state sensors)
     S_METERS=$(meters_state)
     S_TRIM=$(sm_variant "$SM")
+    case "$S_TRIM" in [01]?) S_GN=stock ;; [23]?) S_GN=patched ;; *) S_GN=unknown ;; esac
     S_TRIM=${S_TRIM#?}
     S_TRIM=${S_TRIM:-unknown}
     S_XML=$(file_state xml "$XML")
@@ -1501,7 +1675,7 @@ aa_files_stock() {
 
 # A feature that is on, half done or unknown: its backup in STATE_DIR must stay.
 other_features_on() {
-    [ "$S_TRIM" != 0 ] || [ "$S_DISC" != stock ] || [ "$S_MENU" != 0 ] || [ "$S_METERS" != off ] || [ "$S_DELAY" != stock ] || \
+    [ "$S_TRIM" != 0 ] || [ "$S_GN" != stock ] || [ "$S_DISC" != stock ] || [ "$S_MENU" != 0 ] || [ "$S_METERS" != off ] || [ "$S_DELAY" != stock ] || \
         [ "$S_SAFETY" != stock ] || [ "$S_SENSORS" != stock ]
 }
 
@@ -1524,6 +1698,7 @@ describe_state() {
     printf 'backup:       %s\n' "$S_BACKUP"
     printf 'TouchTune:    %s (Common.js)\n' "$S_TT"
     printf 'boot trim:    %s (groups on:%s)\n' "$(trim_name "$S_TRIM")" "$( [ "$S_TRIM" = unknown ] && echo ' ?' || trim_list "$S_TRIM")"
+    printf 'gracenote:    %s (stock = it starts, patched = off at boot)\n' "$S_GN"
     printf 'disclaimer:   %s (stock = startup warning shown, patched = skipped)\n' "$S_DISC"
     printf 'menu hides:   %s (0 = off, w = on and nothing trimmed, else the groups hidden in the Entertainment menu:%s)\n' "$S_MENU" "$( case "$S_MENU" in unknown) echo ' ?' ;; 0|w) echo ' none' ;; *) trim_list "$S_MENU" ;; esac)"
     printf 'list delay:   %s (patched = shorter)\n' "$S_DELAY"
@@ -1647,7 +1822,7 @@ do_remove() {
     remove_rootfs_leftovers || return 1
     root_ro || return 1
     purge_mod_dir || return 1
-    # The boot trim and the warning patch are independent; their backups stay while they are on.
+    # The boot trim, Gracenote and the warning patch are independent; their backups stay while they are on.
     refresh_state
     if [ "$(sm_variant "$SM")" = 00 ] && ! other_features_on; then
         remove_state_dir || return 1
@@ -1690,6 +1865,43 @@ do_trim() {         # do_trim <boot trim char: see SM_TABLE>
     log "ERROR: after boot trim: trim $S_TRIM (wanted $wanted), AA touch $STATE"
     return 1
 }
+
+# ---------------------------------------------------------------- Gracenote
+# One sm.conf change, independent of AA touch and the boot trim (see GN_SERVICE).
+# A single atomic rename, so no partial state is possible.
+
+do_gracenote() {    # do_gracenote <patched: off at boot | stock: starts again>
+    local v gn want
+    v=$(sm_variant "$SM")
+    [ -n "$v" ] || { log "ERROR: ${SM##*/} is not a known variant"; return 1; }
+    case "$1" in patched) gn=1 ;; stock) gn=0 ;; *) return 1 ;; esac
+    want=$(( ${v%?} % 2 + 2 * gn ))
+    if [ "$gn" = 1 ]; then
+        ensure_backup || return 1
+    fi
+    root_rw || return 1
+    if ! publish_sm "$want" "${v#?}"; then
+        # sm.conf is unchanged (the rename is the only write); clean up.
+        remove_rootfs_leftovers
+        root_ro
+        refresh_state
+        if aa_files_stock && ! other_features_on; then remove_state_dir; fi
+        return 1
+    fi
+    root_ro || return 1
+    refresh_state
+    if [ "$gn" = 0 ] && aa_files_stock && ! other_features_on; then
+        remove_state_dir || return 1     # nothing of MiatOff is left on the unit
+        refresh_state
+    fi
+    case "$S_GN:$STATE" in
+        "$1:stock"|"$1:installed"|"$1:disabled") return 0 ;;
+    esac
+    log "ERROR: after the Gracenote change: Gracenote $S_GN (wanted $1), AA touch $STATE"
+    return 1
+}
+do_gracenote_off() { do_gracenote patched; }
+do_gracenote_on() { do_gracenote stock; }
 
 # ---------------------------------------------------------------- Meters
 # The app folder (the page and the collector) and our userscripts (miatoff-*.js
@@ -2050,6 +2262,11 @@ revert_hmi() {
     refresh_state
     [ "$S_DELAY" = patched ] && { do_delay stock || ok=1; }
     return $ok
+}
+
+# hmi_changes_on: something that revert_hmi takes back is on.
+hmi_changes_on() {
+    [ "$S_METERS" != off ] || [ "$S_DISC" = patched ] || [ "$S_MENU" != 0 ] || [ "$S_DELAY" = patched ]
 }
 
 # ---------------------------------------------------------------- startup warning
@@ -2498,8 +2715,8 @@ do_enable() {
 
 # ---------------------------------------------------------------- plan
 # miatoff-plan.txt holds the end state chosen in the PC builder, one key=value per
-# line: touchtune, aa_touch, meters, warning, menu, delay, safety, sensors, trim_dvdtv, trim_sirius, trim_pandora,
-# trim_stitcher, trim_aha = install | remove | keep. Every run offers the next step that
+# line: touchtune, aa_touch, meters, warning, menu, delay, safety, sensors, gracenote, trim_dvdtv, trim_sirius,
+# trim_pandora, trim_stitcher, trim_aha = install | remove | keep (gracenote: install = off at boot). Every run offers the next step that
 # differs from the unit's current state, so the plan is followed one confirmed
 # step (and one restart) at a time. An invalid plan is ignored.
 
@@ -2508,7 +2725,7 @@ plan_valid() {
     awk '
         /^[ \t\r]*(#|$)/ { next }
         { gsub(/[ \t\r]/, ""); split($0, kv, "="); k = kv[1]; v = kv[2]
-          if (k == "touchtune" || k == "aa_touch" || k == "meters" || k == "warning" || k == "menu" || k == "delay" || k == "safety" || k == "sensors")
+          if (k == "touchtune" || k == "aa_touch" || k == "meters" || k == "warning" || k == "menu" || k == "delay" || k == "safety" || k == "sensors" || k == "gracenote")
               ok = (v == "install" || v == "remove" || v == "keep")
           else if (k == "trim_dvdtv" || k == "trim_sirius" || k == "trim_pandora" || k == "trim_stitcher" || k == "trim_aha")
               ok = (v == "install" || v == "remove" || v == "keep")
@@ -2570,8 +2787,10 @@ plan_candidates() {
     [ "$me" = remove ] && echo meters_off
     [ "$wa" = remove ] && echo disc_on
     [ "$(plan_get menu)" = remove ] && echo menu_off
+    [ "$(plan_get gracenote)" = remove ] && echo gracenote_on
     [ -n "$(plan_target_trim)" ] && [ "$(plan_target_trim)" != "$S_TRIM" ] && echo trim_plan
     [ "$(plan_get menu)" = install ] && echo menu_on
+    [ "$(plan_get gracenote)" = install ] && echo gracenote_off
     [ "$me" = install ] && echo meters_on
     [ "$wa" = install ] && echo disc_off
     [ "$(plan_get delay)" = install ] && echo delay_on
@@ -2624,6 +2843,8 @@ plan_text() {
         trim_stitcher_off) echo "let Stitcher start again" ;;
         trim_aha_on) echo "stop Aha from starting" ;;
         trim_aha_off) echo "let Aha start again" ;;
+        gracenote_off) echo "stop Gracenote from starting (no covers over Bluetooth)" ;;
+        gracenote_on) echo "let Gracenote start again" ;;
         disc_off) echo "skip the startup warning" ;;
         disc_on) echo "show the startup warning again" ;;
         menu_on) echo "hide the trimmed sources in the Entertainment menu" ;;
@@ -2671,6 +2892,9 @@ plan_blockers() {   # plan_blockers <state>: why a wanted step cannot run now, o
     if [ "$(plan_get meters)" != keep ] && [ "$S_METERS" = unknown ]; then
         echo "opera.ini, stage_gap2.sh or fps.js is not a known version (Meters)."
     fi
+    if [ "$(plan_get gracenote)" != keep ] && [ "$S_GN" = unknown ]; then
+        echo "${SM##*/} is not a known version (Gracenote)."
+    fi
     if [ "$S_TRIM" = unknown ]; then
         for g in dvdtv sirius pandora stitcher aha; do
             case "$(plan_get "trim_$g")" in install|remove) echo "${SM##*/} is not a known version (boot trim)."; break ;; esac
@@ -2697,7 +2921,7 @@ EOF
 plan_button() {     # plan_button <action>: INSTALL for steps that add something, REMOVE for those that undo it
     case "$1" in
         trim_plan) [ -n "$(plan_trim_diff on)" ] && echo INSTALL || echo REMOVE ;;
-        remove|tt_remove|meters_off|disc_on|menu_off|delay_off|safety_off|sensors_off|trim_off|trim_*_off) echo REMOVE ;;
+        remove|tt_remove|meters_off|disc_on|menu_off|delay_off|safety_off|sensors_off|gracenote_on|trim_off|trim_*_off) echo REMOVE ;;
         *) echo INSTALL ;;
     esac
 }
@@ -2729,7 +2953,7 @@ choose_action() {   # choose_action <state>: prints the action
     # Main menu: Android Auto touch or the extras. An unfinished AA run is
     # handled first.
     if [ "$1" != partial ]; then
-        a=$(ask "ANDROID AUTO" EXTRA CANCEL "MiatOff\n\nAndroid Auto touch: $1\nBoot trim: $(trim_name "$S_TRIM")\nStartup warning: $(disc_label)\nMeters: $(meters_label)\n\nChoose a component.") || return 1
+        a=$(ask "ANDROID AUTO" EXTRA CANCEL "MiatOff\n\nAndroid Auto touch: $1\nBoot trim: $(trim_name "$S_TRIM")\nStartup warning: $(disc_label)\nMeters: $(meters_label)$(gracenote_line)\n\nChoose a component.") || return 1
         case "$a" in
             0) ;;
             1) choose_extra; return ;;
@@ -2743,6 +2967,8 @@ disc_label() { case "$S_DISC" in stock) echo on ;; patched) echo removed ;; *) e
 delay_label() { case "$S_DELAY" in stock) echo stock ;; patched) echo shorter ;; *) echo unknown ;; esac; }
 safety_label() { case "$S_SAFETY" in stock) echo shown ;; patched) echo blank ;; partial) echo incomplete ;; *) echo unknown ;; esac; }
 sensors_label() { case "$S_SENSORS" in stock) echo stock ;; patched) echo semi-transparent ;; partial) echo incomplete ;; *) echo unknown ;; esac; }
+# Gracenote is turned off in the PC builder only; the menus show it (and offer the way back) while it is off.
+gracenote_line() { [ "$S_GN" != patched ] || printf '%s' '\nGracenote: off'; }
 meters_label() {
     case "$S_METERS" in off) echo off ;; on) echo on ;; partial) echo incomplete ;; *) echo unknown ;; esac
 }
@@ -2752,7 +2978,7 @@ choose_extra() {
     local a
     a=$(ask TRIM WARNING MORE "Extras\n\nTRIM = turn off services ($(trim_name "$S_TRIM"))\nWARNING = startup warning ($(disc_label))\nMORE = Meters, list delay, camera text") || return 1
     case "$a" in
-        0) choose_trim ;;
+        0) choose_services ;;
         1) choose_disc ;;
         2) choose_more ;;
         *) echo cancel ;;
@@ -2864,6 +3090,24 @@ choose_disc() {
     esac
 }
 
+# Behind EXTRA -> TRIM: straight to the boot trim, unless Gracenote is off.
+choose_services() {
+    local a
+    [ "$S_GN" = patched ] || { choose_trim; return; }
+    a=$(ask "BOOT TRIM" GRACENOTE CANCEL "Services that do not start at boot\n\nBOOT TRIM = DVD, TV, radio apps ($(trim_name "$S_TRIM"))\nGRACENOTE = music database (off)") || return 1
+    case "$a" in
+        0) choose_trim ;;
+        1) choose_gracenote ;;
+        *) echo cancel ;;
+    esac
+}
+
+choose_gracenote() {
+    local a
+    a=$(ask RESTORE CANCEL "Gracenote does not start at boot.\n\nRESTORE = let it start again\nThe unit restarts afterwards.") || return 1
+    case "$a" in 0) echo gracenote_on ;; *) echo cancel ;; esac
+}
+
 choose_trim() {
     local a
     case "$(trim_name "$S_TRIM")" in
@@ -2932,6 +3176,8 @@ action_allowed() {  # action_allowed <state> <action>
         stock:menu_on|installed:menu_on|disabled:menu_on)
             [ "$S_MENU" != unknown ] && [ "$S_TRIM" != unknown ] && [ "$S_MENU" != "$(menu_target)" ]; return ;;
         stock:menu_off|installed:menu_off|disabled:menu_off) [ "$S_MENU" != 0 ] && [ "$S_MENU" != unknown ]; return ;;
+        stock:gracenote_off|installed:gracenote_off|disabled:gracenote_off) [ "$S_GN" = stock ]; return ;;
+        stock:gracenote_on|installed:gracenote_on|disabled:gracenote_on) [ "$S_GN" = patched ]; return ;;
         stock:disc_off|installed:disc_off|disabled:disc_off) [ "$S_DISC" = stock ]; return ;;
         stock:disc_on|installed:disc_on|disabled:disc_on) [ "$S_DISC" = patched ]; return ;;
         stock:delay_on|installed:delay_on|disabled:delay_on) [ "$S_DELAY" = stock ]; return ;;
@@ -3046,12 +3292,19 @@ report_state
 
 # Emergency route for a broken HMI (where a dialog may not show): take back
 # Meters, the startup-warning patch and the list delay, then restart. Triggered by the file
-# MIATOFF-RESTORE on the stick, or by two failed dialogs while one is on.
-hmi_emergency() {
-    log "EMERGENCY ($1): reverting the HMI changes (Meters, startup warning, hidden menu entries, list delay)"
-    if [ "$S_METERS" = off ] && [ "$S_DISC" != patched ] && [ "$S_MENU" = 0 ] && [ "$S_DELAY" != patched ]; then
+# MIATOFF-RESTORE on the stick, or by two failed dialogs while one is on. The file
+# also lets Gracenote start again, first: a unit that keeps restarting without it may
+# not leave time for a dialog. Failed dialogs alone do not undo Gracenote off (not an HMI change).
+hmi_emergency() {   # hmi_emergency <why> [gracenote]
+    local gn=
+    [ "$2" = gracenote ] && [ "$S_GN" = patched ] && gn=1
+    log "EMERGENCY ($1): reverting the HMI changes (Meters, startup warning, hidden menu entries, list delay)${gn:+ and Gracenote off}"
+    if [ -z "$gn" ] && ! hmi_changes_on; then
         log "nothing to revert: Meters off, the startup warning and list delay stock; no restart"
         exit 0
+    fi
+    if [ -n "$gn" ]; then
+        if do_gracenote stock; then log "Gracenote starts again"; else log "ERROR: Gracenote revert incomplete"; fi
     fi
     if revert_hmi; then log "HMI changes reverted"; else log "ERROR: HMI revert incomplete"; fi
     report_state
@@ -3060,7 +3313,7 @@ hmi_emergency() {
     exit 0
 }
 if [ -f "$RESTORE" ]; then
-    hmi_emergency "MIATOFF-RESTORE on the stick"
+    hmi_emergency "MIATOFF-RESTORE on the stick" gracenote
 fi
 
 # Backups left in STATE_DIR by an interrupted RESTORE of a feature that is stock
@@ -3089,7 +3342,7 @@ if [ "$MO_TEST" != 1 ] || [ "$COMMANDER_TEST_DIALOGS" = 1 ]; then
 fi
 if ! ACTION=$(choose_action "$STATE"); then
     usb_present || { log "USB removed during the prompt; nothing done"; exit 0; }
-    if [ "$S_METERS" = off ] && [ "$S_DISC" != patched ] && [ "$S_MENU" = 0 ] && [ "$S_DELAY" != patched ]; then
+    if ! hmi_changes_on; then
         log "ERROR: dialog failed; nothing done"
         exit 1
     fi
@@ -3158,12 +3411,16 @@ fi
 
 case "$ACTION" in
     install) done_text="Touch in Android Auto is installed." ;;
-    remove) done_text="Everything has been restored to stock." ;;
+    remove)
+        done_text="Everything has been restored to stock."
+        [ "$S_GN" != patched ] || done_text="Android Auto is back to stock.\nGracenote is still off: EXTRA > TRIM." ;;
     disable) done_text="Touch in Android Auto is disabled." ;;
     enable) done_text="Touch in Android Auto is on again." ;;
     trim_on) done_text="DVD, TV, SiriusXM, Pandora and Stitcher\nno longer start at boot." ;;
     trim_aha) done_text="DVD, TV, SiriusXM, Pandora, Stitcher\nand Aha no longer start at boot." ;;
     trim_off) done_text="Boot trim restored to stock." ;;
+    gracenote_off) done_text="Gracenote no longer starts.\nNo more covers over Bluetooth." ;;
+    gracenote_on) done_text="Gracenote starts again." ;;
     disc_off) done_text="The startup warning has been removed." ;;
     disc_on) done_text="The startup warning is on again." ;;
     menu_on) done_text="The sources you turned off at boot\nare hidden in the Entertainment menu." ;;

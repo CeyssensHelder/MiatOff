@@ -42,6 +42,7 @@ FILES = {
     "gap2_stock": b"gap2 stock", "gap2_patched": b"gap2 patched",
     "sm_stock": b"sm stock", "sm_patched": b"sm patched", "sm_trim": b"sm trim", "sm_aa_trim": b"sm aa trim",
     "sm_trim_aha": b"sm trim aha", "sm_aa_trim_aha": b"sm aa trim aha", "sm_custom": b"sm custom",
+    "sm_gracenote": b"sm gracenote", "sm_all": b"sm aa trim aha gracenote",
     "wcp_stock": b"wcp stock", "wcp_aa_trim": b"wcp aa trim", "wcp_other": b"other wcp",
     "blm": b"blm", "aap": b"aap",
     "list_stock": b"list stock", "list_patched": b"list patched",
@@ -60,10 +61,10 @@ for pin_name, key in (("COMMON_STOCK", "common_stock"), ("COMMON_PATCHED", "comm
                       ("SM_STOCK", "sm_stock"), ("SM_PATCHED", "sm_patched"),
                       ("LIST_STOCK", "list_stock"), ("LIST_PATCHED", "list_patched")):
     PIN[pin_name] = sha(FILES[key])
-# 0f = the four groups, 0v = all five, 05 = DVD/TV + Pandora only
+# 0f = the four groups, 0v = all five, 05 = DVD/TV + Pandora only; first char 2/3 = Gracenote off
 PIN["SM_TABLE"] = "\n".join(f"{code} {sha(FILES[key])}" for code, key in (
     ("00", "sm_stock"), ("10", "sm_patched"), ("0f", "sm_trim"), ("1f", "sm_aa_trim"),
-    ("0v", "sm_trim_aha"), ("1v", "sm_aa_trim_aha"), ("05", "sm_custom")))
+    ("0v", "sm_trim_aha"), ("1v", "sm_aa_trim_aha"), ("05", "sm_custom"), ("20", "sm_gracenote"), ("3v", "sm_all")))
 # sm_WCP.conf (wireless CarPlay): its own table
 PIN["SM_WCP_TABLE"] = "\n".join(f"{code} {sha(FILES[key])}" for code, key in (
     ("00", "wcp_stock"), ("1f", "wcp_aa_trim")))
@@ -132,10 +133,18 @@ def main():
         check(v["overall"] == "supported" and all(s == "available" for s in states(v).values()),
               "stock unit: supported, everything available")
 
-        v = verdict(make_dump(base / "b", state="patched", sm="sm_aa_trim_aha"))
+        v = verdict(make_dump(base / "b", state="patched", sm="sm_all"))
         check(set(states(v).values()) == {"installed"} and v["overall"] == "supported",
               "everything installed is recognised")
         check(states(v)["trim_aha"] == "installed" and states(v)["trim_stitcher"] == "installed", "all five trims are installed at level v")
+        v = verdict(make_dump(base / "b2", state="patched", sm="sm_aa_trim_aha"))
+        check(states(v)["trim_aha"] == "installed" and states(v)["aa_touch"] == "installed" and states(v)["gracenote"] == "available",
+              "variant 1v: AA touch and all five trims, Gracenote still starts")
+
+        v = verdict(make_dump(base / "g", sm="sm_gracenote"))
+        check(states(v)["gracenote"] == "installed" and states(v)["aa_touch"] == "available"
+              and all(s == "available" for k, s in states(v).items() if k.startswith("trim_")),
+              "variant 20: Gracenote off alone, AA touch and the trims stock")
 
         v = verdict(make_dump(base / "c", sm="sm_trim"))
         check(states(v)["trim_dvdtv"] == "installed" and states(v)["trim_aha"] == "available"

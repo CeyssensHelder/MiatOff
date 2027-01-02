@@ -30,6 +30,8 @@ ACTIONS = {
     "trim_off": "restore the boot trim",
     "trim_plan": "change the boot trim",
     "plan_target_trim": "change the boot trim",
+    "gracenote_off": "stop Gracenote from starting at boot",
+    "gracenote_on": "let Gracenote start again",
     "disc_off": "skip the startup warning",
     "disc_on": "show the startup warning again",
     "menu_on": "hide the trimmed items in the Entertainment menu",

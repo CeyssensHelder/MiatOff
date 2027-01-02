@@ -238,6 +238,11 @@ export async function serveMeters(overrides = {}) {
   return {
     server,
     url: `http://127.0.0.1:${server.address().port}`,
-    close: () => new Promise((done) => server.close(done)),
+    // Chromium may hold a spare connection it never used; close() alone waits for that one until the test times out.
+    close: () =>
+      new Promise((done) => {
+        server.close(done);
+        server.closeAllConnections();
+      }),
   };
 }
