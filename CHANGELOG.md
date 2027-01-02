@@ -6,7 +6,11 @@ the tools check the car first and change nothing they do not recognise. The Mete
 other cars with the same head unit (from v1.0.2-rc.2 on), to fit the gauges to them. The installer was built and
 tested on the MX-5; it never looks at the model, only at the firmware and the file hashes.
 
-## Unreleased
+## v1.0.5-rc.3
+
+Pre-release: an experimental item that turns Gracenote off, an Entertainment list button for your own Home menu, Home menu
+shortcuts that work while something else plays, and closing messages that no longer stay on a screen without touch.
+**Write the install stick again from this version** to get them (the check stick too, for its closing messages).
 
 ### New
 
