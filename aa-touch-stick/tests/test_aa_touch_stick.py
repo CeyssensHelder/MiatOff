@@ -774,7 +774,7 @@ exit "${result:-3}"
 
     def menu(*answers):
         (car.stick / "calls").unlink(missing_ok=True)
-        (car.stick / "answers").write_bytes("".join(f"{a}\n" for a in answers).encode())
+        write(car.stick, "answers", "".join(f"{a}\n" for a in answers))  # the container replaced the last one
         car.extra["COMMANDER_TEST_DIALOGS"] = "1"
         result = car.run("")
         car.extra["COMMANDER_TEST_DIALOGS"] = "0"
