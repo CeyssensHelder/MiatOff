@@ -25,6 +25,12 @@ tested on the MX-5; it never looks at the model, only at the firmware and the fi
   not have, or that is not available, leaves the playing one on screen. Update Meters (REPAIR) with a new install stick
   to get it. **Tried once in our car** (2017 EU ND1, 30 December 2026): FM, DAB, Bluetooth and Android Auto worked.
   *Not tested by us:* CarPlay, and other cars.
+- **The last message stayed on screen in a car without a touch screen**
+  ([#62](https://github.com/CeyssensHelder/MiatOff/issues/62)): "Your plan is complete" and the other closing messages
+  have only Mazda's own OK button, which the Commander knob does not reach, so they stayed on top of the Home screen,
+  also after the ignition had been off for a few minutes. They now close by themselves after a minute, on the install
+  stick and on the check stick; a tap on OK still closes them at once. **Write the stick again** to get it. *Not tested
+  by us:* the closing in a car. It is the signal the sticks already use to replace one message with the next.
 
 ## v1.0.5-rc.2
 

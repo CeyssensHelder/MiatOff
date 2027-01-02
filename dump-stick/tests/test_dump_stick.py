@@ -142,8 +142,10 @@ DEGRADE_SCRIPT = (
 PROBE_ENV = {"MO_PROBE_ROUNDS": "2", "MO_PROBE_GAP_S": "0", "MO_PROBE_FAST_S": "1", "MO_DBUS_MONITOR_S": "1", "MO_CAL_S": "2"}
 
 
-def run_launcher(root: Path, action: str, guard: Path, overrides: Path = None):
+def run_launcher(root: Path, action: str, guard: Path, overrides: Path = None, post: str = ""):
     command = bs.launcher_name()[2:-4]  # strip "$(" and ").up"
+    if post:
+        command = f"{command}\nrc=$?\n{post}\nexit $rc"
     if not DOCKER_IMAGE:
         env = dict(os.environ, MO_ROOT=root.as_posix(), HOME="/root", MO_TEST="1",
                    MO_ACTION=action, MO_GUARD=guard.as_posix(), **PROBE_ENV)
@@ -184,6 +186,36 @@ def shell_value(script: str, name: str) -> str:
                 value += chr(10) + lines[i]
             return value.strip("'")
     return ""
+
+
+# Like Mazda's --info dialog: it stays until SIGTERM (here 15 s at most, so a failed test leaves nothing running).
+INFO_DIALOG = """#!/bin/sh
+for a; do case "$a" in --text=*) text=${a#--text=} ;; esac; done
+text=${text%%\\\\n*}
+log="$MO_ROOT/tmp/mnt/sda1/info-calls"
+trap 'echo "closed $text" >> "$log"; exit 0' TERM
+echo "shown $text" >> "$log"
+n=0
+while [ "$n" -lt 75 ]; do sleep 0.2; n=$((n + 1)); done
+"""
+# After the script has ended: a newer dialog comes up before the timer fires, and must survive it.
+NEWER_DIALOG = '"$MO_ROOT/jci/tools/jci-dialog" --info --text=NEWER >/dev/null 2>&1 &\nsleep 4'
+
+
+def test_last_message_closes(tmp: Path):
+    """Issue #62: without a touch screen nobody can press OK on a last message."""
+    root, guard = tmp / "mroot", tmp / "mguard"
+    make_fixture(root)
+    stick = root / "tmp/mnt/sda1"
+    bs.build(stick)
+    write(root, "jci/tools/jci-dialog", INFO_DIALOG).chmod(0o755)
+    ov = tmp / "message-overrides.sh"
+    ov.write_text("POPUP_TEST=1\nPOPUP_CLOSE_S=2\n", newline="\n")
+    r = run_launcher(root, "snapshot", guard, ov, post=NEWER_DIALOG)
+    calls = (stick / "info-calls").read_text().splitlines()
+    check(r.returncode == 0 and "shown MiatOff dump running (snapshot)..." in calls and "shown NEWER" in calls
+          and [c for c in calls if c.startswith("closed")] == ["closed MiatOff dump finished."],
+          f"'dump finished' closes itself on the normal check stick, and only itself ({calls})")
 
 
 def test_commander(tmp: Path):
@@ -504,6 +536,7 @@ def main():
         check(tree_digest(root, stick) == before, "nothing outside the stick changed")
 
         test_commander(tmp)
+        test_last_message_closes(tmp)
     finally:
         shutil.rmtree(bs.long_path(tmp), ignore_errors=True)
 

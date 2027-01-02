@@ -76,6 +76,8 @@ COMMANDER_PROFILES='cmu150_EU 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c5
 cmu150_ADR 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012
 cmu150_NA 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012'
 COMMANDER_TEST_DIALOGS=0
+POPUP_CLOSE_S=60                        # a last message closes itself after this
+POPUP_TEST=0                            # test hook: 1 = show the messages with a fake dialog
 BLM_SHA256=10e7235bfce075b44c1a8ffc99bbc9b63af85d9262df868ca1874ec36d8d3b71   # /jci/aapa/blmjciaapa.so (md5 486628ae...)
 AAP_SHA256=a0187afab34eaf0e0fb84db6974162465004ad1227ad7866eeb15ac7672546cd   # /usr/bin/aap_service (md5 964e9af0...)
 # Every sm.conf variant: AA touch (0 1) plus a boot trim char: bit 1 DVD/TV, 2 SiriusXM,
@@ -615,11 +617,32 @@ uptime_s() { cut -d' ' -f1 "$R/proc/uptime" 2>/dev/null || echo '?'; }
 log() { printf '%s\n' "[aa-touch $(uptime_s)] $*"; }
 
 popup() {
-    [ "$MO_TEST" = 1 ] && return 0
-    [ -x /jci/tools/jci-dialog ] || return 0
-    killall -q jci-dialog 2>/dev/null || true
-    /jci/tools/jci-dialog --info --title="MiatOff AA-touch" --text="$1" \
+    DIALOG_PID=
+    [ "$MO_TEST" = 1 ] && [ "$POPUP_TEST" = 0 ] && return 0
+    [ -x "$COMMANDER_DIALOG" ] || return 0
+    [ "$MO_TEST" = 1 ] || killall -q jci-dialog 2>/dev/null || true
+    "$COMMANDER_DIALOG" --info --title="MiatOff AA-touch" --text="$1" \
         --no-cancel >/dev/null 2>&1 &
+    DIALOG_PID=$!
+}
+
+# popup_last <text>: a message nothing follows. Mazda's --info dialog has just a touch OK (the knob does not reach it)
+# and stays on screen, even with the ignition off for a while, so it is closed here after POPUP_CLOSE_S.
+popup_last() {
+    popup "$1"
+    close_later "$DIALOG_PID"
+}
+
+# close_later <pids>: only these dialogs, never a newer one. SIGTERM, like killall, takes the window off the screen.
+# The timer outlives this script, so it keeps nothing on the stick open.
+close_later() {
+    [ -n "$1" ] || return 0
+    (
+        cd / && sleep "$POPUP_CLOSE_S"
+        for pid in $1; do
+            tr '\000' ' ' < "/proc/$pid/cmdline" | grep -q jci-dialog && kill "$pid"
+        done
+    ) </dev/null >/dev/null 2>&1 8<&- &
 }
 
 # ask_touch <ok-label> <cancel-label> [<button3-label>] <text>: prints a button index.
@@ -2664,10 +2687,10 @@ plan_report() {     # plan_report <state>: say why the plan has nothing more to 
         while IFS= read -r line; do text="$text$line\n"; done <<EOF
 $why
 EOF
-        popup "Your plan is not finished.\n\n${text}\nNothing was changed."
+        popup_last "Your plan is not finished.\n\n${text}\nNothing was changed."
     else
         log "plan: nothing left to do for state $1" >&2
-        popup "Your plan is complete.\n\nNothing left to do. You can remove the USB."
+        popup_last "Your plan is complete.\n\nNothing left to do. You can remove the USB."
     fi
 }
 
@@ -2757,7 +2780,7 @@ choose_delay() {
             a=$(ask RESTORE CANCEL "The list delay is shorter.\n\nRESTORE = back to stock") || return 1
             case "$a" in 0) echo delay_off ;; *) echo cancel ;; esac ;;
         *)
-            popup "List2Ctrl.js is not the analysed file.\n\nNothing was changed."
+            popup_last "List2Ctrl.js is not the analysed file.\n\nNothing was changed."
             echo cancel ;;
     esac
 }
@@ -2785,7 +2808,7 @@ choose_sensors() {
             a=$(ask FINISH RESTORE CANCEL "Parking sensor graphics are incomplete\nor use another colour than this stick.\n\nFINISH = install from this stick\nRESTORE = back to stock") || return 1
             case "$a" in 0) echo sensors_on ;; 1) echo sensors_off ;; *) echo cancel ;; esac ;;
         *)
-            popup "The parking sensor images are not\nthe analysed files.\n\nNothing was changed."
+            popup_last "The parking sensor images are not\nthe analysed files.\n\nNothing was changed."
             echo cancel ;;
     esac
 }
@@ -2803,7 +2826,7 @@ choose_safety() {
             a=$(ask FINISH RESTORE CANCEL "A previous run was not finished:\nsome camera texts are blank.\n\nFINISH = blank them all\nRESTORE = back to stock") || return 1
             case "$a" in 0) echo safety_on ;; 1) echo safety_off ;; *) echo cancel ;; esac ;;
         *)
-            popup "The camera safety text images are not\nthe analysed files.\n\nNothing was changed."
+            popup_last "The camera safety text images are not\nthe analysed files.\n\nNothing was changed."
             echo cancel ;;
     esac
 }
@@ -2821,7 +2844,7 @@ choose_meters() {
             a=$(ask REPAIR REMOVE CANCEL "Meters is incomplete or older than\nthis stick.\n\nREPAIR = install from this stick\nREMOVE = remove everything of Meters") || return 1
             case "$a" in 0) echo meters_on ;; 1) echo meters_off ;; *) echo cancel ;; esac ;;
         *)
-            popup "opera.ini, stage_gap2.sh or fps.js is not\nthe analysed file.\n\nNothing was changed."
+            popup_last "opera.ini, stage_gap2.sh or fps.js is not\nthe analysed file.\n\nNothing was changed."
             echo cancel ;;
     esac
 }
@@ -2836,7 +2859,7 @@ choose_disc() {
             a=$(ask RESTORE CANCEL "The startup warning has been removed.\n\nRESTORE = back to stock") || return 1
             case "$a" in 0) echo disc_on ;; *) echo cancel ;; esac ;;
         *)
-            popup "systemApp.js is not the analysed file.\n\nNothing was changed."
+            popup_last "systemApp.js is not the analysed file.\n\nNothing was changed."
             echo cancel ;;
     esac
 }
@@ -2976,7 +2999,7 @@ fi
 if : >> "$LOG" 2>/dev/null; then
     exec >> "$LOG" 2>&1
 else
-    popup "The USB is not writable.\n\nNothing was changed."
+    popup_last "The USB is not writable.\n\nNothing was changed."
     exit 1
 fi
 log "=== MiatOff AA-touch $MO_VERSION started from $USB ==="
@@ -3002,20 +3025,20 @@ echo $$ > "$MO_GUARD/pid"
 # power cut is gone after the restart.
 if exists "$KANSEI_GUARD"; then
     log "Kansei Link's installer is running ($KANSEI_GUARD); exiting without changes"
-    popup "Kansei Link is installing.\n\nNothing was changed.\nPlug this USB in again when it is done."
+    popup_last "Kansei Link is installing.\n\nNothing was changed.\nPlug this USB in again when it is done."
     exit 0
 fi
 
 if [ -z "$OPENSSL" ] && [ "$HAVE_SHA256SUM" = 0 ]; then
     log "ERROR: no sha256 tool (openssl)"
-    popup "No sha256 tool found.\n\nNothing was changed."
+    popup_last "No sha256 tool found.\n\nNothing was changed."
     exit 1
 fi
 [ "$MO_TEST" = 1 ] && [ "${MO_TEST_ATTRS:-0}" = 0 ] && CHECK_ATTRS=0
 
 if ! preflight; then
     report_state
-    popup "This unit differs from the analysed state.\n\nNothing was changed.\nSee miatoff-aa-touch.log on the USB."
+    popup_last "This unit differs from the analysed state.\n\nNothing was changed.\nSee miatoff-aa-touch.log on the USB."
     exit 1
 fi
 
@@ -3049,7 +3072,7 @@ fi
 
 if [ "$STATE" = unknown ]; then
     log "ERROR: unknown state; refusing to change anything"
-    popup "Unknown state of the Android Auto files.\n\nNothing was changed.\nSee aa-touch-state.txt on the USB."
+    popup_last "Unknown state of the Android Auto files.\n\nNothing was changed.\nSee aa-touch-state.txt on the USB."
     exit 1
 fi
 NVRAM_LVDS=
@@ -3108,6 +3131,7 @@ case "$ACTION" in
             exit 0
         fi
         log "FAILED: TouchTune $ACTION (TouchTune now $S_TT); see touchtune/touchtune.log"
+        close_later "$(pidof jci-dialog 2>/dev/null)"       # TouchTune's own last message
         exit 1
         ;;
 esac
@@ -3128,7 +3152,7 @@ sync
 
 if [ "$result" != 0 ]; then
     log "FAILED ($ACTION); final state $STATE; no reboot"
-    popup "${RESULT_TEXT:-Failed; final state: $STATE.\nStart again with this USB.}\n\nSee miatoff-aa-touch.log on the USB."
+    popup_last "${RESULT_TEXT:-Failed; final state: $STATE.\nStart again with this USB.}\n\nSee miatoff-aa-touch.log on the USB."
     exit 1
 fi
 
@@ -3164,7 +3188,7 @@ else
 fi
 popup "$done_text\n\n$usb_text"
 if ! safe_reboot; then
-    popup "$done_text\n\nRestart failed: switch the car off and on again."
+    popup_last "$done_text\n\nRestart failed: switch the car off and on again."
     exit 1
 fi
 exit 0
