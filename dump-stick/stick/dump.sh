@@ -42,6 +42,8 @@ COMMANDER_PROFILES='cmu150_EU 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c5
 cmu150_ADR 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012
 cmu150_NA 864ff455c75a2739fcda8286cf2d7f478dba38b25fb48e78c546cbde2b453051 0003:0000:0000:0000 + 01 012'
 COMMANDER_TEST_DIALOGS=0               # test hook: 1 = run the prompts with fake dialogs
+POPUP_CLOSE_S=60                        # a last message closes itself after this
+POPUP_TEST=0                            # test hook: 1 = show the messages with a fake dialog
 # Touch-free test sticks (tools/kits.py hands_free_check_kit()): the builder rewrites these two lines. The normal
 # stick keeps them as they are. CHECK_ACTION (full | snapshot) skips the prompt. COMMANDER_FORCE=1 tries the knob with
 # the EU mapping on any unit, and falls back to SNAPSHOT (never to a prompt only touch can answer) when it cannot.
@@ -65,11 +67,32 @@ uptime_s() { cut -d' ' -f1 "$R/proc/uptime" 2>/dev/null || echo '?'; }
 log() { printf '%s\n' "[miatoff $(uptime_s)] $*"; }
 
 popup() {
-    [ "$MO_TEST" = 1 ] && return 0
-    [ -x /jci/tools/jci-dialog ] || return 0
-    killall -q jci-dialog 2>/dev/null || true
-    /jci/tools/jci-dialog --info --title="MiatOff dump" --text="$1" \
+    DIALOG_PID=
+    [ "$MO_TEST" = 1 ] && [ "$POPUP_TEST" = 0 ] && return 0
+    [ -x "$COMMANDER_DIALOG" ] || return 0
+    [ "$MO_TEST" = 1 ] || killall -q jci-dialog 2>/dev/null || true
+    "$COMMANDER_DIALOG" --info --title="MiatOff dump" --text="$1" \
         --no-cancel >/dev/null 2>&1 &
+    DIALOG_PID=$!
+}
+
+# popup_last <text>: a message nothing follows. Mazda's --info dialog has just a touch OK (the knob does not reach it)
+# and stays on screen, even with the ignition off for a while, so it is closed here after POPUP_CLOSE_S.
+popup_last() {
+    popup "$1"
+    close_later "$DIALOG_PID"
+}
+
+# close_later <pids>: only these dialogs, never a newer one. SIGTERM, like killall, takes the window off the screen.
+# The timer outlives this script, so it keeps nothing on the stick open.
+close_later() {
+    [ -n "$1" ] || return 0
+    (
+        cd / && sleep "$POPUP_CLOSE_S"
+        for pid in $1; do
+            tr '\000' ' ' < "/proc/$pid/cmdline" | grep -q jci-dialog && kill "$pid"
+        done
+    ) </dev/null >/dev/null 2>&1 &
 }
 
 # ask_touch <ok> <cancel> [<third>] <title> <text>: Mazda's dialog (touch only); prints the button index.
@@ -847,7 +870,7 @@ fi
 if : >> "$USB/miatoff-dump.log" 2>/dev/null; then
     exec >> "$USB/miatoff-dump.log" 2>&1
 else
-    popup "The USB is not writable.\n\nNothing was changed."
+    popup_last "The USB is not writable.\n\nNothing was changed."
     exit 1
 fi
 log "=== MiatOff dump $MO_VERSION started from $USB ==="
@@ -858,7 +881,7 @@ if ! mkdir "$MO_GUARD" 2>/dev/null; then
     old_pid=$(tr -cd '0-9' < "$MO_GUARD/pid" 2>/dev/null)
     if [ -n "$old_pid" ] && kill -0 "$old_pid" 2>/dev/null; then
         log "another dump is running (pid $old_pid); exiting"
-        popup "A MiatOff dump is already running.\n\nWait until it has finished."
+        popup_last "A MiatOff dump is already running.\n\nWait until it has finished."
         exit 0
     fi
     log "stale guard (pid ${old_pid:-?} gone); taking over"
@@ -887,7 +910,7 @@ if [ "$ACTION" = full ] || [ "$ACTION" = calibrate ]; then
     case "$free_kb" in ''|*[!0-9]*) free_kb=0 ;; esac
     if [ "$free_kb" -lt "$MIN_FREE_KB_FULL" ]; then
         log "ERROR: only ${free_kb} KB free on USB; full dump needs $MIN_FREE_KB_FULL KB"
-        popup "Not enough free space on the USB (min. 256 MB).\n\nNothing was changed."
+        popup_last "Not enough free space on the USB (min. 256 MB).\n\nNothing was changed."
         exit 1
     fi
 fi
@@ -920,9 +943,5 @@ integrity > "$OUT/integrity-after.txt"
 summary "$ACTION"
 sync
 log "done: $OUT"
-popup "MiatOff dump finished.\n\nFolder: miatoff-dumps/${OUT##*/}\nYou can now remove the USB."
-# A unit with a broken screen cannot tap the message away: the touch-free sticks close it by themselves.
-if [ "$MO_TEST" != 1 ] && { [ -n "$CHECK_ACTION" ] || [ "$COMMANDER_FORCE" = 1 ]; }; then
-    ( cd / && sleep 60 && killall -q jci-dialog ) >/dev/null 2>&1 &
-fi
+popup_last "MiatOff dump finished.\n\nFolder: miatoff-dumps/${OUT##*/}\nYou can now remove the USB."
 exit 0

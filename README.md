@@ -111,7 +111,8 @@ Open MiatOff. The list on the left is the whole journey; **Back** and **Continue
 4. **Review and prepare:** check the list and press **Prepare USB**. When you see **USB ready**, eject the stick safely.
 5. **In the car:** engine on, wait for the home screen, plug the stick into the USB hub. A dialog offers your next step with
    **INSTALL** (or **REMOVE**) and **CANCEL**. Each step restarts the unit; leave the stick in and the next step appears
-   once the screen is back. When everything is done you see "Your plan is complete".
+   once the screen is back. When everything is done you see "Your plan is complete";
+   that message closes by itself after a minute.
 
 You can answer each dialog (on the check stick too) by touch or with the Commander knob: turn to move the brackets,
 press to choose, **Back** to cancel. The knob works on EU 74.00.324 units that match the [measured profile](aa-touch-stick/commander/README.md);
