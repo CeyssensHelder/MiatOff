@@ -774,14 +774,17 @@ test("paused editor performs no continuing rendering; gallery playback is capped
     before.frames,
   );
   await page.locator("#play").click();
-  const start = await page.evaluate(() => ({ ...__studio.renderStats, at: performance.now() }));
+  const snapshot = () =>
+    page.evaluate(() => ({ ...__studio.renderStats, at: performance.now() }));
+  const start = await snapshot();
   await page.waitForTimeout(1050);
+  const end = await snapshot(); // before pausing, which redraws the gallery once more
   await page.locator("#play").click();
-  const end = await page.evaluate(() => ({ ...__studio.renderStats, at: performance.now() }));
   expect(end.frames - start.frames).toBeGreaterThan(10);
-  // At most one every 200 ms of the time that really passed (a busy runner takes longer than the wait above), plus
-  // the first one and the redraw on pause.
-  expect(end.galleryFrames - start.galleryFrames).toBeLessThanOrEqual(Math.floor((end.at - start.at) / 200) + 2);
+  // One gallery draw per 200 ms of the time that really passed: a slow runner waits longer than asked.
+  expect(end.galleryFrames - start.galleryFrames).toBeLessThanOrEqual(
+    Math.ceil((end.at - start.at) / 200) + 1,
+  );
 });
 test("minimum/default/maximum/negative/large/missing readings and UK/US units remain bounded", async ({
   page,

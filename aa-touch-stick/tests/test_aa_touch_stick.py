@@ -805,6 +805,52 @@ exit "${result:-3}"
           "failed dialogs with only Gracenote off: nothing changes")
 
 
+# Like Mazda's --info dialog: it stays until SIGTERM (here 15 s at most, so a failed test leaves nothing running).
+INFO_DIALOG = """#!/bin/sh
+for a; do case "$a" in --text=*) text=${a#--text=} ;; esac; done
+text=${text%%\\\\n*}
+log="$MO_ROOT/tmp/mnt/sda1/info-calls"
+trap 'echo "closed $text" >> "$log"; exit 0' TERM
+echo "shown $text" >> "$log"
+n=0
+while [ "$n" -lt 75 ]; do sleep 0.2; n=$((n + 1)); done
+"""
+# After the script has ended: a newer dialog comes up before the timer fires, and must survive it.
+NEWER_DIALOG = '"$MO_ROOT/jci/tools/jci-dialog" --info --text=NEWER >/dev/null 2>&1 &\nsleep 4'
+
+
+def test_last_message_closes(base: Path):
+    """Issue #62: without a touch screen nobody can press OK on a last message."""
+    def run(car, action, fault=""):
+        write(car.root, "jci/tools/jci-dialog", INFO_DIALOG).chmod(0o755)
+        car.extra.update(POPUP_TEST="1", POPUP_CLOSE_S="2")
+        calls = car.stick / "info-calls"
+        calls.unlink(missing_ok=True)
+        r = car.run(action, fault=fault, post=NEWER_DIALOG)
+        return r, calls.read_text().splitlines()
+
+    car = fresh(base, "last-message")
+    plan = car.stick / "miatoff-plan.txt"
+    plan.write_text("delay=install\n", encoding="ascii")
+    r, calls = run(car, "")
+    check(r.returncode == 0 and car.state("list delay:") == "patched" and not any(c.startswith("closed") for c in calls)
+          and {"shown Working...", "shown The list delay is shorter."} <= set(calls),
+          f"the progress and restart messages are not closed by a timer ({calls})")
+    r, calls = run(car, "")
+    check(r.returncode == 0 and "shown NEWER" in calls
+          and [c for c in calls if c.startswith("closed")] == ["closed Your plan is complete."],
+          f"'Your plan is complete' closes itself, and only itself ({calls})")
+    plan.write_text("touchtune=install\naa_touch=keep\n", encoding="ascii")
+    car.extra["POPUP_TEST"] = "0"
+    check(car.run("install").returncode == 0, "last message: AA touch installed for the blocked plan")
+    r, calls = run(car, "")
+    check("closed Your plan is not finished." in calls, f"'Your plan is not finished' closes itself ({calls})")
+    plan.unlink()
+    r, calls = run(car, "delay_off", fault="fail:rename-list")
+    check(r.returncode != 0 and [c for c in calls if c.startswith("closed")] == ["closed Failed; final state: installed."],
+          f"a failure message closes itself, not the progress message before it ({calls})")
+
+
 def main():
     print(f"mode: {'real dump files' if REAL else 'synthetic files'}"
           f"{', docker ' + DOCKER_IMAGE if DOCKER_IMAGE else ''}")
@@ -877,6 +923,7 @@ def main():
     try:
         test_commander_dialogs(base)
         test_gracenote_undo(base)
+        test_last_message_closes(base)
         # --- happy path
         car = fresh(base, "happy")
         stock_digest = car.digest()
@@ -2304,6 +2351,7 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["--commander"]:
         with tempfile.TemporaryDirectory(prefix="mo-cmd-", ignore_cleanup_errors=True) as folder:
             test_commander_dialogs(Path(folder))
+            test_last_message_closes(Path(folder))
         sys.exit(1 if FAILURES else 0)
     if sys.argv[1:] == ["--gracenote-undo"]:
         with tempfile.TemporaryDirectory(prefix="mo-gn-", ignore_cleanup_errors=True) as folder:
