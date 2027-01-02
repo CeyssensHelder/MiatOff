@@ -23,7 +23,7 @@ Mazda6, CX-3, CX-5, CX-8, CX-9) and the Fiat / Abarth 124 Spider, for selected m
 | **Touch while driving** | The touchscreen keeps working in the Mazda menus while the car moves (uses TouchTune). |
 | **Touch in Android Auto** | Tap, swipe and drag in Android Auto (uses the oem-aa-mod touch shim). |
 | **Boot trim** | Stops things you don't use from starting at boot, each on its own: DVD/TV, SiriusXM, Pandora, Stitcher, Aha. |
-| **Gracenote** | Stops the Gracenote music database, for when it shows wrong names or covers ([#61](https://github.com/CeyssensHelder/MiatOff/issues/61)). Covers over Bluetooth disappear with it. Experimental: tried for one start in one car. |
+| **Gracenote** | Stops the Gracenote music database, for when it shows wrong names or covers ([#61](https://github.com/CeyssensHelder/MiatOff/issues/61)). Covers over Bluetooth disappear with it. Experimental: tried in one car. |
 | **Hide trimmed items in the menu** | Also hides the sources you stopped at boot in the Entertainment menu. |
 | **Startup warning** | Skips the warning screen at startup. |
 | **Shorter list delay** | Holding the Commander tilted starts scrolling a list after 0.15 s instead of 1.5 s (after MZD-AIO). |

@@ -62,13 +62,16 @@ loaded. The builder item makes the same edits: its file for the reference car (v
 - A USB album tag "A Night at the Opera" was shown as "A Night At The Opera" with Gracenote on and off. The stick had been
   read with Gracenote on just before, so this does not tell whether the unit kept the earlier result or changes the case itself.
 
-Not covered: a start with a stick or phone already plugged in, more than one start, wireless CarPlay, CD, voice control, large
-music libraries, and whether wrong names from Gracenote are gone.
+**The builder item itself (January 2027, same car).** `gracenote_off` gave variant `3v`. In the two starts after it, with the
+stick plugged in, the unit came up, read the stick and started the installer at 37 s and 41 s. The Meters update in between
+worked too. The owner reports that it works; what each source showed was not written down.
+
+Not covered: turning it on again in a car (the test put the file back by itself), longer use, wireless CarPlay, CD, voice
+control, large music libraries, and whether wrong names from Gracenote are gone.
 
 ## Open
 
-- Whether the other clients (`devicemanager`, `jciCDRP`, `jciCARPLAY`, `jciVUI`) handle an absent server cleanly, and a start
-  with USB plugged in.
+- Whether the other clients (`devicemanager`, `jciCDRP`, `jciCARPLAY`, `jciVUI`) handle an absent server cleanly in use.
 - Speed: no gain was seen at boot (USB audio ready at 41 s, 39 to 46 s with Gracenote; Bluetooth audio about 5 s later). Memory
   and reading a large library were not measured.
 - Whether track names and art then always come from the files, and whether cached Gracenote data in `/data` is still

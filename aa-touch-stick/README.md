@@ -127,10 +127,11 @@ setting for it (the "album art" choice in some Mazda manuals is not in this firm
 - An empty file `MIATOFF-RESTORE` on the stick also turns it on again, [without a dialog](#emergency-route-miatoff-restore).
 - **What you lose: cover art over Bluetooth.** Track names, artist and album over Bluetooth still show, and so does cover
   art stored in the files on a USB stick.
-- **Tried for one start in our car** (2017 EU ND1, 31 December 2026) with a test version that made the same edits: USB
-  music, Bluetooth audio and Android Auto worked, and the USB and Bluetooth services kept running ([docs/20](../docs/20-gracenote.md#result)). It did
-  not start faster. *Not tested by us:* a start with USB plugged in, normal use for longer, CarPlay, CD, voice control,
-  large music libraries, other cars, and whether wrong names from Gracenote are then gone.
+- **Tried in our car** (2017 EU ND1): for one start on 31 December 2026 with a test version that made the same edits (USB
+  music, Bluetooth audio and Android Auto worked, and the USB and Bluetooth services kept running), and then this item in
+  January 2027, with two starts with the stick plugged in ([docs/20](../docs/20-gracenote.md#result)). It did not start
+  faster. *Not tested by us:* `gracenote_on` in a car, normal use for longer, CarPlay, CD, voice control, large music
+  libraries, other cars, and whether wrong names from Gracenote are then gone.
 - If the unit misbehaves with it off: run a stick with the file `MIATOFF-RESTORE`, or with `gracenote=remove` in its plan
   (builder: Gracenote → *Start again*).
 
