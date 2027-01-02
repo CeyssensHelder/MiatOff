@@ -1,0 +1,22 @@
+# Ruff lints the Python tools, tests and app (CI job "lint"). Run: ruff check .
+# Only checks that find real mistakes are on; layout is left as it is (no ruff format, no import sorting).
+target-version = "py312"  # the f-strings use the Python 3.12 syntax
+line-length = 120
+extend-exclude = ["meters/tests/v3/node_modules"]
+
+[lint]
+# pyflakes, pycodestyle errors and warnings, bugbear.
+select = ["E4", "E7", "E9", "F", "W", "B"]
+ignore = [
+    "E731",  # lambda assigned to a name: used on purpose for short callbacks
+    "E741",  # names like l and O
+    "B904",  # raise ... from inside except: the messages are written for users
+    "B905",  # zip() without strict=: lengths are checked where it matters
+]
+
+[lint.per-file-ignores]
+# Tests and stick builders put the repository folders on sys.path before importing.
+"**/tests/*.py" = ["E402"]
+"**/build_and_test.py" = ["E402"]
+# The power-cut closures are called only within the loop iteration that defines them.
+"tools/tests/test_stickwriter.py" = ["B023"]

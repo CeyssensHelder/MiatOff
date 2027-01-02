@@ -4,6 +4,7 @@ from functools import partial
 import hashlib
 import json
 from pathlib import Path
+import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -80,20 +81,20 @@ class LibraryTests(unittest.TestCase):
         for key in ("preset", "tyre", "assumed"):
             self.setup["vehicle"].pop(key, None)
         ml.validate_setup(self.setup)  # documents saved before these fields existed
-        for patch in [{"preset": None, "tyre": None}, {"preset": "nd1-15-eu", "tyre": "195/50R16",
+        for change in [{"preset": None, "tyre": None}, {"preset": "nd1-15-eu", "tyre": "195/50R16",
                       "assumed": ["rpm.limit", "mass"]}, {"assumed": []}, {"assumed": ["mass"] * 30}]:
             ok = deepcopy(self.setup)
-            ok["vehicle"].update(patch)
+            ok["vehicle"].update(change)
             ml.validate_setup(ok)
-        for patch, message in [({"preset": 5}, "preset"), ({"preset": ""}, "preset"), ({"preset": "Upper"}, "preset"),
+        for change, message in [({"preset": 5}, "preset"), ({"preset": ""}, "preset"), ({"preset": "Upper"}, "preset"),
                                ({"preset": "a" * 41}, "preset"), ({"tyre": 195}, "tyre"),
                                ({"tyre": "195/50r16"}, "tyre"), ({"tyre": "195/50R16\n"}, "tyre"),
                                ({"tyre": "19/50R16"}, "tyre"), ({"assumed": "mass"}, "assumed"),
                                ({"assumed": [5]}, "assumed"), ({"assumed": ["rpm_limit"]}, "assumed"),
                                ({"assumed": ["a" * 41]}, "assumed"), ({"assumed": ["mass"] * 31}, "assumed")]:
             bad = deepcopy(self.setup)
-            bad["vehicle"].update(patch)
-            with self.assertRaises(ValueError, msg=str(patch)) as raised:
+            bad["vehicle"].update(change)
+            with self.assertRaises(ValueError, msg=str(change)) as raised:
                 ml.validate_setup(bad)
             self.assertIn(message, str(raised.exception))
 
@@ -175,7 +176,7 @@ class LibraryTests(unittest.TestCase):
 
     def test_corrupt_database_is_not_replaced(self):
         self.library.path.write_bytes(b"not a database")
-        with self.assertRaises(Exception):
+        with self.assertRaises(sqlite3.DatabaseError):
             self.library.list()
         self.assertEqual(self.library.path.read_bytes(), b"not a database")
 

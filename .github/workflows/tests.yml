@@ -1,6 +1,30 @@
 name: tests
 on: [push, pull_request]
+permissions:
+  contents: read
+# A newer push to a branch or pull request replaces its run that is still going; every master commit is tested.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref == 'refs/heads/master' && github.run_id || github.ref }}
+  cancel-in-progress: true
 jobs:
+  # Ruff, ShellCheck, actionlint, JavaScript syntax and the dumps guard; see .pre-commit-config.yaml.
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - run: python -m pip install pre-commit==4.6.2
+      - run: pre-commit run --all-files --show-diff-on-failure
   host-tests:
     # Pinned to the image the suite is known to pass on (ubuntu-latest is moving to Ubuntu 26).
     runs-on: ubuntu-24.04
@@ -33,6 +57,10 @@ jobs:
       - run: python tools/tests/test_stickdoctor.py
       - run: python aa-touch-stick/tests/test_commander.py
       - run: node meters-app/tests/test_meters_app.js
+      - run: node meters/tests/test_designer.js
+      - run: node meters/tests/test_editor.js
+      - run: node meters/tests/test_signals.js
+      - run: node meters/tests/test_studio.js
       # Meters Designer and custom pages. The PNG-baseline browser specs stay local: font rendering differs on Linux.
       - run: npm ci
         working-directory: meters/tests/v3

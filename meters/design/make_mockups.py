@@ -2,7 +2,9 @@
 
 make_mockups.py <design-dir>: writes <design-dir>/cyberpunk/*.svg (neon) and <design-dir>/cyberpunk2077/*.svg (yellow).
 """
-import math, os, sys
+import math
+import os
+import sys
 
 ROOT = sys.argv[1]
 
@@ -284,7 +286,7 @@ def yheader(title, sub, right):
     o = poly([(0, 0), (800, 0), (800, 30), (784, 44), (0, 44)], Y) + '\n'
     o += yt(16, 36, title, 34, K, ls=2)
     o += t(150, 30, sub, 13, K, fam=MONO, weight=700)
-    o += f'<rect x="600" y="8" width="70" height="26" fill="url(#hazk)"/>\n'
+    o += '<rect x="600" y="8" width="70" height="26" fill="url(#hazk)"/>\n'
     o += t(784, 30, right, 13, K, 'end', MONO, 700)
     return o
 
@@ -413,7 +415,7 @@ def y_track():
     o += yt(36, 442, 'LAP 07', 28, K, ls=2)
     o += yt(140, 452, '1:23.4', 60, K)
     o += poly([(318, 410), (436, 410), (436, 442), (426, 452), (318, 452)], K) + yt(377, 443, '-0.42', 38, CN, 'middle') + '\n'
-    o += f'<rect x="460" y="414" width="90" height="34" fill="url(#hazk)"/>\n'
+    o += '<rect x="460" y="414" width="90" height="34" fill="url(#hazk)"/>\n'
     o += yt(764, 442, 'BEST 1:22.98', 30, K, 'end', ls=1)
     return o + tail()
 
